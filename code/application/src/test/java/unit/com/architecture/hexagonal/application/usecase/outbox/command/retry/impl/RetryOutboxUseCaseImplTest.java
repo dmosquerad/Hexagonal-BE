@@ -2,14 +2,13 @@ package com.architecture.hexagonal.application.usecase.outbox.command.retry.impl
 
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionReadBoundary;
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionWriteBoundary;
-import com.architecture.hexagonal.application.model.command.retry.RetryOutboxeventCommand;
+import com.architecture.hexagonal.application.port.in.transaction.TransactionReadBoundary;
+import com.architecture.hexagonal.application.port.in.transaction.TransactionWriteBoundary;
 import com.architecture.hexagonal.application.service.outbox.OutboxService;
 import com.architecture.hexagonal.domain.databuilder.model.entity.outbox.OutboxTestDataBuilder;
 import com.architecture.hexagonal.domain.model.criteria.outbox.OutboxStatusAndAggregateCriteria;
 import com.architecture.hexagonal.domain.model.entity.outbox.Outbox;
 import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
-import com.architecture.hexagonal.domain.port.in.transaction.TransactionReadBoundary;
-import com.architecture.hexagonal.domain.port.in.transaction.TransactionWriteBoundary;
 import java.util.List;
 import org.assertj.core.api.AssertionsForClassTypes;
 import org.junit.jupiter.api.Test;
@@ -39,7 +38,7 @@ class RetryOutboxUseCaseImplTest {
     Mockito.when(outboxService.find(Mockito.any(OutboxStatusAndAggregateCriteria.class)))
         .thenReturn(List.of(outbox));
 
-    final Void result = useCase.handle(new RetryOutboxeventCommand());
+    final Void result = useCase.handle();
 
     AssertionsForClassTypes.assertThat(result).isNull();
     Mockito.verify(outboxService, Mockito.times(aggregateTypes))

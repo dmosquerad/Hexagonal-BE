@@ -1,9 +1,9 @@
 package com.architecture.hexagonal.application.architeture;
 
-import com.architecture.hexagonal.domain.annotation.ApplicationService;
 import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
-import com.architecture.hexagonal.domain.port.in.bus.command.CommandHandler;
-import com.architecture.hexagonal.domain.port.in.bus.query.QueryHandler;
+import com.architecture.hexagonal.domain.annotation.ApplicationService;
+import com.architecture.hexagonal.application.port.in.command.CommandHandler;
+import com.architecture.hexagonal.application.port.in.query.QueryHandler;
 import com.tngtech.archunit.core.domain.JavaClass.Predicates;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -28,6 +28,17 @@ class ApplicationArchTest {
           .because("Use case implementations must carry @ApplicationUseCase for component scanning");
 
     @ArchTest
+    static final ArchRule application_use_cases_should_be_command_or_query_handlers =
+      ArchRuleDefinition.classes()
+          .that()
+          .areAnnotatedWith(ApplicationUseCase.class)
+          .should()
+          .implement(
+              Predicates.assignableTo(CommandHandler.class)
+                  .or(Predicates.assignableTo(QueryHandler.class)))
+          .because("Use case implementations must be marked as command or query handlers");
+
+    @ArchTest
     static final ArchRule application_services_should_be_annotated =
       ArchRuleDefinition.classes()
           .that()
@@ -37,13 +48,37 @@ class ApplicationArchTest {
           .because("Application service implementations must carry @ApplicationService for component scanning");
 
     @ArchTest
-    static final ArchRule use_case_implementations_should_handle_bus =
+    static final ArchRule use_case_implementations_should_implement_use_case_contract =
       ArchRuleDefinition.classes()
           .that()
           .areAnnotatedWith(ApplicationUseCase.class)
           .should()
-          .implement(Predicates.assignableTo(CommandHandler.class).or(Predicates.assignableTo(QueryHandler.class)))
-          .because("Classes marked with @ApplicationUseCase must handle a command or query from the application bus");
+          .implement(
+              Predicates.resideInAnyPackage(
+                  "..application.usecase.."))
+          .because("Use case implementations must implement an application use case");
+
+    @ArchTest
+    static final ArchRule command_use_case_contracts_should_be_command_handlers =
+      ArchRuleDefinition.classes()
+          .that()
+          .areInterfaces()
+          .and()
+          .resideInAPackage("..application.usecase..command..")
+          .should()
+          .beAssignableTo(CommandHandler.class)
+          .because("Command use case contracts must be marked with CommandHandler");
+
+    @ArchTest
+    static final ArchRule query_use_case_contracts_should_be_query_handlers =
+      ArchRuleDefinition.classes()
+          .that()
+          .areInterfaces()
+          .and()
+          .resideInAPackage("..application.usecase..query..")
+          .should()
+          .beAssignableTo(QueryHandler.class)
+          .because("Query use case contracts must be marked with QueryHandler");
 
     @ArchTest
     static final ArchRule use_case_implementations_should_not_depend_on_outbound_ports =
@@ -63,13 +98,15 @@ class ApplicationArchTest {
             .areAnnotatedWith(ApplicationUseCase.class)
             .should()
             .haveRawType(Predicates.resideInAPackage("..application.service..")
-                .or(Predicates.resideInAnyPackage("..domain.port.in.transaction..")))
+                .or(Predicates.resideInAnyPackage("..application.port.in.transaction..")))
             .because("Use case fields may reference application services or outbound transaction boundaries");
 
   @ArchTest
   static final ArchRule application_service_dependencies_should_be_ports =
       ArchRuleDefinition.fields()
             .that()
+            .areNotStatic()
+            .and()
             .areDeclaredInClassesThat()
             .areAnnotatedWith(ApplicationService.class)
             .should()

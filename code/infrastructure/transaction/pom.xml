@@ -17,7 +17,7 @@
         <!-- ============================================ -->
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>domain</artifactId>
+            <artifactId>application</artifactId>
         </dependency>
         <!-- ============================================ -->
         <!-- SPRINGBOOT -->

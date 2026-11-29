@@ -1,8 +1,8 @@
 package com.architecture.hexagonal.infrastructure.inbound.job.scheduled.inbox.integration.executor;
 
 import com.architecture.hexagonal.domain.databuilder.model.vo.inbox.SchedulerInboxConfigurationVoTestDataBuilder;
-import com.architecture.hexagonal.domain.port.in.bus.command.CommandBus;
 import com.architecture.hexagonal.domain.port.out.configuration.SchedulerConfigurationPort;
+import com.architecture.hexagonal.application.usecase.inbox.command.retry.RetryInboxUseCase;
 import com.architecture.hexagonal.domain.model.vo.inbox.SchedulerInboxConfigurationVo;
 import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.inbox.config.TestApplication;
 import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.inbox.executor.impl.InboxSchedulerImpl;
@@ -30,7 +30,7 @@ class InboxSchedulerImplTestIT {
     private ScheduledTaskRegistrar scheduledTaskRegistrar;
 
     @MockitoBean
-    private CommandBus commandBus;
+    private RetryInboxUseCase retryInboxUseCase;
 
     @Test
     void shouldConfigureTasksWithCorrectInterval() {
@@ -52,5 +52,6 @@ class InboxSchedulerImplTestIT {
         Mockito.verify(schedulerConfigurationPort).getInboxScheduler();
 
         scheduleProcessCaptor.getValue().run();
+        Mockito.verify(retryInboxUseCase).handle();
     }
 }

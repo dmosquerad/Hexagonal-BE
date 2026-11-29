@@ -19,7 +19,7 @@ import com.architecture.hexagonal.domain.model.event.user.UserUpdatedEvent;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationResultVo;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationVo;
-import com.architecture.hexagonal.domain.port.out.bus.event.EventBus;
+import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
 import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryReadPort;
 import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryWritePort;
 import java.util.Collections;
@@ -28,10 +28,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -39,13 +39,26 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class UserServiceImplTest {
 
-  @InjectMocks UserServiceImpl userService;
+  UserServiceImpl userService;
 
   @Mock UserRepositoryWritePort userRepositoryWritePort;
 
   @Mock UserRepositoryReadPort userRepositoryReadPort;
 
-  @Mock EventBus eventBus;
+  @Mock EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
+  @Mock EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
+  @Mock EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
+
+  @BeforeEach
+  void setUp() {
+    userService =
+        new UserServiceImpl(
+            userRepositoryReadPort,
+            userRepositoryWritePort,
+            userCreatedEventPublisher,
+            userDeletedEventPublisher,
+            userUpdatedEventPublisher);
+  }
 
   @Test
   void createShouldCreateUserUserWhenEmailIsAllowed() {
@@ -72,10 +85,24 @@ class UserServiceImplTest {
             .userCreatedEvent();
     final ArgumentCaptor<UserCreatedEvent> eventCaptor =
         ArgumentCaptor.forClass(UserCreatedEvent.class);
-    Mockito.verify(eventBus).publish(eventCaptor.capture());
+    Mockito.verify(userCreatedEventPublisher).publish(eventCaptor.capture());
     AssertionsForClassTypes.assertThat(eventCaptor.getValue())
         .usingRecursiveComparison()
         .isEqualTo(expectedEvent);
+  }
+
+  @Test
+  void createShouldReturnCreatedUserWhenEventPublisherFails() {
+    final User user = UserTestDataBuilder.builder().build().user();
+    Mockito.when(userRepositoryWritePort.saveUser(user)).thenReturn(user);
+    Mockito.doThrow(new IllegalStateException("publisher failed"))
+        .when(userCreatedEventPublisher)
+        .publish(Mockito.any(UserCreatedEvent.class));
+
+    final User result = userService.createUser(user);
+
+    AssertionsForClassTypes.assertThat(result).isSameAs(user);
+    Mockito.verify(userCreatedEventPublisher).publish(Mockito.any(UserCreatedEvent.class));
   }
 
   @Test
@@ -96,7 +123,7 @@ class UserServiceImplTest {
             .email(user.email().getEmail())
             .build()
             .userDeletedEvent();
-    Mockito.verify(eventBus).publish(expectedEvent);
+    Mockito.verify(userDeletedEventPublisher).publish(expectedEvent);
   }
 
   @Test
@@ -110,7 +137,8 @@ class UserServiceImplTest {
         .hasMessage(ExceptionMessage.NOT_FOUND_DATA_MESSAGE + user.userId());
 
     Mockito.verify(userRepositoryWritePort).deleteUser(user.userId());
-    Mockito.verifyNoInteractions(eventBus);
+    Mockito.verifyNoInteractions(
+        userCreatedEventPublisher, userDeletedEventPublisher, userUpdatedEventPublisher);
   }
 
   @Test
@@ -262,7 +290,7 @@ class UserServiceImplTest {
             .email(user.email().getEmail())
             .build()
             .userUpdatedEvent();
-    Mockito.verify(eventBus).publish(expectedEvent);
+    Mockito.verify(userUpdatedEventPublisher).publish(expectedEvent);
   }
 
   @Test
@@ -277,7 +305,8 @@ class UserServiceImplTest {
 
     Mockito.verify(userRepositoryReadPort).findUserById(patch.userId());
     Mockito.verifyNoInteractions(userRepositoryWritePort);
-    Mockito.verifyNoInteractions(eventBus);
+    Mockito.verifyNoInteractions(
+        userCreatedEventPublisher, userDeletedEventPublisher, userUpdatedEventPublisher);
   }
 
   @Test
@@ -300,7 +329,7 @@ class UserServiceImplTest {
             .email(user.email().getEmail())
             .build()
             .userUpdatedEvent();
-    Mockito.verify(eventBus).publish(expectedEvent);
+    Mockito.verify(userUpdatedEventPublisher).publish(expectedEvent);
   }
 
   @Test
@@ -315,6 +344,7 @@ class UserServiceImplTest {
 
     Mockito.verify(userRepositoryReadPort).findUserById(user.userId());
     Mockito.verifyNoInteractions(userRepositoryWritePort);
-    Mockito.verifyNoInteractions(eventBus);
+    Mockito.verifyNoInteractions(
+        userCreatedEventPublisher, userDeletedEventPublisher, userUpdatedEventPublisher);
   }
 }

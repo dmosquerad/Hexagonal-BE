@@ -8,7 +8,6 @@ import com.architecture.hexagonal.domain.port.out.repository.inbox.InboxReposito
 import com.architecture.hexagonal.domain.port.out.configuration.SchedulerConfigurationPort;
 import com.architecture.hexagonal.application.service.inbox.InboxService;
 import com.architecture.hexagonal.application.service.inbox.impl.InboxServiceImpl;
-import com.architecture.hexagonal.application.model.command.retry.RetryInboxeventCommand;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.databuilder.model.vo.time.TestTime;
 import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
@@ -96,8 +95,7 @@ class RetryInboxUseCaseImplTestIT {
         .thenAnswer(AdditionalAnswers.answer((Inbox event) -> inboxServiceImpl.process(event)));
 
     instantMock.when(Instant::now).thenReturn(TestTime.FIXED_INSTANT);
-    AssertionsForClassTypes.assertThat(retryInboxUseCase.handle(new RetryInboxeventCommand()))
-        .isNull();
+    AssertionsForClassTypes.assertThat(retryInboxUseCase.handle()).isNull();
     Mockito.verify(transactionReadBoundary, Mockito.times(AggregateTypeVo.values().length))
         .execute(ArgumentMatchers.any());
     Mockito.verify(inboxService).findPending(ArgumentMatchers.any(AggregateTypeVo.class));

@@ -27,7 +27,7 @@ class InfrastructureArchTest {
           .because("Outbound classes named *AdapterImpl must implement an outbound port");
 
   @ArchTest
-  static final ArchRule inbound_entry_points_should_dispatch_through_application_bus =
+  static final ArchRule inbound_entry_points_should_depend_on_application_use_cases =
       ArchRuleDefinition.classes()
           .that()
           .areAnnotatedWith(RestController.class)
@@ -41,7 +41,7 @@ class InfrastructureArchTest {
           .areNotInterfaces()
           .should()
           .dependOnClassesThat()
-          .resideInAnyPackage("..domain.port.in.bus.command..", "..domain.port.in.bus.query..")
-          .because("REST controllers, Kafka consumer classes in the consumer package, and outbox SchedulingConfigurer implementations must depend on CommandBus or QueryBus");
+          .resideInAPackage("..application.usecase..")
+          .because("Inbound adapters must depend directly on application use-case");
 
 }

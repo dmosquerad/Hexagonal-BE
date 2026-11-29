@@ -1,7 +1,6 @@
 package com.architecture.hexagonal.infrastructure.inbound.job.scheduled.inbox.executor.impl;
 
-import com.architecture.hexagonal.application.model.command.retry.RetryInboxeventCommand;
-import com.architecture.hexagonal.domain.port.in.bus.command.CommandBus;
+import com.architecture.hexagonal.application.usecase.inbox.command.retry.RetryInboxUseCase;
 import com.architecture.hexagonal.domain.port.out.configuration.SchedulerConfigurationPort;
 import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.inbox.executor.InboxScheduler;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +13,7 @@ import org.springframework.stereotype.Component;
 public class InboxSchedulerImpl implements InboxScheduler, SchedulingConfigurer {
 
   private final SchedulerConfigurationPort schedulerConfigurationPort;
-  private final CommandBus commandBus;
+  private final RetryInboxUseCase retryInboxUseCase;
 
   @Override
   public void configureTasks(final ScheduledTaskRegistrar taskRegistrar) {
@@ -24,6 +23,6 @@ public class InboxSchedulerImpl implements InboxScheduler, SchedulingConfigurer 
 
   @Override
   public void scheduleProcess() {
-    commandBus.execute(new RetryInboxeventCommand());
+    retryInboxUseCase.handle();
   }
 }

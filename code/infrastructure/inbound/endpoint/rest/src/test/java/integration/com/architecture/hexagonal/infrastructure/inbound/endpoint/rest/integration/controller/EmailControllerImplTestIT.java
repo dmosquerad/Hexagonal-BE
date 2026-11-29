@@ -3,9 +3,8 @@ package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.integrat
 import com.architecture.hexagonal.domain.databuilder.model.vo.time.TestTime;
 import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
-import com.architecture.hexagonal.application.model.query.email.GetBlockedRulesQuery;
+import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.GetBlockedRulesUseCase;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.EmailBlockRulesResponseDto;
-import com.architecture.hexagonal.domain.port.in.bus.query.QueryBus;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.TestApplication;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller.EmailControllerImpl;
@@ -50,7 +49,7 @@ class EmailControllerImplTestIT {
   EmailControllerImpl emailControllerImpl;
 
   @MockitoBean
-  QueryBus queryBus;
+  GetBlockedRulesUseCase getBlockedRulesUseCase;
 
   @MockitoSpyBean
   EmailBlockRulesDtoMapper emailBlockRulesDtoMapper;
@@ -76,8 +75,7 @@ class EmailControllerImplTestIT {
         .readObject(emailResponseResource.getBlockedRules);
 
     Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
-    Mockito.when(queryBus.execute(Mockito.any(GetBlockedRulesQuery.class)))
-        .thenReturn(emailBlockRulesVo);
+    Mockito.when(getBlockedRulesUseCase.handle()).thenReturn(emailBlockRulesVo);
 
     mockMvc.perform(
             MockMvcRequestBuilders.get("/emails/blocks")
@@ -88,7 +86,7 @@ class EmailControllerImplTestIT {
                 .json(emailBlockRulesResponseDtoJson.write(expectedResponse).getJson()));
 
     Mockito.verify(emailControllerImpl).getBlockedRules();
-    Mockito.verify(queryBus).execute(Mockito.any(GetBlockedRulesQuery.class));
+    Mockito.verify(getBlockedRulesUseCase).handle();
     Mockito.verify(emailBlockRulesDtoMapper).toEmailBlockRulesDto(emailBlockRulesVo);
     Mockito.verify(clock).instant();
   }

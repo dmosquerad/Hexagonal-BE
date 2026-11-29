@@ -1,10 +1,9 @@
 package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller;
 
-import com.architecture.hexagonal.application.model.query.email.GetBlockedRulesQuery;
+import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.GetBlockedRulesUseCase;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.controller.EmailsApi;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.EmailBlockRulesResponseDto;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
-import com.architecture.hexagonal.domain.port.in.bus.query.QueryBus;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.email.EmailBlockRulesDtoMapper;
 import java.time.Clock;
@@ -19,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class EmailControllerImpl implements EmailsApi {
 
-  private final QueryBus queryBus;
+  private final GetBlockedRulesUseCase getBlockedRulesUseCase;
   private final EmailBlockRulesDtoMapper emailBlockRulesDtoMapper;
 
   @Qualifier(RestClockConfig.REST_CLOCK)
@@ -27,8 +26,7 @@ public class EmailControllerImpl implements EmailsApi {
 
   @Override
   public ResponseEntity<EmailBlockRulesResponseDto> getBlockedRules() {
-    return ResponseEntity.ok(
-        buildEmailBlockRulesResponse(queryBus.execute(new GetBlockedRulesQuery())));
+    return ResponseEntity.ok(buildEmailBlockRulesResponse(getBlockedRulesUseCase.handle()));
   }
 
   private EmailBlockRulesResponseDto buildEmailBlockRulesResponse(

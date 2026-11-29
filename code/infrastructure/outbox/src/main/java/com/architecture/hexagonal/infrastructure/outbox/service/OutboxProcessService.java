@@ -7,7 +7,7 @@ import com.architecture.hexagonal.domain.port.out.outbox.OutboxProcess;
 import com.architecture.hexagonal.infrastructure.outbox.mapper.user.UserCreatedFromOutboxMapper;
 import com.architecture.hexagonal.infrastructure.outbox.mapper.user.UserDeletedFromOutboxMapper;
 import com.architecture.hexagonal.infrastructure.outbox.mapper.user.UserUpdatedFromOutboxMapper;
-import com.architecture.hexagonal.infrastructure.outbox.naming.OutboxNaming;
+import com.architecture.hexagonal.infrastructure.outbox.message.OutboxMessage;
 import jakarta.annotation.PostConstruct;
 import java.util.Arrays;
 import java.util.Map;
@@ -38,7 +38,7 @@ public class OutboxProcessService implements OutboxProcess {
 
     if (!CollectionUtils.isEmpty(missingAggregateTypes)) {
       throw new IllegalStateException(
-          OutboxNaming.UNSUPPORTED_AGGREGATE_TYPE + missingAggregateTypes);
+          OutboxMessage.UNSUPPORTED_AGGREGATE_TYPE + missingAggregateTypes);
     }
   }
 
@@ -47,7 +47,7 @@ public class OutboxProcessService implements OutboxProcess {
     final Consumer<Outbox> handler = aggregateHandlers().get(outbox.aggregateType());
     if (handler == null) {
       throw new IllegalArgumentException(
-          OutboxNaming.UNSUPPORTED_AGGREGATE_TYPE + outbox.aggregateType());
+          OutboxMessage.UNSUPPORTED_AGGREGATE_TYPE + outbox.aggregateType());
     }
     handler.accept(outbox);
   }
@@ -59,7 +59,7 @@ public class OutboxProcessService implements OutboxProcess {
   private void processUserOutbox(final @NonNull Outbox outbox) {
     final Consumer<Outbox> handler = userActionHandlers().get(outbox.action());
     if (handler == null) {
-      throw new IllegalArgumentException(OutboxNaming.UNSUPPORTED_USER_ACTION + outbox.action());
+      throw new IllegalArgumentException(OutboxMessage.UNSUPPORTED_USER_ACTION + outbox.action());
     }
     handler.accept(outbox);
   }

@@ -267,8 +267,8 @@ Framework-agnostic module containing the core business model and the ports it de
 - Email value objects (`EmailVo`, `EmailBlockRulesVo`) with factories and predicates
 - Scheduler configuration value objects for Outbox and Inbox
 - Projectors (e.g. `UserEmailProjector`, `OutboxStatusAndAggregateProjector`)
-- Ports In: `CommandBus`, `QueryBus`, `CommandHandler`, `QueryHandler`, `BusMiddleware`, and read/write transaction boundaries
-- Ports Out: user, inbox, and outbox repositories, email and scheduler configuration, Inbox/Outbox processing, and event bus/publisher
+- Ports In: read/write transaction boundaries
+- Ports Out: user, inbox, and outbox repositories, email and scheduler configuration, Inbox/Outbox processing, and event publishers
 - Domain exceptions (`DomainException`, `InvalidValueException`, `ResourceNotFoundException`)
 
 ### Application
@@ -277,6 +277,7 @@ Orchestrates the domain through use cases and services. It implements the Ports 
 **Content:**
 - Use cases for User CRUD (create, get all, find by id, exists, update, patch, delete) and email block-rules retrieval
 - Use cases for Outbox retry and Inbox persist/retry
+- Typed command/query use-case contracts
 - Application services for user, email, inbox, and outbox
 
 ### Infrastructure

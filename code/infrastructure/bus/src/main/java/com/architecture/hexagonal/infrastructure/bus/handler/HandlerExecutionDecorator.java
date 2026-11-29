@@ -1,0 +1,45 @@
+package com.architecture.hexagonal.infrastructure.bus.handler;
+
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Supplier;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+@RequiredArgsConstructor
+@Component
+public class HandlerExecutionDecorator {
+
+  private final Validator validator;
+
+  public <R> R decorate(final @NonNull HandlerExecutionContext<R> executionContext) {
+    if (executionContext.message().isPresent()) {
+      final Object message = executionContext.message().orElseThrow();
+      final Supplier<R> execution =
+          () -> {
+            final Set<ConstraintViolation<Object>> violations = validator.validate(message);
+            if (!violations.isEmpty()) {
+              throw new ConstraintViolationException(violations);
+            }
+            return executionContext.execution().get();
+          };
+      return HandlerExecutionLoggingDecorator.decorate(
+          HandlerExecutionContext.<R>builder()
+              .handlerType(executionContext.handlerType())
+              .message(Optional.empty())
+              .execution(execution)
+              .build());
+    }
+
+    return HandlerExecutionLoggingDecorator.decorate(
+        HandlerExecutionContext.<R>builder()
+            .handlerType(executionContext.handlerType())
+            .message(Optional.empty())
+            .execution(executionContext.execution())
+            .build());
+  }
+}

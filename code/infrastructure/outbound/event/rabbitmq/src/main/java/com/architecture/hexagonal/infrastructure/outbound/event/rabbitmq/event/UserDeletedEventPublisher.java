@@ -3,7 +3,7 @@ package com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.event;
 import com.architecture.hexagonal.domain.model.event.user.UserDeletedEvent;
 import com.architecture.hexagonal.domain.model.vo.payload.MessageHeaderVo;
 import com.architecture.hexagonal.domain.model.vo.time.factory.DateVoFactory;
-import com.architecture.hexagonal.domain.port.out.bus.event.EventPublisher;
+import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.config.RabbitMqClockConfig;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.user.UserDeletedEventMessageMapper;
 import java.time.Clock;

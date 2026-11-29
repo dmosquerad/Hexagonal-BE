@@ -1,5 +1,12 @@
 package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller;
 
+import com.architecture.hexagonal.application.usecase.user.command.create.CreateUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.delete.DeleteUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.patch.PatchUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.update.UpdateUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.query.exists.UserExistsUseCase;
+import com.architecture.hexagonal.application.usecase.user.query.findbyid.FindUserByUserIdUseCase;
+import com.architecture.hexagonal.application.usecase.user.query.getall.GetAllUsersUseCase;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.controller.UsersApi;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.ResponsePaginationDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserCreateDto;
@@ -10,8 +17,6 @@ import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto
 import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationResultVo;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationVo;
-import com.architecture.hexagonal.domain.port.in.bus.command.CommandBus;
-import com.architecture.hexagonal.domain.port.in.bus.query.QueryBus;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.*;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.FindUserByUserIdQueryDtoMapper;
@@ -28,9 +33,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class UserControllerImpl implements UsersApi {
 
-  private final CommandBus commandBus;
+  private final CreateUserUseCase createUserUseCase;
 
-  private final QueryBus queryBus;
+  private final DeleteUserUseCase deleteUserUseCase;
+
+  private final UpdateUserUseCase updateUserUseCase;
+
+  private final PatchUserUseCase patchUserUseCase;
+
+  private final FindUserByUserIdUseCase findUserByUserIdUseCase;
+
+  private final UserExistsUseCase userExistsUseCase;
+
+  private final GetAllUsersUseCase getAllUsersUseCase;
 
   private final UserReadDtoMapper userReadDtoMapper;
 
@@ -54,55 +69,48 @@ public class UserControllerImpl implements UsersApi {
   @Override
   public ResponseEntity<UsersResponseDto> getAllUsers(
       final String host, final Boolean blockEmail, final Integer page, final Integer size) {
-    return ResponseEntity.ok(
-        buildUsersResponse(
-            queryBus.execute(
-                getAllUserQueryDtoMapper.toGetAllUserQuery(
-                    host, blockEmail, PaginationVo.builder().page(page).size(size).build()))));
+    final var query =
+        getAllUserQueryDtoMapper.toGetAllUserQuery(
+            host, blockEmail, PaginationVo.builder().page(page).size(size).build());
+    return ResponseEntity.ok(buildUsersResponse(getAllUsersUseCase.handle(query)));
   }
 
   @Override
   public ResponseEntity<UserResponseDto> createUser(final UserCreateDto userCreateDto) {
-    return ResponseEntity.ok(
-        buildUserResponse(
-            commandBus.execute(createUserCommandDtoMapper.toCreateUserCommand(userCreateDto))));
+    final var command = createUserCommandDtoMapper.toCreateUserCommand(userCreateDto);
+    return ResponseEntity.ok(buildUserResponse(createUserUseCase.handle(command)));
   }
 
   @Override
   public ResponseEntity<UserResponseDto> getUserByUuid(final UUID userUuid) {
-    return ResponseEntity.ok(
-        buildUserResponse(
-            queryBus.execute(findUserByUserIdQueryDtoMapper.toFindUserByUserIdQuery(userUuid))));
+    final var query = findUserByUserIdQueryDtoMapper.toFindUserByUserIdQuery(userUuid);
+    return ResponseEntity.ok(buildUserResponse(findUserByUserIdUseCase.handle(query)));
   }
 
   @Override
   public ResponseEntity<UserResponseDto> deleteUserByUuid(final UUID userUuid) {
-    return ResponseEntity.ok(
-        buildUserResponse(
-            commandBus.execute(deleteUserCommandDtoMapper.toDeleteUserCommand(userUuid))));
+    final var command = deleteUserCommandDtoMapper.toDeleteUserCommand(userUuid);
+    return ResponseEntity.ok(buildUserResponse(deleteUserUseCase.handle(command)));
   }
 
   @Override
   public ResponseEntity<UserResponseDto> updateUserByUuid(
       final UUID userUuid, final UserUpdateDto userUpdateDto) {
-    return ResponseEntity.ok(
-        buildUserResponse(
-            commandBus.execute(
-                updateUserCommandDtoMapper.toUpdateUserCommand(userUuid, userUpdateDto))));
+    final var command = updateUserCommandDtoMapper.toUpdateUserCommand(userUuid, userUpdateDto);
+    return ResponseEntity.ok(buildUserResponse(updateUserUseCase.handle(command)));
   }
 
   @Override
   public ResponseEntity<UserResponseDto> patchUserByUuid(
       final UUID userUuid, final UserPatchDto userPatchDto) {
-    return ResponseEntity.ok(
-        buildUserResponse(
-            commandBus.execute(
-                patchUserCommandDtoMapper.toPatchUserCommand(userUuid, userPatchDto))));
+    final var command = patchUserCommandDtoMapper.toPatchUserCommand(userUuid, userPatchDto);
+    return ResponseEntity.ok(buildUserResponse(patchUserUseCase.handle(command)));
   }
 
   @Override
   public ResponseEntity<Void> headUserByUuid(final UUID userUuid) {
-    queryBus.execute(userExistsQueryDtoMapper.toUserExistsQuery(userUuid));
+    final var query = userExistsQueryDtoMapper.toUserExistsQuery(userUuid);
+    userExistsUseCase.handle(query);
     return ResponseEntity.ok().build();
   }
 

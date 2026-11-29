@@ -11,29 +11,37 @@ import com.architecture.hexagonal.domain.port.out.repository.outbox.OutboxReposi
 import com.architecture.hexagonal.domain.port.out.repository.outbox.OutboxRepositoryWritePort;
 import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryReadPort;
 import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryWritePort;
-import com.architecture.hexagonal.domain.port.out.bus.event.EventBus;
+import com.architecture.hexagonal.domain.model.event.user.UserCreatedEvent;
+import com.architecture.hexagonal.domain.model.event.user.UserDeletedEvent;
+import com.architecture.hexagonal.domain.model.event.user.UserUpdatedEvent;
+import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
 import com.architecture.hexagonal.domain.port.out.outbox.OutboxProcess;
-import com.architecture.hexagonal.domain.port.in.transaction.TransactionReadBoundary;
-import com.architecture.hexagonal.domain.port.in.transaction.TransactionWriteBoundary;
+import com.architecture.hexagonal.application.port.in.transaction.TransactionReadBoundary;
+import com.architecture.hexagonal.application.port.in.transaction.TransactionWriteBoundary;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.application.service.inbox.impl.InboxServiceImpl;
 import com.architecture.hexagonal.application.service.outbox.impl.OutboxServiceImpl;
-import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl.GetBlockedRulesUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.inbox.command.persist.impl.PersistInboxUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.inbox.command.retry.impl.RetryInboxUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.user.command.delete.impl.DeleteUserUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.user.query.exists.impl.UserExistsUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.user.query.findbyid.impl.FindUserByUserIdUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.user.query.getall.impl.GetAllUsersUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.user.command.patch.impl.PatchUserUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.user.command.update.impl.UpdateUserUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.outbox.command.retry.impl.RetryOutboxUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.GetBlockedRulesUseCase;
+import com.architecture.hexagonal.application.usecase.inbox.command.persist.PersistInboxUseCase;
+import com.architecture.hexagonal.application.usecase.inbox.command.retry.RetryInboxUseCase;
+import com.architecture.hexagonal.application.usecase.outbox.command.retry.RetryOutboxUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.create.CreateUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.delete.DeleteUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.patch.PatchUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.update.UpdateUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.query.exists.UserExistsUseCase;
+import com.architecture.hexagonal.application.usecase.user.query.findbyid.FindUserByUserIdUseCase;
+import com.architecture.hexagonal.application.usecase.user.query.getall.GetAllUsersUseCase;
+import com.architecture.hexagonal.infrastructure.bus.handler.HandlerExecutionBeanPostProcessor;
+import com.architecture.hexagonal.infrastructure.bus.handler.HandlerExecutionDecorator;
+import java.lang.reflect.Proxy;
+import jakarta.validation.Validator;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest(
@@ -41,7 +49,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       ApplicationServiceComponentScanConfiguration.class,
       ApplicationUseCaseComponentScanConfiguration.class
     })
+@Import({HandlerExecutionDecorator.class, HandlerExecutionBeanPostProcessor.class})
 class ApplicationServiceComponentScanConfigurationTestIT {
+
+  @MockitoBean private Validator validator;
 
   @Autowired private EmailServiceImpl emailService;
 
@@ -51,27 +62,27 @@ class ApplicationServiceComponentScanConfigurationTestIT {
 
   @Autowired private InboxServiceImpl inboxService;
 
-  @Autowired private GetBlockedRulesUseCaseImpl getBlockedRulesUseCase;
+  @Autowired private GetBlockedRulesUseCase getBlockedRulesUseCase;
 
-  @Autowired private CreateUserUseCaseImpl createUserUseCase;
+  @Autowired private CreateUserUseCase createUserUseCase;
 
-  @Autowired private DeleteUserUseCaseImpl deleteUserUseCase;
+  @Autowired private DeleteUserUseCase deleteUserUseCase;
 
-  @Autowired private UserExistsUseCaseImpl userExistsUseCase;
+  @Autowired private UserExistsUseCase userExistsUseCase;
 
-  @Autowired private FindUserByUserIdUseCaseImpl findUserByUserIdUseCase;
+  @Autowired private FindUserByUserIdUseCase findUserByUserIdUseCase;
 
-  @Autowired private GetAllUsersUseCaseImpl getAllUsersUseCase;
+  @Autowired private GetAllUsersUseCase getAllUsersUseCase;
 
-  @Autowired private PatchUserUseCaseImpl patchUserUseCase;
+  @Autowired private PatchUserUseCase patchUserUseCase;
 
-  @Autowired private UpdateUserUseCaseImpl updateUserUseCase;
+  @Autowired private UpdateUserUseCase updateUserUseCase;
 
-  @Autowired private RetryOutboxUseCaseImpl retryOutboxUseCase;
+  @Autowired private RetryOutboxUseCase retryOutboxUseCase;
 
-  @Autowired private PersistInboxUseCaseImpl persistInboxUseCase;
+  @Autowired private PersistInboxUseCase persistInboxUseCase;
 
-  @Autowired private RetryInboxUseCaseImpl retryInboxUseCase;
+  @Autowired private RetryInboxUseCase retryInboxUseCase;
 
   @MockitoBean private EmailConfigurationPort emailConfigurationPort;
 
@@ -79,7 +90,11 @@ class ApplicationServiceComponentScanConfigurationTestIT {
 
   @MockitoBean private UserRepositoryWritePort userRepositoryWritePort;
 
-  @MockitoBean private EventBus eventBus;
+  @MockitoBean private EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
+
+  @MockitoBean private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
+
+  @MockitoBean private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
 
   @MockitoBean private OutboxRepositoryReadPort outboxRepositoryReadPort;
 
@@ -116,5 +131,6 @@ class ApplicationServiceComponentScanConfigurationTestIT {
     Assertions.assertThat(retryOutboxUseCase).isNotNull();
     Assertions.assertThat(persistInboxUseCase).isNotNull();
     Assertions.assertThat(retryInboxUseCase).isNotNull();
+    Assertions.assertThat(Proxy.isProxyClass(retryInboxUseCase.getClass())).isTrue();
   }
 }

@@ -1,13 +1,11 @@
 package com.architecture.hexagonal.application.integration.usecase.email.query.getblockedrules.impl;
 
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionReadBoundary;
-import com.architecture.hexagonal.application.databuilder.model.query.email.GetBlockedRulesQueryTestDataBuilder;
 import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl.GetBlockedRulesUseCaseImpl;
 import com.architecture.hexagonal.domain.port.out.configuration.EmailConfigurationPort;
 import com.architecture.hexagonal.application.service.email.EmailService;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
 import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
-import com.architecture.hexagonal.application.model.query.email.GetBlockedRulesQuery;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,9 +28,7 @@ class GetBlockedRulesUseCaseImplTestIT {
   @InjectMocks private GetBlockedRulesUseCaseImpl getBlockedRulesUseCase;
 
   @Test
-  void getBlockedRulesUseCaseShouldReturnRulesWhenQueryIsExecuted() {
-    final GetBlockedRulesQuery query =
-        GetBlockedRulesQueryTestDataBuilder.builder().build().getBlockedRulesQuery();
+  void getBlockedRulesUseCaseShouldReturnRules() {
     final EmailBlockRulesVo blockedRules =
         EmailBlockRulesVoTestDataBuilder.builder().build().emailBlockRulesVo();
 
@@ -40,7 +36,7 @@ class GetBlockedRulesUseCaseImplTestIT {
     Mockito.when(emailService.getBlockedRules())
         .thenAnswer(invocation -> emailServiceImpl.getBlockedRules());
 
-    final EmailBlockRulesVo result = getBlockedRulesUseCase.handle(query);
+    final EmailBlockRulesVo result = getBlockedRulesUseCase.handle();
 
     AssertionsForClassTypes.assertThat(result).isSameAs(blockedRules);
     Mockito.verify(transactionReadBoundary).execute(ArgumentMatchers.any());

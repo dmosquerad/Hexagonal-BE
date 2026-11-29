@@ -4,15 +4,17 @@ import com.architecture.hexagonal.application.databuilder.transaction.SpyTransac
 import com.architecture.hexagonal.application.databuilder.model.command.user.UpdateUserInputTestDataBuilder;
 import com.architecture.hexagonal.application.usecase.user.command.update.impl.UpdateUserUseCaseImpl;
 import com.architecture.hexagonal.domain.port.out.configuration.EmailConfigurationPort;
+import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
 import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryReadPort;
 import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryWritePort;
-import com.architecture.hexagonal.domain.port.out.bus.event.EventBus;
 import com.architecture.hexagonal.application.service.email.EmailService;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
 import com.architecture.hexagonal.application.service.user.UserService;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.application.model.command.user.UpdateUserCommand;
 import com.architecture.hexagonal.domain.model.event.user.UserUpdatedEvent;
+import com.architecture.hexagonal.domain.model.event.user.UserCreatedEvent;
+import com.architecture.hexagonal.domain.model.event.user.UserDeletedEvent;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.user.User;
@@ -34,7 +36,9 @@ class UpdateUserUseCaseImplTestIT {
 
   @Mock private UserRepositoryReadPort userRepositoryReadPort;
   @Mock private UserRepositoryWritePort userRepositoryWritePort;
-  @Mock private EventBus eventBus;
+  @Mock private EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
+  @Mock private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
+  @Mock private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
   @Mock private EmailConfigurationPort emailConfigurationPort;
   @Mock private UserService userService;
   @Mock private EmailService emailService;
@@ -42,7 +46,6 @@ class UpdateUserUseCaseImplTestIT {
   @Spy private SpyTransactionWriteBoundary transactionWriteBoundary =
       new SpyTransactionWriteBoundary();
 
-  @InjectMocks private UserServiceImpl userServiceImpl;
   @InjectMocks private EmailServiceImpl emailServiceImpl;
   @InjectMocks private UpdateUserUseCaseImpl updateUserUseCase;
 
@@ -50,6 +53,13 @@ class UpdateUserUseCaseImplTestIT {
   void updateUserUseCaseShouldReturnUpdatedUserWhenCommandIsExecuted() {
     final UpdateUserCommand command =
         UpdateUserInputTestDataBuilder.builder().build().updateUserInput();
+    final UserServiceImpl userServiceImpl =
+        new UserServiceImpl(
+            userRepositoryReadPort,
+            userRepositoryWritePort,
+            userCreatedEventPublisher,
+            userDeletedEventPublisher,
+            userUpdatedEventPublisher);
     Mockito.when(emailConfigurationPort.getBlockedRules())
         .thenReturn(EmailBlockRulesVoTestDataBuilder.builder().build().emailBlockRulesVo());
     Mockito.when(
@@ -79,7 +89,7 @@ class UpdateUserUseCaseImplTestIT {
     Mockito.verify(userService).updateUser(ArgumentMatchers.any(User.class));
     Mockito.verify(userRepositoryReadPort).findUserById(command.userId());
     Mockito.verify(userRepositoryWritePort).saveUser(ArgumentMatchers.any(User.class));
-    Mockito.verify(eventBus)
+    Mockito.verify(userUpdatedEventPublisher)
         .publish(ArgumentMatchers.any(UserUpdatedEvent.class));
   }
 }

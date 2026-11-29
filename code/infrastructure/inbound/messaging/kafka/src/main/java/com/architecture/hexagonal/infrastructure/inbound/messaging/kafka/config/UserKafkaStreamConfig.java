@@ -4,7 +4,7 @@ import com.architecture.hexagonal.contract.inbound.messaging.kafka.client.consum
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCreatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedPayload;
-import com.architecture.hexagonal.contract.inbound.messaging.kafka.naming.header.HeaderNaming;
+import com.architecture.hexagonal.contract.inbound.messaging.kafka.header.HeaderName;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.naming.router.UserMessageConsumerBinding;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.consumer.impl.UserKafkaConsumerImpl;
 import java.util.UUID;
@@ -26,9 +26,9 @@ public class UserKafkaStreamConfig {
         userKafkaConsumer.listenUserCreated(
             message.getPayload(),
             UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
-            String.valueOf(message.getHeaders().get(HeaderNaming.EVENT_TYPE_HEADER)),
-            UUID.fromString(String.valueOf(message.getHeaders().get(HeaderNaming.EVENT_ID_HEADER))),
-            String.valueOf(message.getHeaders().get(HeaderNaming.SCHEMA_VERSION_HEADER)));
+            String.valueOf(message.getHeaders().get(HeaderName.EVENT_TYPE_HEADER)),
+            UUID.fromString(String.valueOf(message.getHeaders().get(HeaderName.EVENT_ID_HEADER))),
+            String.valueOf(message.getHeaders().get(HeaderName.SCHEMA_VERSION_HEADER)));
   }
 
   @Bean(UserMessageConsumerBinding.Naming.USER_UPDATE_ACTION)
@@ -39,9 +39,9 @@ public class UserKafkaStreamConfig {
           payload,
           UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
           payload.getData_().getUserId(),
-          String.valueOf(message.getHeaders().get(HeaderNaming.EVENT_TYPE_HEADER)),
-          UUID.fromString(String.valueOf(message.getHeaders().get(HeaderNaming.EVENT_ID_HEADER))),
-          String.valueOf(message.getHeaders().get(HeaderNaming.SCHEMA_VERSION_HEADER)));
+          String.valueOf(message.getHeaders().get(HeaderName.EVENT_TYPE_HEADER)),
+          UUID.fromString(String.valueOf(message.getHeaders().get(HeaderName.EVENT_ID_HEADER))),
+          String.valueOf(message.getHeaders().get(HeaderName.SCHEMA_VERSION_HEADER)));
     };
   }
 
@@ -53,9 +53,9 @@ public class UserKafkaStreamConfig {
           payload,
           UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
           payload.getData_().getUserId(),
-          String.valueOf(message.getHeaders().get(HeaderNaming.EVENT_TYPE_HEADER)),
-          UUID.fromString(String.valueOf(message.getHeaders().get(HeaderNaming.EVENT_ID_HEADER))),
-          String.valueOf(message.getHeaders().get(HeaderNaming.SCHEMA_VERSION_HEADER)));
+          String.valueOf(message.getHeaders().get(HeaderName.EVENT_TYPE_HEADER)),
+          UUID.fromString(String.valueOf(message.getHeaders().get(HeaderName.EVENT_ID_HEADER))),
+          String.valueOf(message.getHeaders().get(HeaderName.SCHEMA_VERSION_HEADER)));
     };
   }
 }
