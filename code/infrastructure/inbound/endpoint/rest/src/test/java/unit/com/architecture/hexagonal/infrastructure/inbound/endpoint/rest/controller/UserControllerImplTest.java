@@ -7,6 +7,13 @@ import com.architecture.hexagonal.application.model.command.user.UpdateUserComma
 import com.architecture.hexagonal.application.model.query.user.FindUserByUserIdQuery;
 import com.architecture.hexagonal.application.model.query.user.GetUsersFilteredQuery;
 import com.architecture.hexagonal.application.model.query.user.UserExistsQuery;
+import com.architecture.hexagonal.application.usecase.user.command.create.CreateUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.delete.DeleteUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.patch.PatchUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.update.UpdateUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.query.exists.UserExistsUseCase;
+import com.architecture.hexagonal.application.usecase.user.query.findbyid.FindUserByUserIdUseCase;
+import com.architecture.hexagonal.application.usecase.user.query.getall.GetAllUsersUseCase;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.ResponsePaginationDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserCreateDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserResponseDto;
@@ -21,8 +28,6 @@ import com.architecture.hexagonal.domain.exception.ResourceNotFoundException;
 import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.domain.model.vo.exception.FailureType;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationResultVo;
-import com.architecture.hexagonal.domain.port.in.bus.command.CommandBus;
-import com.architecture.hexagonal.domain.port.in.bus.query.QueryBus;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UserCreateDtoTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UserPatchDtoTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UserReadDtoTestDataBuilder;
@@ -51,9 +56,13 @@ class UserControllerImplTest {
 
   @InjectMocks UserControllerImpl userControllerImpl;
 
-  @Mock QueryBus queryBus;
-
-  @Mock CommandBus commandBus;
+  @Mock CreateUserUseCase createUserUseCase;
+  @Mock DeleteUserUseCase deleteUserUseCase;
+  @Mock UpdateUserUseCase updateUserUseCase;
+  @Mock PatchUserUseCase patchUserUseCase;
+  @Mock FindUserByUserIdUseCase findUserByUserIdUseCase;
+  @Mock UserExistsUseCase userExistsUseCase;
+  @Mock GetAllUsersUseCase getAllUsersUseCase;
 
   @Spy UserReadDtoMapper userReadDtoMapper = Mappers.getMapper(UserReadDtoMapper.class);
 
@@ -98,7 +107,7 @@ class UserControllerImplTest {
     final int totalPages = 1;
     final long totalElements = 1L;
 
-    Mockito.when(queryBus.execute(Mockito.any(GetUsersFilteredQuery.class)))
+    Mockito.when(getAllUsersUseCase.handle(Mockito.any(GetUsersFilteredQuery.class)))
         .thenReturn(
             PaginationResultVo.<User>builder()
                 .data(Collections.singletonList(user))
@@ -130,7 +139,7 @@ class UserControllerImplTest {
             host,
             blockEmail,
             PaginationVoTestDataBuilder.builder().page(page).size(size).build().paginationVo());
-    Mockito.verify(queryBus).execute(Mockito.any(GetUsersFilteredQuery.class));
+    Mockito.verify(getAllUsersUseCase).handle(Mockito.any(GetUsersFilteredQuery.class));
     Mockito.verify(userReadDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
   }
@@ -141,7 +150,7 @@ class UserControllerImplTest {
     final UserCreateDto createUserDto =
         UserCreateDtoTestDataBuilder.builder().build().userCreateDto();
 
-    Mockito.when(commandBus.execute(Mockito.any(CreateUserCommand.class))).thenReturn(user);
+    Mockito.when(createUserUseCase.handle(Mockito.any(CreateUserCommand.class))).thenReturn(user);
 
     final ResponseEntity<UserResponseDto> responseExpected =
         ResponseEntity.ok(UserResponseDtoTestDataBuilder.builder().build().userResponseDto());
@@ -153,7 +162,7 @@ class UserControllerImplTest {
         .isEqualTo(responseExpected);
 
     Mockito.verify(createUserCommandDtoMapper).toCreateUserCommand(createUserDto);
-    Mockito.verify(commandBus).execute(Mockito.any(CreateUserCommand.class));
+    Mockito.verify(createUserUseCase).handle(Mockito.any(CreateUserCommand.class));
     Mockito.verify(userReadDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
   }
@@ -164,7 +173,7 @@ class UserControllerImplTest {
         UserCreateDtoTestDataBuilder.builder().build().userCreateDto();
     final String errorMessage = "Invalid email";
 
-    Mockito.when(commandBus.execute(Mockito.any(CreateUserCommand.class)))
+    Mockito.when(createUserUseCase.handle(Mockito.any(CreateUserCommand.class)))
         .thenThrow(new IllegalArgumentException(errorMessage));
 
     AssertionsForClassTypes.assertThatThrownBy(() -> userControllerImpl.createUser(createUserDto))
@@ -172,7 +181,7 @@ class UserControllerImplTest {
         .hasMessage(errorMessage);
 
     Mockito.verify(createUserCommandDtoMapper).toCreateUserCommand(createUserDto);
-    Mockito.verify(commandBus).execute(Mockito.any(CreateUserCommand.class));
+    Mockito.verify(createUserUseCase).handle(Mockito.any(CreateUserCommand.class));
   }
 
   @Test
@@ -181,7 +190,7 @@ class UserControllerImplTest {
         UserCreateDtoTestDataBuilder.builder().build().userCreateDto();
     final String errorMessage = "domain exception";
 
-    Mockito.when(commandBus.execute(Mockito.any(CreateUserCommand.class)))
+    Mockito.when(createUserUseCase.handle(Mockito.any(CreateUserCommand.class)))
         .thenThrow(new DomainException(errorMessage, FailureType.NON_RETRYABLE));
 
     AssertionsForClassTypes.assertThatThrownBy(() -> userControllerImpl.createUser(createUserDto))
@@ -189,7 +198,7 @@ class UserControllerImplTest {
         .hasMessage(errorMessage);
 
     Mockito.verify(createUserCommandDtoMapper).toCreateUserCommand(createUserDto);
-    Mockito.verify(commandBus).execute(Mockito.any(CreateUserCommand.class));
+    Mockito.verify(createUserUseCase).handle(Mockito.any(CreateUserCommand.class));
   }
 
   @Test
@@ -198,7 +207,7 @@ class UserControllerImplTest {
         UserCreateDtoTestDataBuilder.builder().build().userCreateDto();
     final String errorMessage = "Unexpected error";
 
-    Mockito.when(commandBus.execute(Mockito.any(CreateUserCommand.class)))
+    Mockito.when(createUserUseCase.handle(Mockito.any(CreateUserCommand.class)))
         .thenThrow(new RuntimeException(errorMessage));
 
     AssertionsForClassTypes.assertThatThrownBy(() -> userControllerImpl.createUser(createUserDto))
@@ -206,14 +215,15 @@ class UserControllerImplTest {
         .hasMessage(errorMessage);
 
     Mockito.verify(createUserCommandDtoMapper).toCreateUserCommand(createUserDto);
-    Mockito.verify(commandBus).execute(Mockito.any(CreateUserCommand.class));
+    Mockito.verify(createUserUseCase).handle(Mockito.any(CreateUserCommand.class));
   }
 
   @Test
   void getUserByUuidShouldReturnOkWhenUserExists() {
     final User user = UserTestDataBuilder.builder().build().user();
 
-    Mockito.when(queryBus.execute(Mockito.any(FindUserByUserIdQuery.class))).thenReturn(user);
+    Mockito.when(findUserByUserIdUseCase.handle(Mockito.any(FindUserByUserIdQuery.class)))
+        .thenReturn(user);
 
     final ResponseEntity<UserResponseDto> responseExpected =
         ResponseEntity.ok(UserResponseDtoTestDataBuilder.builder().build().userResponseDto());
@@ -225,7 +235,7 @@ class UserControllerImplTest {
         .isEqualTo(responseExpected);
 
     Mockito.verify(findUserByUserIdQueryDtoMapper).toFindUserByUserIdQuery(user.getId());
-    Mockito.verify(queryBus).execute(Mockito.any(FindUserByUserIdQuery.class));
+    Mockito.verify(findUserByUserIdUseCase).handle(Mockito.any(FindUserByUserIdQuery.class));
     Mockito.verify(userReadDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
   }
@@ -235,7 +245,7 @@ class UserControllerImplTest {
     final User user = UserTestDataBuilder.builder().build().user();
     final String errorMessage = "domain exception";
 
-    Mockito.when(queryBus.execute(Mockito.any(FindUserByUserIdQuery.class)))
+    Mockito.when(findUserByUserIdUseCase.handle(Mockito.any(FindUserByUserIdQuery.class)))
         .thenThrow(new DomainException(errorMessage, FailureType.NON_RETRYABLE));
 
     AssertionsForClassTypes.assertThatThrownBy(() -> userControllerImpl.getUserByUuid(user.getId()))
@@ -243,7 +253,7 @@ class UserControllerImplTest {
         .hasMessage(errorMessage);
 
     Mockito.verify(findUserByUserIdQueryDtoMapper).toFindUserByUserIdQuery(user.getId());
-    Mockito.verify(queryBus).execute(Mockito.any(FindUserByUserIdQuery.class));
+    Mockito.verify(findUserByUserIdUseCase).handle(Mockito.any(FindUserByUserIdQuery.class));
   }
 
   @Test
@@ -251,7 +261,7 @@ class UserControllerImplTest {
     final User user = UserTestDataBuilder.builder().build().user();
     final String errorMessage = HttpStatus.NOT_FOUND.getReasonPhrase();
 
-    Mockito.when(queryBus.execute(Mockito.any(FindUserByUserIdQuery.class)))
+    Mockito.when(findUserByUserIdUseCase.handle(Mockito.any(FindUserByUserIdQuery.class)))
         .thenThrow(new ResourceNotFoundException(errorMessage, FailureType.NON_RETRYABLE));
 
     AssertionsForClassTypes.assertThatThrownBy(() -> userControllerImpl.getUserByUuid(user.getId()))
@@ -259,7 +269,7 @@ class UserControllerImplTest {
         .hasMessage(errorMessage);
 
     Mockito.verify(findUserByUserIdQueryDtoMapper).toFindUserByUserIdQuery(user.getId());
-    Mockito.verify(queryBus).execute(Mockito.any(FindUserByUserIdQuery.class));
+    Mockito.verify(findUserByUserIdUseCase).handle(Mockito.any(FindUserByUserIdQuery.class));
   }
 
   @Test
@@ -267,7 +277,7 @@ class UserControllerImplTest {
     final User user = UserTestDataBuilder.builder().build().user();
     final String errorMessage = "Unexpected error";
 
-    Mockito.when(queryBus.execute(Mockito.any(FindUserByUserIdQuery.class)))
+    Mockito.when(findUserByUserIdUseCase.handle(Mockito.any(FindUserByUserIdQuery.class)))
         .thenThrow(new RuntimeException(errorMessage));
 
     AssertionsForClassTypes.assertThatThrownBy(() -> userControllerImpl.getUserByUuid(user.getId()))
@@ -275,14 +285,14 @@ class UserControllerImplTest {
         .hasMessage(errorMessage);
 
     Mockito.verify(findUserByUserIdQueryDtoMapper).toFindUserByUserIdQuery(user.getId());
-    Mockito.verify(queryBus).execute(Mockito.any(FindUserByUserIdQuery.class));
+    Mockito.verify(findUserByUserIdUseCase).handle(Mockito.any(FindUserByUserIdQuery.class));
   }
 
   @Test
   void deleteUserByUuidShouldReturnOkWhenUserExists() {
     final User user = UserTestDataBuilder.builder().build().user();
 
-    Mockito.when(commandBus.execute(Mockito.any(DeleteUserCommand.class))).thenReturn(user);
+    Mockito.when(deleteUserUseCase.handle(Mockito.any(DeleteUserCommand.class))).thenReturn(user);
 
     final ResponseEntity<UserResponseDto> responseExpected =
         ResponseEntity.ok(UserResponseDtoTestDataBuilder.builder().build().userResponseDto());
@@ -295,7 +305,7 @@ class UserControllerImplTest {
         .isEqualTo(responseExpected);
 
     Mockito.verify(deleteUserCommandDtoMapper).toDeleteUserCommand(user.getId());
-    Mockito.verify(commandBus).execute(Mockito.any(DeleteUserCommand.class));
+    Mockito.verify(deleteUserUseCase).handle(Mockito.any(DeleteUserCommand.class));
     Mockito.verify(userReadDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
   }
@@ -305,7 +315,7 @@ class UserControllerImplTest {
     final User user = UserTestDataBuilder.builder().build().user();
     final String errorMessage = "domain exception";
 
-    Mockito.when(commandBus.execute(Mockito.any(DeleteUserCommand.class)))
+    Mockito.when(deleteUserUseCase.handle(Mockito.any(DeleteUserCommand.class)))
         .thenThrow(new DomainException(errorMessage, FailureType.NON_RETRYABLE));
 
     AssertionsForClassTypes.assertThatThrownBy(
@@ -314,7 +324,7 @@ class UserControllerImplTest {
         .hasMessage(errorMessage);
 
     Mockito.verify(deleteUserCommandDtoMapper).toDeleteUserCommand(user.getId());
-    Mockito.verify(commandBus).execute(Mockito.any(DeleteUserCommand.class));
+    Mockito.verify(deleteUserUseCase).handle(Mockito.any(DeleteUserCommand.class));
   }
 
   @Test
@@ -322,7 +332,7 @@ class UserControllerImplTest {
     final User user = UserTestDataBuilder.builder().build().user();
     final String errorMessage = "Unexpected error";
 
-    Mockito.when(commandBus.execute(Mockito.any(DeleteUserCommand.class)))
+    Mockito.when(deleteUserUseCase.handle(Mockito.any(DeleteUserCommand.class)))
         .thenThrow(new RuntimeException(errorMessage));
 
     AssertionsForClassTypes.assertThatThrownBy(
@@ -331,14 +341,14 @@ class UserControllerImplTest {
         .hasMessage(errorMessage);
 
     Mockito.verify(deleteUserCommandDtoMapper).toDeleteUserCommand(user.getId());
-    Mockito.verify(commandBus).execute(Mockito.any(DeleteUserCommand.class));
+    Mockito.verify(deleteUserUseCase).handle(Mockito.any(DeleteUserCommand.class));
   }
 
   @Test
   void updateUserByUuidShouldReturnOkWhenRequestIsValid() {
     final User user = UserTestDataBuilder.builder().build().user();
 
-    Mockito.when(commandBus.execute(Mockito.any(UpdateUserCommand.class))).thenReturn(user);
+    Mockito.when(updateUserUseCase.handle(Mockito.any(UpdateUserCommand.class))).thenReturn(user);
 
     final ResponseEntity<UserResponseDto> responseExpected =
         ResponseEntity.ok(UserResponseDtoTestDataBuilder.builder().build().userResponseDto());
@@ -353,7 +363,7 @@ class UserControllerImplTest {
 
     Mockito.verify(updateUserCommandDtoMapper)
         .toUpdateUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
-    Mockito.verify(commandBus).execute(Mockito.any(UpdateUserCommand.class));
+    Mockito.verify(updateUserUseCase).handle(Mockito.any(UpdateUserCommand.class));
     Mockito.verify(userReadDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
   }
@@ -363,7 +373,7 @@ class UserControllerImplTest {
     final User user = UserTestDataBuilder.builder().build().user();
     final String errorMessage = "Invalid update";
 
-    Mockito.when(commandBus.execute(Mockito.any(UpdateUserCommand.class)))
+    Mockito.when(updateUserUseCase.handle(Mockito.any(UpdateUserCommand.class)))
         .thenThrow(new IllegalArgumentException(errorMessage));
 
     AssertionsForClassTypes.assertThatThrownBy(
@@ -375,7 +385,7 @@ class UserControllerImplTest {
 
     Mockito.verify(updateUserCommandDtoMapper)
         .toUpdateUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
-    Mockito.verify(commandBus).execute(Mockito.any(UpdateUserCommand.class));
+    Mockito.verify(updateUserUseCase).handle(Mockito.any(UpdateUserCommand.class));
   }
 
   @Test
@@ -383,7 +393,7 @@ class UserControllerImplTest {
     final User user = UserTestDataBuilder.builder().build().user();
     final String errorMessage = "domain exception";
 
-    Mockito.when(commandBus.execute(Mockito.any(UpdateUserCommand.class)))
+    Mockito.when(updateUserUseCase.handle(Mockito.any(UpdateUserCommand.class)))
         .thenThrow(new DomainException(errorMessage, FailureType.NON_RETRYABLE));
 
     AssertionsForClassTypes.assertThatThrownBy(
@@ -395,7 +405,7 @@ class UserControllerImplTest {
 
     Mockito.verify(updateUserCommandDtoMapper)
         .toUpdateUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
-    Mockito.verify(commandBus).execute(Mockito.any(UpdateUserCommand.class));
+    Mockito.verify(updateUserUseCase).handle(Mockito.any(UpdateUserCommand.class));
   }
 
   @Test
@@ -403,7 +413,7 @@ class UserControllerImplTest {
     final User user = UserTestDataBuilder.builder().build().user();
     final String errorMessage = "Unexpected error";
 
-    Mockito.when(commandBus.execute(Mockito.any(UpdateUserCommand.class)))
+    Mockito.when(updateUserUseCase.handle(Mockito.any(UpdateUserCommand.class)))
         .thenThrow(new RuntimeException(errorMessage));
 
     AssertionsForClassTypes.assertThatThrownBy(
@@ -415,7 +425,7 @@ class UserControllerImplTest {
 
     Mockito.verify(updateUserCommandDtoMapper)
         .toUpdateUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
-    Mockito.verify(commandBus).execute(Mockito.any(UpdateUserCommand.class));
+    Mockito.verify(updateUserUseCase).handle(Mockito.any(UpdateUserCommand.class));
   }
 
   @Test
@@ -423,7 +433,7 @@ class UserControllerImplTest {
     final User user = UserTestDataBuilder.builder().build().user();
     final String errorMessage = HttpStatus.NOT_FOUND.getReasonPhrase();
 
-    Mockito.when(commandBus.execute(Mockito.any(UpdateUserCommand.class)))
+    Mockito.when(updateUserUseCase.handle(Mockito.any(UpdateUserCommand.class)))
         .thenThrow(new ResourceNotFoundException(errorMessage, FailureType.NON_RETRYABLE));
 
     AssertionsForClassTypes.assertThatThrownBy(
@@ -435,14 +445,14 @@ class UserControllerImplTest {
 
     Mockito.verify(updateUserCommandDtoMapper)
         .toUpdateUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
-    Mockito.verify(commandBus).execute(Mockito.any(UpdateUserCommand.class));
+    Mockito.verify(updateUserUseCase).handle(Mockito.any(UpdateUserCommand.class));
   }
 
   @Test
   void patchUserByUuidShouldReturnOkWhenRequestIsValid() {
     final User user = UserTestDataBuilder.builder().build().user();
 
-    Mockito.when(commandBus.execute(Mockito.any(PatchUserCommand.class))).thenReturn(user);
+    Mockito.when(patchUserUseCase.handle(Mockito.any(PatchUserCommand.class))).thenReturn(user);
 
     final ResponseEntity<UserResponseDto> responseExpected =
         ResponseEntity.ok(
@@ -461,7 +471,7 @@ class UserControllerImplTest {
 
     Mockito.verify(patchUserCommandDtoMapper)
         .toPatchUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
-    Mockito.verify(commandBus).execute(Mockito.any(PatchUserCommand.class));
+    Mockito.verify(patchUserUseCase).handle(Mockito.any(PatchUserCommand.class));
     Mockito.verify(userReadDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
   }
@@ -471,7 +481,7 @@ class UserControllerImplTest {
     final User user = UserTestDataBuilder.builder().build().user();
     final String errorMessage = HttpStatus.NOT_FOUND.getReasonPhrase();
 
-    Mockito.when(commandBus.execute(Mockito.any(PatchUserCommand.class)))
+    Mockito.when(patchUserUseCase.handle(Mockito.any(PatchUserCommand.class)))
         .thenThrow(new ResourceNotFoundException(errorMessage, FailureType.NON_RETRYABLE));
 
     AssertionsForClassTypes.assertThatThrownBy(
@@ -483,7 +493,7 @@ class UserControllerImplTest {
 
     Mockito.verify(patchUserCommandDtoMapper)
         .toPatchUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
-    Mockito.verify(commandBus).execute(Mockito.any(PatchUserCommand.class));
+    Mockito.verify(patchUserUseCase).handle(Mockito.any(PatchUserCommand.class));
   }
 
   @Test
@@ -491,7 +501,7 @@ class UserControllerImplTest {
     final User user = UserTestDataBuilder.builder().build().user();
     final String errorMessage = "Invalid patch";
 
-    Mockito.when(commandBus.execute(Mockito.any(PatchUserCommand.class)))
+    Mockito.when(patchUserUseCase.handle(Mockito.any(PatchUserCommand.class)))
         .thenThrow(new IllegalArgumentException(errorMessage));
 
     AssertionsForClassTypes.assertThatThrownBy(
@@ -503,7 +513,7 @@ class UserControllerImplTest {
 
     Mockito.verify(patchUserCommandDtoMapper)
         .toPatchUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
-    Mockito.verify(commandBus).execute(Mockito.any(PatchUserCommand.class));
+    Mockito.verify(patchUserUseCase).handle(Mockito.any(PatchUserCommand.class));
   }
 
   @Test
@@ -511,7 +521,7 @@ class UserControllerImplTest {
     final User user = UserTestDataBuilder.builder().build().user();
     final String errorMessage = "domain exception";
 
-    Mockito.when(commandBus.execute(Mockito.any(PatchUserCommand.class)))
+    Mockito.when(patchUserUseCase.handle(Mockito.any(PatchUserCommand.class)))
         .thenThrow(new DomainException(errorMessage, FailureType.NON_RETRYABLE));
 
     AssertionsForClassTypes.assertThatThrownBy(
@@ -523,7 +533,7 @@ class UserControllerImplTest {
 
     Mockito.verify(patchUserCommandDtoMapper)
         .toPatchUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
-    Mockito.verify(commandBus).execute(Mockito.any(PatchUserCommand.class));
+    Mockito.verify(patchUserUseCase).handle(Mockito.any(PatchUserCommand.class));
   }
 
   @Test
@@ -531,7 +541,7 @@ class UserControllerImplTest {
     final User user = UserTestDataBuilder.builder().build().user();
     final String errorMessage = "Unexpected error";
 
-    Mockito.when(commandBus.execute(Mockito.any(PatchUserCommand.class)))
+    Mockito.when(patchUserUseCase.handle(Mockito.any(PatchUserCommand.class)))
         .thenThrow(new RuntimeException(errorMessage));
 
     AssertionsForClassTypes.assertThatThrownBy(
@@ -543,7 +553,7 @@ class UserControllerImplTest {
 
     Mockito.verify(patchUserCommandDtoMapper)
         .toPatchUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
-    Mockito.verify(commandBus).execute(Mockito.any(PatchUserCommand.class));
+    Mockito.verify(patchUserUseCase).handle(Mockito.any(PatchUserCommand.class));
   }
 
   @Test
@@ -552,8 +562,6 @@ class UserControllerImplTest {
 
     final ResponseEntity<Void> responseExpected = ResponseEntity.ok().build();
 
-    Mockito.when(queryBus.execute(Mockito.any(UserExistsQuery.class))).thenReturn(null);
-
     final ResponseEntity<Void> response = userControllerImpl.headUserByUuid(user.getId());
 
     AssertionsForClassTypes.assertThat(response)
@@ -561,7 +569,7 @@ class UserControllerImplTest {
         .isEqualTo(responseExpected);
 
     Mockito.verify(userExistsQueryDtoMapper).toUserExistsQuery(user.getId());
-    Mockito.verify(queryBus).execute(Mockito.any(UserExistsQuery.class));
+    Mockito.verify(userExistsUseCase).handle(Mockito.any(UserExistsQuery.class));
   }
 
   @Test
@@ -569,7 +577,7 @@ class UserControllerImplTest {
     final User user = UserTestDataBuilder.builder().build().user();
     final String errorMessage = HttpStatus.NOT_FOUND.getReasonPhrase();
 
-    Mockito.when(queryBus.execute(Mockito.any(UserExistsQuery.class)))
+    Mockito.when(userExistsUseCase.handle(Mockito.any(UserExistsQuery.class)))
         .thenThrow(new ResourceNotFoundException(errorMessage, FailureType.NON_RETRYABLE));
 
     AssertionsForClassTypes.assertThatThrownBy(
@@ -578,7 +586,7 @@ class UserControllerImplTest {
         .hasMessage(errorMessage);
 
     Mockito.verify(userExistsQueryDtoMapper).toUserExistsQuery(user.getId());
-    Mockito.verify(queryBus).execute(Mockito.any(UserExistsQuery.class));
+    Mockito.verify(userExistsUseCase).handle(Mockito.any(UserExistsQuery.class));
   }
 
   @Test
@@ -586,7 +594,7 @@ class UserControllerImplTest {
     final User user = UserTestDataBuilder.builder().build().user();
     final String errorMessage = "domain exception";
 
-    Mockito.when(queryBus.execute(Mockito.any(UserExistsQuery.class)))
+    Mockito.when(userExistsUseCase.handle(Mockito.any(UserExistsQuery.class)))
         .thenThrow(new DomainException(errorMessage, FailureType.NON_RETRYABLE));
 
     AssertionsForClassTypes.assertThatThrownBy(
@@ -595,7 +603,7 @@ class UserControllerImplTest {
         .hasMessage(errorMessage);
 
     Mockito.verify(userExistsQueryDtoMapper).toUserExistsQuery(user.getId());
-    Mockito.verify(queryBus).execute(Mockito.any(UserExistsQuery.class));
+    Mockito.verify(userExistsUseCase).handle(Mockito.any(UserExistsQuery.class));
   }
 
   @Test
@@ -603,7 +611,7 @@ class UserControllerImplTest {
     final User user = UserTestDataBuilder.builder().build().user();
     final String errorMessage = "Unexpected error";
 
-    Mockito.when(queryBus.execute(Mockito.any(UserExistsQuery.class)))
+    Mockito.when(userExistsUseCase.handle(Mockito.any(UserExistsQuery.class)))
         .thenThrow(new RuntimeException(errorMessage));
 
     AssertionsForClassTypes.assertThatThrownBy(
@@ -612,7 +620,7 @@ class UserControllerImplTest {
         .hasMessage(errorMessage);
 
     Mockito.verify(userExistsQueryDtoMapper).toUserExistsQuery(user.getId());
-    Mockito.verify(queryBus).execute(Mockito.any(UserExistsQuery.class));
+    Mockito.verify(userExistsUseCase).handle(Mockito.any(UserExistsQuery.class));
   }
 
   @Test
@@ -623,7 +631,7 @@ class UserControllerImplTest {
     final int totalPages = 5;
     final long totalElements = 50L;
 
-    Mockito.when(queryBus.execute(Mockito.any(GetUsersFilteredQuery.class)))
+    Mockito.when(getAllUsersUseCase.handle(Mockito.any(GetUsersFilteredQuery.class)))
         .thenReturn(
             PaginationResultVo.<User>builder()
                 .data(Collections.singletonList(user))
@@ -655,7 +663,7 @@ class UserControllerImplTest {
             null,
             null,
             PaginationVoTestDataBuilder.builder().page(page).size(size).build().paginationVo());
-    Mockito.verify(queryBus).execute(Mockito.any(GetUsersFilteredQuery.class));
+    Mockito.verify(getAllUsersUseCase).handle(Mockito.any(GetUsersFilteredQuery.class));
     Mockito.verify(userReadDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
   }
@@ -664,7 +672,7 @@ class UserControllerImplTest {
   void getAllUsersShouldPropagateInvalidValueExceptionWhenDomainExceptionOccurs() {
     final String errorMessage = ExceptionMessage.EMAIL_NO_ALLOWED_MESSAGE + "blocked@banned.com";
 
-    Mockito.when(queryBus.execute(Mockito.any(GetUsersFilteredQuery.class)))
+    Mockito.when(getAllUsersUseCase.handle(Mockito.any(GetUsersFilteredQuery.class)))
         .thenThrow(new InvalidValueException(errorMessage, FailureType.NON_RETRYABLE));
 
     AssertionsForClassTypes.assertThatThrownBy(
@@ -672,14 +680,14 @@ class UserControllerImplTest {
         .isInstanceOf(InvalidValueException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(queryBus).execute(Mockito.any(GetUsersFilteredQuery.class));
+    Mockito.verify(getAllUsersUseCase).handle(Mockito.any(GetUsersFilteredQuery.class));
   }
 
   @Test
   void getAllUsersShouldPropagateRuntimeExceptionWhenUnexpectedExceptionOccurs() {
     final String errorMessage = "Unexpected error";
 
-    Mockito.when(queryBus.execute(Mockito.any(GetUsersFilteredQuery.class)))
+    Mockito.when(getAllUsersUseCase.handle(Mockito.any(GetUsersFilteredQuery.class)))
         .thenThrow(new RuntimeException(errorMessage));
 
     AssertionsForClassTypes.assertThatThrownBy(
@@ -687,6 +695,6 @@ class UserControllerImplTest {
         .isInstanceOf(RuntimeException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(queryBus).execute(Mockito.any(GetUsersFilteredQuery.class));
+    Mockito.verify(getAllUsersUseCase).handle(Mockito.any(GetUsersFilteredQuery.class));
   }
 }

@@ -1,7 +1,6 @@
 package com.architecture.hexagonal.infrastructure.inbound.job.scheduled.outbox.executor.impl;
 
-import com.architecture.hexagonal.application.model.command.retry.RetryOutboxeventCommand;
-import com.architecture.hexagonal.domain.port.in.bus.command.CommandBus;
+import com.architecture.hexagonal.application.usecase.outbox.command.retry.RetryOutboxUseCase;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -12,7 +11,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class OutboxSchedulerImplTest {
 
-  @Mock private CommandBus commandBus;
+  @Mock private RetryOutboxUseCase retryOutboxUseCase;
 
   @InjectMocks private OutboxSchedulerImpl outboxRetrySchedulerImpl;
 
@@ -20,6 +19,6 @@ class OutboxSchedulerImplTest {
   void scheduleRetryShouldSendRetryOutboxCommand() {
     outboxRetrySchedulerImpl.scheduleRetry();
 
-    Mockito.verify(commandBus).execute(Mockito.any(RetryOutboxeventCommand.class));
+    Mockito.verify(retryOutboxUseCase).handle();
   }
 }

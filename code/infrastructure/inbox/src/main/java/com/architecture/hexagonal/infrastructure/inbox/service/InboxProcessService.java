@@ -1,17 +1,19 @@
 package com.architecture.hexagonal.infrastructure.inbox.service;
 
+import com.architecture.hexagonal.application.usecase.user.command.create.CreateUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.delete.DeleteUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.update.UpdateUserUseCase;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCreatedData;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedData;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedData;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.model.vo.payload.ActionType;
 import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
-import com.architecture.hexagonal.domain.port.in.bus.command.CommandBus;
 import com.architecture.hexagonal.domain.port.out.inbox.InboxProcess;
 import com.architecture.hexagonal.infrastructure.inbox.mapper.CreateUserCommandFromInboxMapper;
 import com.architecture.hexagonal.infrastructure.inbox.mapper.DeleteUserCommandFromInboxMapper;
 import com.architecture.hexagonal.infrastructure.inbox.mapper.UpdateUserCommandFromInboxMapper;
-import com.architecture.hexagonal.infrastructure.inbox.naming.InboxNaming;
+import com.architecture.hexagonal.infrastructure.inbox.message.InboxMessage;
 import jakarta.annotation.PostConstruct;
 import java.util.Arrays;
 import java.util.Map;
@@ -28,7 +30,9 @@ import org.springframework.util.CollectionUtils;
 @RequiredArgsConstructor
 public class InboxProcessService implements InboxProcess {
 
-  private final CommandBus commandBus;
+  private final CreateUserUseCase createUserUseCase;
+  private final UpdateUserUseCase updateUserUseCase;
+  private final DeleteUserUseCase deleteUserUseCase;
   private final CreateUserCommandFromInboxMapper createUserCommandFromInboxMapper;
   private final UpdateUserCommandFromInboxMapper updateUserCommandFromInboxMapper;
   private final DeleteUserCommandFromInboxMapper deleteUserCommandFromInboxMapper;
@@ -42,7 +46,7 @@ public class InboxProcessService implements InboxProcess {
 
     if (!CollectionUtils.isEmpty(missingAggregateTypes)) {
       throw new IllegalStateException(
-          InboxNaming.UNSUPPORTED_AGGREGATE_TYPE + missingAggregateTypes);
+          InboxMessage.UNSUPPORTED_AGGREGATE_TYPE + missingAggregateTypes);
     }
   }
 
@@ -51,7 +55,7 @@ public class InboxProcessService implements InboxProcess {
     final Consumer<Inbox> handler = aggregateHandlers().get(inbox.aggregateType());
     if (Objects.isNull(handler)) {
       throw new IllegalArgumentException(
-          InboxNaming.UNSUPPORTED_AGGREGATE_TYPE + inbox.aggregateType());
+          InboxMessage.UNSUPPORTED_AGGREGATE_TYPE + inbox.aggregateType());
     }
     handler.accept(inbox);
   }
@@ -63,7 +67,7 @@ public class InboxProcessService implements InboxProcess {
   private void processUserInbox(final @NonNull Inbox inbox) {
     final Consumer<Inbox> handler = userActionHandlers().get(inbox.action());
     if (Objects.isNull(handler)) {
-      throw new IllegalArgumentException(InboxNaming.UNSUPPORTED_USER_ACTION + inbox.action());
+      throw new IllegalArgumentException(InboxMessage.UNSUPPORTED_USER_ACTION + inbox.action());
     }
     handler.accept(inbox);
   }
@@ -73,22 +77,25 @@ public class InboxProcessService implements InboxProcess {
         ActionType.UserActionType.USER_CREATED.getActionType(),
             inbox -> {
               if (inbox.payload().data() instanceof UserCreatedData userCreatedData) {
-                commandBus.execute(
-                    createUserCommandFromInboxMapper.toCreateUserCommand(userCreatedData));
+                final var command =
+                    createUserCommandFromInboxMapper.toCreateUserCommand(userCreatedData);
+                createUserUseCase.handle(command);
               }
             },
         ActionType.UserActionType.USER_UPDATED.getActionType(),
             inbox -> {
               if (inbox.payload().data() instanceof UserUpdatedData userUpdatedData) {
-                commandBus.execute(
-                    updateUserCommandFromInboxMapper.toUpdateUserCommand(userUpdatedData));
+                final var command =
+                    updateUserCommandFromInboxMapper.toUpdateUserCommand(userUpdatedData);
+                updateUserUseCase.handle(command);
               }
             },
         ActionType.UserActionType.USER_DELETED.getActionType(),
             inbox -> {
               if (inbox.payload().data() instanceof UserDeletedData userDeletedData) {
-                commandBus.execute(
-                    deleteUserCommandFromInboxMapper.toDeleteUserCommand(userDeletedData));
+                final var command =
+                    deleteUserCommandFromInboxMapper.toDeleteUserCommand(userDeletedData);
+                deleteUserUseCase.handle(command);
               }
             });
   }

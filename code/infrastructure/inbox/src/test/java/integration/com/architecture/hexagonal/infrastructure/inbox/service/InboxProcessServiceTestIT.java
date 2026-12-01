@@ -3,6 +3,9 @@ package com.architecture.hexagonal.infrastructure.inbox.service;
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.application.model.command.user.UpdateUserCommand;
+import com.architecture.hexagonal.application.usecase.user.command.create.CreateUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.delete.DeleteUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.update.UpdateUserUseCase;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCreatedData;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedData;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedData;
@@ -10,11 +13,10 @@ import com.architecture.hexagonal.domain.databuilder.model.entity.inbox.InboxTes
 import com.architecture.hexagonal.domain.databuilder.model.vo.payload.PayloadVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.model.vo.payload.ActionType;
-import com.architecture.hexagonal.domain.port.in.bus.command.CommandBus;
 import com.architecture.hexagonal.infrastructure.inbox.mapper.CreateUserCommandFromInboxMapper;
 import com.architecture.hexagonal.infrastructure.inbox.mapper.DeleteUserCommandFromInboxMapper;
 import com.architecture.hexagonal.infrastructure.inbox.mapper.UpdateUserCommandFromInboxMapper;
-import com.architecture.hexagonal.infrastructure.inbox.naming.InboxNaming;
+import com.architecture.hexagonal.infrastructure.inbox.message.InboxMessage;
 import java.util.UUID;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -32,7 +34,9 @@ class InboxProcessServiceTestIT {
 
   @InjectMocks private InboxProcessService inboxProcessService;
 
-  @Mock private CommandBus commandBus;
+  @Mock private CreateUserUseCase createUserUseCase;
+  @Mock private UpdateUserUseCase updateUserUseCase;
+  @Mock private DeleteUserUseCase deleteUserUseCase;
 
   @Spy
   private CreateUserCommandFromInboxMapper createUserCommandFromInboxMapper =
@@ -67,7 +71,7 @@ class InboxProcessServiceTestIT {
 
     final ArgumentCaptor<CreateUserCommand> commandCaptor =
         ArgumentCaptor.forClass(CreateUserCommand.class);
-    Mockito.verify(commandBus).execute(commandCaptor.capture());
+    Mockito.verify(createUserUseCase).handle(commandCaptor.capture());
     Assertions.assertThat(commandCaptor.getValue().name()).isEqualTo("Inbox User");
     Assertions.assertThat(commandCaptor.getValue().email()).isEqualTo("inbox@example.com");
   }
@@ -95,7 +99,7 @@ class InboxProcessServiceTestIT {
 
     final ArgumentCaptor<UpdateUserCommand> commandCaptor =
         ArgumentCaptor.forClass(UpdateUserCommand.class);
-    Mockito.verify(commandBus).execute(commandCaptor.capture());
+    Mockito.verify(updateUserUseCase).handle(commandCaptor.capture());
     Assertions.assertThat(commandCaptor.getValue().userId()).isEqualTo(userId);
     Assertions.assertThat(commandCaptor.getValue().name()).isEqualTo("Updated User");
     Assertions.assertThat(commandCaptor.getValue().email()).isEqualTo("updated@example.com");
@@ -122,7 +126,7 @@ class InboxProcessServiceTestIT {
 
     final ArgumentCaptor<DeleteUserCommand> commandCaptor =
         ArgumentCaptor.forClass(DeleteUserCommand.class);
-    Mockito.verify(commandBus).execute(commandCaptor.capture());
+    Mockito.verify(deleteUserUseCase).handle(commandCaptor.capture());
     Assertions.assertThat(commandCaptor.getValue().userId()).isEqualTo(userId);
   }
 
@@ -141,8 +145,8 @@ class InboxProcessServiceTestIT {
 
     Assertions.assertThatThrownBy(() -> inboxProcessService.process(inbox))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining(InboxNaming.UNSUPPORTED_USER_ACTION + "UNKNOWN_ACTION");
+        .hasMessageContaining(InboxMessage.UNSUPPORTED_USER_ACTION + "UNKNOWN_ACTION");
 
-    Mockito.verifyNoInteractions(commandBus);
+    Mockito.verifyNoInteractions(createUserUseCase, updateUserUseCase, deleteUserUseCase);
   }
 }

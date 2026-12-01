@@ -1,12 +1,11 @@
 package com.architecture.hexagonal.application.usecase.inbox.command.retry.impl;
 
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionReadBoundary;
-import com.architecture.hexagonal.application.model.command.retry.RetryInboxeventCommand;
+import com.architecture.hexagonal.application.port.in.transaction.TransactionReadBoundary;
 import com.architecture.hexagonal.application.service.inbox.InboxService;
 import com.architecture.hexagonal.domain.databuilder.model.entity.inbox.InboxTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
-import com.architecture.hexagonal.domain.port.in.transaction.TransactionReadBoundary;
 import java.util.List;
 import org.assertj.core.api.AssertionsForClassTypes;
 import org.junit.jupiter.api.Test;
@@ -32,7 +31,7 @@ class RetryInboxUseCaseImplTest {
     Mockito.when(inboxService.findPending(Mockito.any(AggregateTypeVo.class)))
         .thenReturn(List.of(inbox));
 
-    final Void result = retryInboxUseCaseImpl.handle(new RetryInboxeventCommand());
+    final Void result = retryInboxUseCaseImpl.handle();
 
     AssertionsForClassTypes.assertThat(result).isNull();
 

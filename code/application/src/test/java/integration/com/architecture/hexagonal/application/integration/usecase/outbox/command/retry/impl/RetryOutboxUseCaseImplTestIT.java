@@ -10,7 +10,6 @@ import com.architecture.hexagonal.domain.port.out.outbox.OutboxProcess;
 import com.architecture.hexagonal.domain.model.criteria.outbox.OutboxStatusAndAggregateCriteria;
 import com.architecture.hexagonal.application.service.outbox.OutboxService;
 import com.architecture.hexagonal.application.service.outbox.impl.OutboxServiceImpl;
-import com.architecture.hexagonal.application.model.command.retry.RetryOutboxeventCommand;
 import com.architecture.hexagonal.domain.databuilder.model.entity.outbox.OutboxTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.outbox.SchedulerOutboxConfigurationVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.outbox.Outbox;
@@ -108,7 +107,7 @@ class RetryOutboxUseCaseImplTestIT {
                         : List.of()));
 
     instantMock.when(Instant::now).thenReturn(TestTime.FIXED_INSTANT);
-    retryOutboxEventsUseCase.handle(new RetryOutboxeventCommand());
+    retryOutboxEventsUseCase.handle();
 
     Mockito.verify(
             transactionReadBoundary,
@@ -174,7 +173,7 @@ class RetryOutboxUseCaseImplTestIT {
                         : Optional.empty()));
 
     instantMock.when(Instant::now).thenReturn(TestTime.FIXED_INSTANT);
-    retryOutboxEventsUseCase.handle(new RetryOutboxeventCommand());
+    retryOutboxEventsUseCase.handle();
 
     Mockito.verify(
             transactionReadBoundary,

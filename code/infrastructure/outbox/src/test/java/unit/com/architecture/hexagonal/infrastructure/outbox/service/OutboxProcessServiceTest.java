@@ -13,7 +13,7 @@ import com.architecture.hexagonal.domain.model.vo.payload.PayloadVo;
 import com.architecture.hexagonal.infrastructure.outbox.mapper.user.UserCreatedFromOutboxMapper;
 import com.architecture.hexagonal.infrastructure.outbox.mapper.user.UserDeletedFromOutboxMapper;
 import com.architecture.hexagonal.infrastructure.outbox.mapper.user.UserUpdatedFromOutboxMapper;
-import com.architecture.hexagonal.infrastructure.outbox.naming.OutboxNaming;
+import com.architecture.hexagonal.infrastructure.outbox.message.OutboxMessage;
 import java.util.Map;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -108,7 +108,7 @@ class OutboxProcessServiceTest {
 
     Assertions.assertThatThrownBy(outboxProcessService::validateAggregateHandlers)
         .isInstanceOf(IllegalStateException.class)
-        .hasMessageContaining(OutboxNaming.UNSUPPORTED_AGGREGATE_TYPE);
+        .hasMessageContaining(OutboxMessage.UNSUPPORTED_AGGREGATE_TYPE);
   }
 
   @Test
@@ -123,7 +123,7 @@ class OutboxProcessServiceTest {
 
     Assertions.assertThatThrownBy(() -> outboxProcessService.process(outbox))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining(OutboxNaming.UNSUPPORTED_USER_ACTION);
+        .hasMessageContaining(OutboxMessage.UNSUPPORTED_USER_ACTION);
 
     Mockito.verifyNoInteractions(applicationEventPublisher);
   }

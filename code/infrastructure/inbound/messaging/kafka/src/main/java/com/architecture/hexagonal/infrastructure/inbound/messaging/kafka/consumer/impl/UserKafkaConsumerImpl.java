@@ -1,11 +1,14 @@
 package com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.consumer.impl;
 
 import com.architecture.hexagonal.application.model.command.inbox.RegisterInboxCommand;
+import com.architecture.hexagonal.application.usecase.inbox.command.persist.PersistInboxUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.create.CreateUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.delete.DeleteUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.update.UpdateUserUseCase;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.client.consumer.UserEventsConsumer;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCreatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedPayload;
-import com.architecture.hexagonal.domain.port.in.bus.command.CommandBus;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config.KafkaClockConfig;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.CreateUserCommandMapper;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.DeleteUserCommandMapper;
@@ -23,7 +26,10 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class UserKafkaConsumerImpl implements UserEventsConsumer {
 
-  private final CommandBus commandBus;
+  private final CreateUserUseCase createUserUseCase;
+  private final UpdateUserUseCase updateUserUseCase;
+  private final DeleteUserUseCase deleteUserUseCase;
+  private final PersistInboxUseCase persistInboxUseCase;
   private final CreateUserCommandMapper createUserCommandMapper;
   private final UpdateUserCommandMapper updateUserCommandMapper;
   private final DeleteUserCommandMapper deleteUserCommandMapper;
@@ -42,14 +48,15 @@ public class UserKafkaConsumerImpl implements UserEventsConsumer {
     final OffsetDateTime currentDateTime = OffsetDateTime.now(clock);
 
     try {
-      commandBus.execute(createUserCommandMapper.toCreateUserCommand(userCreatedMessage));
+      final var command = createUserCommandMapper.toCreateUserCommand(userCreatedMessage);
+      createUserUseCase.handle(command);
     } catch (final Exception _) {
       final RegisterInboxCommand registerInboxCommand =
           registerInboxCommandMapper.toRegisterInboxCommand(userCreatedMessage).toBuilder()
               .createdAt(DateConverter.toDate(currentDateTime))
               .build();
 
-      commandBus.execute(registerInboxCommand);
+      persistInboxUseCase.handle(registerInboxCommand);
     }
   }
 
@@ -65,14 +72,15 @@ public class UserKafkaConsumerImpl implements UserEventsConsumer {
     final OffsetDateTime currentDateTime = OffsetDateTime.now(clock);
 
     try {
-      commandBus.execute(updateUserCommandMapper.toUpdateUserCommand(userUpdatedMessage));
+      final var command = updateUserCommandMapper.toUpdateUserCommand(userUpdatedMessage);
+      updateUserUseCase.handle(command);
     } catch (final Exception _) {
       final RegisterInboxCommand registerInboxCommand =
           registerInboxCommandMapper.toRegisterInboxCommand(userUpdatedMessage).toBuilder()
               .createdAt(DateConverter.toDate(currentDateTime))
               .build();
 
-      commandBus.execute(registerInboxCommand);
+      persistInboxUseCase.handle(registerInboxCommand);
     }
   }
 
@@ -88,14 +96,15 @@ public class UserKafkaConsumerImpl implements UserEventsConsumer {
     final OffsetDateTime currentDateTime = OffsetDateTime.now(clock);
 
     try {
-      commandBus.execute(deleteUserCommandMapper.toDeleteUserCommand(userDeletedMessage));
+      final var command = deleteUserCommandMapper.toDeleteUserCommand(userDeletedMessage);
+      deleteUserUseCase.handle(command);
     } catch (final Exception _) {
       final RegisterInboxCommand registerInboxCommand =
           registerInboxCommandMapper.toRegisterInboxCommand(userDeletedMessage).toBuilder()
               .createdAt(DateConverter.toDate(currentDateTime))
               .build();
 
-      commandBus.execute(registerInboxCommand);
+      persistInboxUseCase.handle(registerInboxCommand);
     }
   }
 }

@@ -1,6 +1,6 @@
 package com.architecture.hexagonal.application.databuilder.transaction;
 
-import com.architecture.hexagonal.domain.port.in.transaction.TransactionWriteBoundary;
+import com.architecture.hexagonal.application.port.in.transaction.TransactionWriteBoundary;
 import java.util.function.Supplier;
 
 public final class SpyTransactionWriteBoundary implements TransactionWriteBoundary {

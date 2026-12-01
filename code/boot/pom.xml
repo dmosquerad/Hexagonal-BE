@@ -56,6 +56,13 @@
             <artifactId>event-rabbitmq</artifactId>
         </dependency>
         <!-- ============================================ -->
+        <!-- INFRASTRUCTURE BUS -->
+        <!-- ============================================ -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>bus</artifactId>
+        </dependency>
+        <!-- ============================================ -->
         <!-- INFRASTRUCTURE TRANSACTION -->
         <!-- ============================================ -->
         <dependency>

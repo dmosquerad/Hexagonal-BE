@@ -3,12 +3,15 @@ package com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.application.model.command.user.UpdateUserCommand;
-import com.architecture.hexagonal.contract.inbound.messaging.kafka.naming.header.HeaderNaming;
+import com.architecture.hexagonal.application.usecase.inbox.command.persist.PersistInboxUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.create.CreateUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.delete.DeleteUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.update.UpdateUserUseCase;
+import com.architecture.hexagonal.contract.inbound.messaging.kafka.header.HeaderName;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCreatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.naming.router.UserMessageConsumerBinding;
-import com.architecture.hexagonal.domain.port.in.bus.command.CommandBus;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.consumer.impl.UserKafkaConsumerImpl;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databuilder.message.UserCreatedPayloadTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databuilder.message.UserDeletedPayloadTestDataBuilder;
@@ -31,7 +34,10 @@ class UserKafkaStreamConfigTestIT {
 
   @Autowired private InputDestination inputDestination;
 
-  @MockitoBean private CommandBus commandBus;
+  @MockitoBean private CreateUserUseCase createUserUseCase;
+  @MockitoBean private UpdateUserUseCase updateUserUseCase;
+  @MockitoBean private DeleteUserUseCase deleteUserUseCase;
+  @MockitoBean private PersistInboxUseCase persistInboxUseCase;
 
   @Test
   void createEventShouldBeDispatchedToCreateUserCommand() {
@@ -40,14 +46,14 @@ class UserKafkaStreamConfigTestIT {
 
     inputDestination.send(
         MessageBuilder.withPayload(message)
-            .setHeader(HeaderNaming.EVENT_TYPE_HEADER, UserMessageConsumerBinding.USER_CREATE_EVENT.getBindingName())
-            .setHeader(HeaderNaming.EVENT_ID_HEADER, UUID.randomUUID().toString())
-            .setHeader(HeaderNaming.SCHEMA_VERSION_HEADER, "1")
+            .setHeader(HeaderName.EVENT_TYPE_HEADER, UserMessageConsumerBinding.USER_CREATE_EVENT.getBindingName())
+            .setHeader(HeaderName.EVENT_ID_HEADER, UUID.randomUUID().toString())
+            .setHeader(HeaderName.SCHEMA_VERSION_HEADER, "1")
             .build());
 
     final ArgumentCaptor<CreateUserCommand> commandCaptor =
         ArgumentCaptor.forClass(CreateUserCommand.class);
-    Mockito.verify(commandBus).execute(commandCaptor.capture());
+    Mockito.verify(createUserUseCase).handle(commandCaptor.capture());
     Assertions.assertThat(commandCaptor.getValue().email())
         .isEqualTo(message.getData_().getEmail());
   }
@@ -59,14 +65,14 @@ class UserKafkaStreamConfigTestIT {
 
     inputDestination.send(
         MessageBuilder.withPayload(message)
-            .setHeader(HeaderNaming.EVENT_TYPE_HEADER, UserMessageConsumerBinding.USER_UPDATE_EVENT.getBindingName())
-            .setHeader(HeaderNaming.EVENT_ID_HEADER, UUID.randomUUID().toString())
-            .setHeader(HeaderNaming.SCHEMA_VERSION_HEADER, "1")
+            .setHeader(HeaderName.EVENT_TYPE_HEADER, UserMessageConsumerBinding.USER_UPDATE_EVENT.getBindingName())
+            .setHeader(HeaderName.EVENT_ID_HEADER, UUID.randomUUID().toString())
+            .setHeader(HeaderName.SCHEMA_VERSION_HEADER, "1")
             .build());
 
     final ArgumentCaptor<UpdateUserCommand> commandCaptor =
         ArgumentCaptor.forClass(UpdateUserCommand.class);
-    Mockito.verify(commandBus).execute(commandCaptor.capture());
+    Mockito.verify(updateUserUseCase).handle(commandCaptor.capture());
     Assertions.assertThat(commandCaptor.getValue().userId())
         .isEqualTo(message.getData_().getUserId());
   }
@@ -78,14 +84,14 @@ class UserKafkaStreamConfigTestIT {
 
     inputDestination.send(
         MessageBuilder.withPayload(message)
-            .setHeader(HeaderNaming.EVENT_TYPE_HEADER, UserMessageConsumerBinding.USER_DELETE_EVENT.getBindingName())
-            .setHeader(HeaderNaming.EVENT_ID_HEADER, UUID.randomUUID().toString())
-            .setHeader(HeaderNaming.SCHEMA_VERSION_HEADER, "1")
+            .setHeader(HeaderName.EVENT_TYPE_HEADER, UserMessageConsumerBinding.USER_DELETE_EVENT.getBindingName())
+            .setHeader(HeaderName.EVENT_ID_HEADER, UUID.randomUUID().toString())
+            .setHeader(HeaderName.SCHEMA_VERSION_HEADER, "1")
             .build());
 
     final ArgumentCaptor<DeleteUserCommand> commandCaptor =
         ArgumentCaptor.forClass(DeleteUserCommand.class);
-    Mockito.verify(commandBus).execute(commandCaptor.capture());
+    Mockito.verify(deleteUserUseCase).handle(commandCaptor.capture());
     Assertions.assertThat(commandCaptor.getValue().userId())
         .isEqualTo(message.getData_().getUserId());
   }

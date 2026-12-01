@@ -3,10 +3,9 @@ package com.architecture.hexagonal.infrastructure.inbound.job.scheduled.outbox.i
 import com.architecture.hexagonal.domain.databuilder.model.vo.outbox.SchedulerOutboxConfigurationVoTestDataBuilder;
 import com.architecture.hexagonal.domain.port.out.configuration.SchedulerConfigurationPort;
 import com.architecture.hexagonal.domain.model.vo.outbox.SchedulerOutboxConfigurationVo;
-import com.architecture.hexagonal.application.model.command.retry.RetryOutboxeventCommand;
+import com.architecture.hexagonal.application.usecase.outbox.command.retry.RetryOutboxUseCase;
 import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.outbox.config.TestApplication;
 import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.outbox.executor.impl.OutboxSchedulerImpl;
-import com.architecture.hexagonal.domain.port.in.bus.command.CommandBus;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -28,7 +27,7 @@ class OutboxSchedulerImplTestIT {
     private SchedulerConfigurationPort schedulerConfigurationPort;
 
     @MockitoBean
-    private CommandBus commandBus;
+    private RetryOutboxUseCase retryOutboxUseCase;
 
     @MockitoBean
     private ScheduledTaskRegistrar scheduledTaskRegistrar;
@@ -53,6 +52,6 @@ class OutboxSchedulerImplTestIT {
         Mockito.verify(schedulerConfigurationPort).getOutboxScheduler();
 
         scheduleRetryCaptor.getValue().run();
-        Mockito.verify(commandBus).execute(Mockito.any(RetryOutboxeventCommand.class));
+        Mockito.verify(retryOutboxUseCase).handle();
     }
 }

@@ -1,28 +1,26 @@
 package com.architecture.hexagonal.application.usecase.outbox.command.retry.impl;
 
-import com.architecture.hexagonal.application.model.command.retry.RetryOutboxeventCommand;
+import com.architecture.hexagonal.application.port.in.transaction.TransactionReadBoundary;
+import com.architecture.hexagonal.application.port.in.transaction.TransactionWriteBoundary;
 import com.architecture.hexagonal.application.service.outbox.OutboxService;
+import com.architecture.hexagonal.application.usecase.outbox.command.retry.RetryOutboxUseCase;
 import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
 import com.architecture.hexagonal.domain.model.criteria.outbox.OutboxStatusAndAggregateCriteria;
 import com.architecture.hexagonal.domain.model.entity.outbox.Outbox;
 import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
 import com.architecture.hexagonal.domain.model.vo.payload.StatusVo;
-import com.architecture.hexagonal.domain.port.in.bus.command.CommandHandler;
-import com.architecture.hexagonal.domain.port.in.transaction.TransactionReadBoundary;
-import com.architecture.hexagonal.domain.port.in.transaction.TransactionWriteBoundary;
 import java.util.List;
-import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 
 @ApplicationUseCase
 @RequiredArgsConstructor
-public class RetryOutboxUseCaseImpl implements CommandHandler<RetryOutboxeventCommand, Void> {
+public class RetryOutboxUseCaseImpl implements RetryOutboxUseCase {
   private final TransactionReadBoundary transactionReadBoundary;
   private final TransactionWriteBoundary transactionWriteBoundary;
   private final OutboxService outboxService;
 
   @Override
-  public Void handle(final @NonNull RetryOutboxeventCommand command) {
+  public Void handle() {
     for (final AggregateTypeVo aggregateType : AggregateTypeVo.values()) {
       final OutboxStatusAndAggregateCriteria criteria =
           OutboxStatusAndAggregateCriteria.builder()

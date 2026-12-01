@@ -1,24 +1,21 @@
 package com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl;
 
-import com.architecture.hexagonal.application.model.query.email.GetBlockedRulesQuery;
+import com.architecture.hexagonal.application.port.in.transaction.TransactionReadBoundary;
 import com.architecture.hexagonal.application.service.email.EmailService;
+import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.GetBlockedRulesUseCase;
 import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
-import com.architecture.hexagonal.domain.port.in.bus.query.QueryHandler;
-import com.architecture.hexagonal.domain.port.in.transaction.TransactionReadBoundary;
-import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 @ApplicationUseCase
-public class GetBlockedRulesUseCaseImpl
-    implements QueryHandler<GetBlockedRulesQuery, EmailBlockRulesVo> {
+public class GetBlockedRulesUseCaseImpl implements GetBlockedRulesUseCase {
 
   private final TransactionReadBoundary transactionReadBoundary;
   private final EmailService emailService;
 
   @Override
-  public EmailBlockRulesVo handle(final @NonNull GetBlockedRulesQuery getBlockedRulesQuery) {
+  public EmailBlockRulesVo handle() {
     return transactionReadBoundary.execute(emailService::getBlockedRules);
   }
 }
