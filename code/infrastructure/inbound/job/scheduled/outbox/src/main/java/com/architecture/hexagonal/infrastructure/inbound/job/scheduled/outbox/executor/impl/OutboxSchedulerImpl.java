@@ -22,6 +22,6 @@ public class OutboxSchedulerImpl implements OutboxScheduler, SchedulingConfigure
   }
 
   public void scheduleRetry() {
-    retryOutboxUseCase.handle();
+    retryOutboxUseCase.execute();
   }
 }

@@ -57,7 +57,7 @@ class FindUserByUserIdUseCaseImplTestIT {
             AdditionalAnswers.answer(
                 (UUID userId) -> userServiceImpl.findUserById(userId)));
 
-    final User result = findUserByUserIdUseCase.handle(query);
+    final User result = findUserByUserIdUseCase.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(user);
     Mockito.verify(transactionReadBoundary).execute(ArgumentMatchers.any());

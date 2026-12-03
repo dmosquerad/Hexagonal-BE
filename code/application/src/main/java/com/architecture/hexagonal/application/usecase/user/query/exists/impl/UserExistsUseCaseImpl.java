@@ -1,10 +1,10 @@
 package com.architecture.hexagonal.application.usecase.user.query.exists.impl;
 
 import com.architecture.hexagonal.application.model.query.user.UserExistsQuery;
-import com.architecture.hexagonal.application.port.in.transaction.TransactionReadBoundary;
 import com.architecture.hexagonal.application.service.user.UserService;
 import com.architecture.hexagonal.application.usecase.user.query.exists.UserExistsUseCase;
 import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
+import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBoundary;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 
@@ -16,11 +16,12 @@ public class UserExistsUseCaseImpl implements UserExistsUseCase {
   private final UserService userService;
 
   @Override
-  public Void handle(final @NonNull UserExistsQuery userExistsQuery) {
+  public Void query(final @NonNull UserExistsQuery userExistsQuery) {
     return transactionReadBoundary.execute(
         () -> {
           userService.existsUser(userExistsQuery.userId());
           return null;
         });
   }
+
 }

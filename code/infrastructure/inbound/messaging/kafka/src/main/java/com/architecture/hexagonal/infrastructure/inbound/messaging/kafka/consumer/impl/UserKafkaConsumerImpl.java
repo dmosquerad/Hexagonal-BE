@@ -49,14 +49,14 @@ public class UserKafkaConsumerImpl implements UserEventsConsumer {
 
     try {
       final var command = createUserCommandMapper.toCreateUserCommand(userCreatedMessage);
-      createUserUseCase.handle(command);
+      createUserUseCase.execute(command);
     } catch (final Exception _) {
       final RegisterInboxCommand registerInboxCommand =
           registerInboxCommandMapper.toRegisterInboxCommand(userCreatedMessage).toBuilder()
               .createdAt(DateConverter.toDate(currentDateTime))
               .build();
 
-      persistInboxUseCase.handle(registerInboxCommand);
+      persistInboxUseCase.execute(registerInboxCommand);
     }
   }
 
@@ -73,14 +73,14 @@ public class UserKafkaConsumerImpl implements UserEventsConsumer {
 
     try {
       final var command = updateUserCommandMapper.toUpdateUserCommand(userUpdatedMessage);
-      updateUserUseCase.handle(command);
+      updateUserUseCase.execute(command);
     } catch (final Exception _) {
       final RegisterInboxCommand registerInboxCommand =
           registerInboxCommandMapper.toRegisterInboxCommand(userUpdatedMessage).toBuilder()
               .createdAt(DateConverter.toDate(currentDateTime))
               .build();
 
-      persistInboxUseCase.handle(registerInboxCommand);
+      persistInboxUseCase.execute(registerInboxCommand);
     }
   }
 
@@ -97,14 +97,14 @@ public class UserKafkaConsumerImpl implements UserEventsConsumer {
 
     try {
       final var command = deleteUserCommandMapper.toDeleteUserCommand(userDeletedMessage);
-      deleteUserUseCase.handle(command);
+      deleteUserUseCase.execute(command);
     } catch (final Exception _) {
       final RegisterInboxCommand registerInboxCommand =
           registerInboxCommandMapper.toRegisterInboxCommand(userDeletedMessage).toBuilder()
               .createdAt(DateConverter.toDate(currentDateTime))
               .build();
 
-      persistInboxUseCase.handle(registerInboxCommand);
+      persistInboxUseCase.execute(registerInboxCommand);
     }
   }
 }

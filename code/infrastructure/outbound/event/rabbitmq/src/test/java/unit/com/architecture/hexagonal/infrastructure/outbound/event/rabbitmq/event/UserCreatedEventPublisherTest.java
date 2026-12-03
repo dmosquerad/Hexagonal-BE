@@ -4,12 +4,14 @@ import com.architecture.hexagonal.contract.outbound.event.rabbitmq.model.UserCre
 import com.architecture.hexagonal.domain.databuilder.model.event.user.UserCreatedEventTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.time.TestTime;
 import com.architecture.hexagonal.domain.model.event.user.UserCreatedEvent;
+import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databuilder.message.MessageHeaderTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databuilder.message.UserCreatedTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databuilder.message.UserDataTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.user.UserCreatedEventMessageMapper;
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.function.Consumer;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -62,5 +64,17 @@ class UserCreatedEventPublisherTest {
             .userCreated();
 
     Assertions.assertThat(captor.getValue()).usingRecursiveComparison().isEqualTo(expected);
+  }
+
+  @Test
+  void consumerAcceptShouldDelegateToPublish() {
+    final EventPublisher<UserCreatedEvent> eventPublisher = userCreatedEventHandler;
+    final Consumer<UserCreatedEvent> consumer = eventPublisher;
+    final UserCreatedEvent event =
+        UserCreatedEventTestDataBuilder.builder().build().userCreatedEvent();
+
+    consumer.accept(event);
+
+    Mockito.verify(publisher).publishEvent(Mockito.any(UserCreated.class));
   }
 }

@@ -78,7 +78,7 @@ class GetAllUsersUseCaseImplTestIT {
                 ArgumentMatchers.any(PaginationVo.class)))
         .thenReturn(expectedResult);
 
-    final PaginationResultVo<User> result = getAllUsersUseCase.handle(query);
+    final PaginationResultVo<User> result = getAllUsersUseCase.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(expectedResult);
     Mockito.verify(transactionReadBoundary, Mockito.times(2)).execute(ArgumentMatchers.any());
@@ -115,7 +115,7 @@ class GetAllUsersUseCaseImplTestIT {
     Mockito.when(userRepositoryReadPort.getAllUsers(ArgumentMatchers.any(UserEmailCriteria.class)))
         .thenReturn(expectedResult);
 
-    final PaginationResultVo<User> result = getAllUsersUseCase.handle(query);
+    final PaginationResultVo<User> result = getAllUsersUseCase.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(expectedResult);
     Mockito.verify(transactionReadBoundary).execute(ArgumentMatchers.any());

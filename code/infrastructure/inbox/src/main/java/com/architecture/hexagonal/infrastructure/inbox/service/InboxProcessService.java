@@ -79,7 +79,7 @@ public class InboxProcessService implements InboxProcess {
               if (inbox.payload().data() instanceof UserCreatedData userCreatedData) {
                 final var command =
                     createUserCommandFromInboxMapper.toCreateUserCommand(userCreatedData);
-                createUserUseCase.handle(command);
+                createUserUseCase.execute(command);
               }
             },
         ActionType.UserActionType.USER_UPDATED.getActionType(),
@@ -87,7 +87,7 @@ public class InboxProcessService implements InboxProcess {
               if (inbox.payload().data() instanceof UserUpdatedData userUpdatedData) {
                 final var command =
                     updateUserCommandFromInboxMapper.toUpdateUserCommand(userUpdatedData);
-                updateUserUseCase.handle(command);
+                updateUserUseCase.execute(command);
               }
             },
         ActionType.UserActionType.USER_DELETED.getActionType(),
@@ -95,7 +95,7 @@ public class InboxProcessService implements InboxProcess {
               if (inbox.payload().data() instanceof UserDeletedData userDeletedData) {
                 final var command =
                     deleteUserCommandFromInboxMapper.toDeleteUserCommand(userDeletedData);
-                deleteUserUseCase.handle(command);
+                deleteUserUseCase.execute(command);
               }
             });
   }

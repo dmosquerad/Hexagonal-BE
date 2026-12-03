@@ -1,5 +1,6 @@
-package com.architecture.hexagonal.infrastructure.bus.handler;
+package com.architecture.hexagonal.infrastructure.bus.handler.decorator;
 
+import com.architecture.hexagonal.infrastructure.bus.handler.context.HandlerExecutionContext;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
@@ -29,7 +30,7 @@ public class HandlerExecutionDecorator {
           };
       return HandlerExecutionLoggingDecorator.decorate(
           HandlerExecutionContext.<R>builder()
-              .handlerType(executionContext.handlerType())
+              .handlerName(executionContext.handlerName())
               .message(Optional.empty())
               .execution(execution)
               .build());
@@ -37,7 +38,7 @@ public class HandlerExecutionDecorator {
 
     return HandlerExecutionLoggingDecorator.decorate(
         HandlerExecutionContext.<R>builder()
-            .handlerType(executionContext.handlerType())
+            .handlerName(executionContext.handlerName())
             .message(Optional.empty())
             .execution(executionContext.execution())
             .build());

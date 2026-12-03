@@ -3,7 +3,6 @@ package com.architecture.hexagonal.application.usecase.user.query.getall.impl;
 import com.architecture.hexagonal.application.databuilder.model.query.user.GetUsersInputTestDataBuilder;
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionReadBoundary;
 import com.architecture.hexagonal.application.model.query.user.GetUsersFilteredQuery;
-import com.architecture.hexagonal.application.port.in.transaction.TransactionReadBoundary;
 import com.architecture.hexagonal.application.service.email.EmailService;
 import com.architecture.hexagonal.application.service.user.UserService;
 import com.architecture.hexagonal.domain.databuilder.model.criteria.user.UserEmailCriteriaTestDataBuilder;
@@ -15,6 +14,7 @@ import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationResultVo;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationVo;
+import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBoundary;
 import org.assertj.core.api.AssertionsForClassTypes;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,7 +36,7 @@ class GetAllUsersUseCaseImplTest {
   @InjectMocks private GetAllUsersUseCaseImpl useCase;
 
   @Test
-  void handleShouldNotFetchBlockedRulesWhenBlockEmailIsNull() {
+  void applyShouldNotFetchBlockedRulesWhenBlockEmailIsNull() {
     final GetUsersFilteredQuery query =
         GetUsersInputTestDataBuilder.builder().build().getUsersInput();
     final UserEmailCriteria criteria =
@@ -55,7 +55,7 @@ class GetAllUsersUseCaseImplTest {
         PaginationResultVoTestDataBuilder.<User>builder().build().paginationResult();
     Mockito.when(userService.getAllUsers(criteria, paginationVo)).thenReturn(expectedResult);
 
-    final PaginationResultVo<User> result = useCase.handle(query);
+    final PaginationResultVo<User> result = useCase.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(expectedResult);
     Mockito.verify(emailService, Mockito.never()).getBlockedRules();
@@ -64,7 +64,7 @@ class GetAllUsersUseCaseImplTest {
   }
 
   @Test
-  void handleShouldUseUnpaginatedServiceOverloadWhenPaginationIsNotProvided() {
+  void applyShouldUseUnpaginatedServiceOverloadWhenPaginationIsNotProvided() {
     final GetUsersFilteredQuery query =
         GetUsersInputTestDataBuilder.builder().pagination(null).build().getUsersInput();
     final UserEmailCriteria criteria =
@@ -77,7 +77,7 @@ class GetAllUsersUseCaseImplTest {
         PaginationResultVoTestDataBuilder.<User>builder().build().paginationResult();
     Mockito.when(userService.getAllUsers(criteria)).thenReturn(expectedResult);
 
-    final PaginationResultVo<User> result = useCase.handle(query);
+    final PaginationResultVo<User> result = useCase.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(expectedResult);
     Mockito.verify(userService).getAllUsers(criteria);
@@ -85,7 +85,7 @@ class GetAllUsersUseCaseImplTest {
   }
 
   @Test
-  void handleShouldFetchBlockedRulesWhenBlockEmailIsProvided() {
+  void applyShouldFetchBlockedRulesWhenBlockEmailIsProvided() {
     final GetUsersFilteredQuery query =
         GetUsersInputTestDataBuilder.builder().blockEmail(true).build().getUsersInput();
     final EmailBlockRulesVo blockedRules =
@@ -106,7 +106,7 @@ class GetAllUsersUseCaseImplTest {
     Mockito.when(emailService.getBlockedRules()).thenReturn(blockedRules);
     Mockito.when(userService.getAllUsers(criteria, paginationVo)).thenReturn(expectedResult);
 
-    final PaginationResultVo<User> result = useCase.handle(query);
+    final PaginationResultVo<User> result = useCase.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(expectedResult);
     Mockito.verify(emailService).getBlockedRules();
@@ -115,7 +115,7 @@ class GetAllUsersUseCaseImplTest {
   }
 
   @Test
-  void handleShouldPreserveFalseWhenBlockEmailIsFalse() {
+  void applyShouldPreserveFalseWhenBlockEmailIsFalse() {
     final GetUsersFilteredQuery query =
         GetUsersInputTestDataBuilder.builder().blockEmail(false).build().getUsersInput();
     final EmailBlockRulesVo blockedRules =
@@ -136,7 +136,7 @@ class GetAllUsersUseCaseImplTest {
     Mockito.when(emailService.getBlockedRules()).thenReturn(blockedRules);
     Mockito.when(userService.getAllUsers(criteria, paginationVo)).thenReturn(expectedResult);
 
-    final PaginationResultVo<User> result = useCase.handle(query);
+    final PaginationResultVo<User> result = useCase.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(expectedResult);
     Mockito.verify(emailService).getBlockedRules();

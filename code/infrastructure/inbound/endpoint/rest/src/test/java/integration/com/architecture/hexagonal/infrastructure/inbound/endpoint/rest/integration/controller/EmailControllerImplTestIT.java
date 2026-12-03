@@ -75,7 +75,7 @@ class EmailControllerImplTestIT {
         .readObject(emailResponseResource.getBlockedRules);
 
     Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
-    Mockito.when(getBlockedRulesUseCase.handle()).thenReturn(emailBlockRulesVo);
+    Mockito.when(getBlockedRulesUseCase.query()).thenReturn(emailBlockRulesVo);
 
     mockMvc.perform(
             MockMvcRequestBuilders.get("/emails/blocks")
@@ -86,7 +86,7 @@ class EmailControllerImplTestIT {
                 .json(emailBlockRulesResponseDtoJson.write(expectedResponse).getJson()));
 
     Mockito.verify(emailControllerImpl).getBlockedRules();
-    Mockito.verify(getBlockedRulesUseCase).handle();
+    Mockito.verify(getBlockedRulesUseCase).query();
     Mockito.verify(emailBlockRulesDtoMapper).toEmailBlockRulesDto(emailBlockRulesVo);
     Mockito.verify(clock).instant();
   }

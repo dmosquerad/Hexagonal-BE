@@ -144,7 +144,7 @@ class UserControllerImplTestIT {
 
     Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
     Mockito.when(
-        getAllUsersUseCase.handle(Mockito.any(GetUsersFilteredQuery.class)))
+        getAllUsersUseCase.query(Mockito.any(GetUsersFilteredQuery.class)))
         .thenReturn(PaginationResultVo.<User>builder()
             .data(Collections.singletonList(user))
             .page(0)
@@ -165,7 +165,7 @@ class UserControllerImplTestIT {
 
     Mockito.verify(userControllerImpl).getAllUsers(host, blockEmail, 0, 100);
     Mockito.verify(getAllUserQueryDtoMapper).toGetAllUserQuery(host, blockEmail, PaginationVoTestDataBuilder.builder().build().paginationVo());
-    Mockito.verify(getAllUsersUseCase).handle(Mockito.any(GetUsersFilteredQuery.class));
+    Mockito.verify(getAllUsersUseCase).query(Mockito.any(GetUsersFilteredQuery.class));
     Mockito.verify(userReadDtoMapper).toUserReadDto(user);
   }
 
@@ -179,7 +179,7 @@ class UserControllerImplTestIT {
 
     Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
     Mockito.when(
-        createUserUseCase.handle(Mockito.any(CreateUserCommand.class)))
+        createUserUseCase.execute(Mockito.any(CreateUserCommand.class)))
         .thenReturn(user);
 
     mockMvc.perform(
@@ -193,7 +193,7 @@ class UserControllerImplTestIT {
 
     Mockito.verify(userControllerImpl).createUser(createUserRequest);
     Mockito.verify(createUserCommandDtoMapper).toCreateUserCommand(createUserRequest);
-    Mockito.verify(createUserUseCase).handle(Mockito.any(CreateUserCommand.class));
+    Mockito.verify(createUserUseCase).execute(Mockito.any(CreateUserCommand.class));
     Mockito.verify(userReadDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
   }
@@ -209,7 +209,7 @@ class UserControllerImplTestIT {
 
     Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
     Mockito.when(
-        getAllUsersUseCase.handle(Mockito.any(GetUsersFilteredQuery.class)))
+        getAllUsersUseCase.query(Mockito.any(GetUsersFilteredQuery.class)))
         .thenReturn(PaginationResultVo.<User>builder()
             .data(Collections.singletonList(user))
             .page(page)
@@ -237,7 +237,7 @@ class UserControllerImplTestIT {
     Mockito.verify(userControllerImpl).getAllUsers(null, null, page, size);
     Mockito.verify(getAllUserQueryDtoMapper).toGetAllUserQuery(
         null, null, PaginationVoTestDataBuilder.builder().page(page).size(size).build().paginationVo());
-    Mockito.verify(getAllUsersUseCase).handle(Mockito.any(GetUsersFilteredQuery.class));
+    Mockito.verify(getAllUsersUseCase).query(Mockito.any(GetUsersFilteredQuery.class));
   }
 
   @Test
@@ -252,7 +252,7 @@ class UserControllerImplTestIT {
 
     Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
     Mockito.when(
-        findUserByUserIdUseCase.handle(Mockito.any(FindUserByUserIdQuery.class)))
+        findUserByUserIdUseCase.query(Mockito.any(FindUserByUserIdQuery.class)))
         .thenReturn(user);
 
     mockMvc.perform(
@@ -265,7 +265,7 @@ class UserControllerImplTestIT {
 
     Mockito.verify(userControllerImpl).getUserByUuid(user.userId());
     Mockito.verify(findUserByUserIdQueryDtoMapper).toFindUserByUserIdQuery(user.userId());
-    Mockito.verify(findUserByUserIdUseCase).handle(Mockito.any(FindUserByUserIdQuery.class));
+    Mockito.verify(findUserByUserIdUseCase).query(Mockito.any(FindUserByUserIdQuery.class));
     Mockito.verify(userReadDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
   }
@@ -282,7 +282,7 @@ class UserControllerImplTestIT {
 
     Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
     Mockito.when(
-        deleteUserUseCase.handle(Mockito.any(DeleteUserCommand.class)))
+        deleteUserUseCase.execute(Mockito.any(DeleteUserCommand.class)))
         .thenReturn(user);
 
     mockMvc.perform(
@@ -295,7 +295,7 @@ class UserControllerImplTestIT {
 
     Mockito.verify(userControllerImpl).deleteUserByUuid(user.getId());
     Mockito.verify(deleteUserCommandDtoMapper).toDeleteUserCommand(user.getId());
-    Mockito.verify(deleteUserUseCase).handle(Mockito.any(DeleteUserCommand.class));
+    Mockito.verify(deleteUserUseCase).execute(Mockito.any(DeleteUserCommand.class));
     Mockito.verify(userReadDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
   }
@@ -314,7 +314,7 @@ class UserControllerImplTestIT {
 
     Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
     Mockito.when(
-        updateUserUseCase.handle(Mockito.any(UpdateUserCommand.class)))
+        updateUserUseCase.execute(Mockito.any(UpdateUserCommand.class)))
         .thenReturn(user);
 
     mockMvc.perform(
@@ -329,7 +329,7 @@ class UserControllerImplTestIT {
     Mockito.verify(userControllerImpl).updateUserByUuid(user.getId(), updateUserByUuidRequest);
     Mockito.verify(updateUserCommandDtoMapper)
         .toUpdateUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
-    Mockito.verify(updateUserUseCase).handle(Mockito.any(UpdateUserCommand.class));
+    Mockito.verify(updateUserUseCase).execute(Mockito.any(UpdateUserCommand.class));
     Mockito.verify(userReadDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
   }
@@ -348,7 +348,7 @@ class UserControllerImplTestIT {
 
     Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
     Mockito.when(
-        patchUserUseCase.handle(Mockito.any(PatchUserCommand.class)))
+        patchUserUseCase.execute(Mockito.any(PatchUserCommand.class)))
         .thenReturn(user);
 
     mockMvc.perform(
@@ -363,7 +363,7 @@ class UserControllerImplTestIT {
     Mockito.verify(userControllerImpl).patchUserByUuid(user.getId(), patchUserByUuidRequest);
     Mockito.verify(patchUserCommandDtoMapper)
         .toPatchUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
-    Mockito.verify(patchUserUseCase).handle(Mockito.any(PatchUserCommand.class));
+    Mockito.verify(patchUserUseCase).execute(Mockito.any(PatchUserCommand.class));
     Mockito.verify(userReadDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
   }
@@ -383,7 +383,7 @@ class UserControllerImplTestIT {
         .andExpect(MockMvcResultMatchers.content().string(""));
 
     Mockito.verify(userExistsQueryDtoMapper).toUserExistsQuery(user.getId());
-    Mockito.verify(userExistsUseCase).handle(Mockito.any(UserExistsQuery.class));
+    Mockito.verify(userExistsUseCase).query(Mockito.any(UserExistsQuery.class));
   }
 
   @Test
@@ -398,7 +398,7 @@ class UserControllerImplTestIT {
 
     Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
     Mockito.when(
-        findUserByUserIdUseCase.handle(Mockito.any(FindUserByUserIdQuery.class)))
+        findUserByUserIdUseCase.query(Mockito.any(FindUserByUserIdQuery.class)))
         .thenThrow(new ResourceNotFoundException(
             ExceptionMessage.NOT_FOUND_DATA_MESSAGE + user.getId(), FailureType.NON_RETRYABLE));
 
@@ -411,7 +411,7 @@ class UserControllerImplTestIT {
             .json(responseErrorDtoJson.write(expected).getJson()));
 
     Mockito.verify(userControllerImpl).getUserByUuid(user.getId());
-    Mockito.verify(findUserByUserIdUseCase).handle(Mockito.any(FindUserByUserIdQuery.class));
+    Mockito.verify(findUserByUserIdUseCase).query(Mockito.any(FindUserByUserIdQuery.class));
     Mockito.verify(clock).instant();
   }
 
@@ -427,7 +427,7 @@ class UserControllerImplTestIT {
 
     Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
     Mockito.when(
-        deleteUserUseCase.handle(Mockito.any(DeleteUserCommand.class)))
+        deleteUserUseCase.execute(Mockito.any(DeleteUserCommand.class)))
         .thenThrow(new ResourceNotFoundException(
             ExceptionMessage.NOT_FOUND_DATA_MESSAGE + user.getId(), FailureType.NON_RETRYABLE));
 
@@ -440,7 +440,7 @@ class UserControllerImplTestIT {
             .json(responseErrorDtoJson.write(expected).getJson()));
 
     Mockito.verify(userControllerImpl).deleteUserByUuid(user.getId());
-    Mockito.verify(deleteUserUseCase).handle(Mockito.any(DeleteUserCommand.class));
+    Mockito.verify(deleteUserUseCase).execute(Mockito.any(DeleteUserCommand.class));
     Mockito.verify(clock).instant();
   }
 
@@ -457,7 +457,7 @@ class UserControllerImplTestIT {
 
     Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
     Mockito.when(
-        createUserUseCase.handle(Mockito.any(CreateUserCommand.class)))
+        createUserUseCase.execute(Mockito.any(CreateUserCommand.class)))
         .thenThrow(new IllegalArgumentException(ExceptionMessage.INVALID_EMAIL_FORMAT));
 
     mockMvc.perform(
@@ -470,7 +470,7 @@ class UserControllerImplTestIT {
             .json(responseErrorDtoJson.write(expected).getJson()));
 
     Mockito.verify(userControllerImpl).createUser(Mockito.any());
-    Mockito.verify(createUserUseCase).handle(Mockito.any(CreateUserCommand.class));
+    Mockito.verify(createUserUseCase).execute(Mockito.any(CreateUserCommand.class));
     Mockito.verify(clock).instant();
   }
 

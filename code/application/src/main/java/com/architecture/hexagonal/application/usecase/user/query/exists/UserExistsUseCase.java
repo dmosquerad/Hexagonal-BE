@@ -1,6 +1,7 @@
 package com.architecture.hexagonal.application.usecase.user.query.exists;
 
 import com.architecture.hexagonal.application.model.query.user.UserExistsQuery;
-import com.architecture.hexagonal.application.port.in.query.QueryHandler;
+import com.architecture.hexagonal.application.port.in.query.QueryBus;
 
-public interface UserExistsUseCase extends QueryHandler.WithInput<UserExistsQuery, Void> {}
+@FunctionalInterface
+public interface UserExistsUseCase extends QueryBus<UserExistsQuery, Void> {}

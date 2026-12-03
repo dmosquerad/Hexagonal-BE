@@ -53,7 +53,7 @@ class EmailControllerImplTest {
                 .build()
                 .emailBlockRulesResponseDto());
 
-    Mockito.when(getBlockedRulesUseCase.handle()).thenReturn(emailBlockRulesVo);
+    Mockito.when(getBlockedRulesUseCase.query()).thenReturn(emailBlockRulesVo);
 
     final ResponseEntity<EmailBlockRulesResponseDto> actualResponse =
         emailControllerImpl.getBlockedRules();
@@ -62,7 +62,7 @@ class EmailControllerImplTest {
         .usingRecursiveComparison()
         .isEqualTo(expectedResponse);
 
-    Mockito.verify(getBlockedRulesUseCase).handle();
+    Mockito.verify(getBlockedRulesUseCase).query();
     Mockito.verify(emailBlockRulesDtoMapper).toEmailBlockRulesDto(emailBlockRulesVo);
     Mockito.verify(clock).instant();
   }
@@ -71,26 +71,26 @@ class EmailControllerImplTest {
   void getBlockedRulesShouldPropagateDomainExceptionWhenDomainExceptionOccurs() {
     final String errorMessage = "domain exception";
 
-    Mockito.when(getBlockedRulesUseCase.handle())
+    Mockito.when(getBlockedRulesUseCase.query())
         .thenThrow(new DomainException(errorMessage, FailureType.NON_RETRYABLE));
 
     AssertionsForClassTypes.assertThatThrownBy(() -> emailControllerImpl.getBlockedRules())
         .isInstanceOf(DomainException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(getBlockedRulesUseCase).handle();
+    Mockito.verify(getBlockedRulesUseCase).query();
   }
 
   @Test
   void getBlockedRulesShouldPropagateRuntimeExceptionWhenUnexpectedExceptionOccurs() {
     final String errorMessage = "Unexpected error";
 
-    Mockito.when(getBlockedRulesUseCase.handle()).thenThrow(new RuntimeException(errorMessage));
+    Mockito.when(getBlockedRulesUseCase.query()).thenThrow(new RuntimeException(errorMessage));
 
     AssertionsForClassTypes.assertThatThrownBy(() -> emailControllerImpl.getBlockedRules())
         .isInstanceOf(RuntimeException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(getBlockedRulesUseCase).handle();
+    Mockito.verify(getBlockedRulesUseCase).query();
   }
 }

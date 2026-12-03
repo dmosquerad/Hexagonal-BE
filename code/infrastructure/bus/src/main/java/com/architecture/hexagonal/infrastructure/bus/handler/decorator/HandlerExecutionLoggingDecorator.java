@@ -1,5 +1,6 @@
-package com.architecture.hexagonal.infrastructure.bus.handler;
+package com.architecture.hexagonal.infrastructure.bus.handler.decorator;
 
+import com.architecture.hexagonal.infrastructure.bus.handler.context.HandlerExecutionContext;
 import java.time.Duration;
 import java.time.Instant;
 import lombok.experimental.UtilityClass;
@@ -11,7 +12,7 @@ public class HandlerExecutionLoggingDecorator {
 
   public static <R> R decorate(final HandlerExecutionContext<R> executionContext) {
     final Instant startTime = Instant.now();
-    final String handler = executionContext.handlerType().getSimpleName();
+    final String handler = executionContext.handlerName();
     try {
       final R result = executionContext.execution().get();
       log.info(

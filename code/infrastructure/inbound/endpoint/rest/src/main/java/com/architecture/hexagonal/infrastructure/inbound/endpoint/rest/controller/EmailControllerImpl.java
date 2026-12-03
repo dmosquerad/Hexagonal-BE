@@ -26,7 +26,7 @@ public class EmailControllerImpl implements EmailsApi {
 
   @Override
   public ResponseEntity<EmailBlockRulesResponseDto> getBlockedRules() {
-    return ResponseEntity.ok(buildEmailBlockRulesResponse(getBlockedRulesUseCase.handle()));
+    return ResponseEntity.ok(buildEmailBlockRulesResponse(getBlockedRulesUseCase.query()));
   }
 
   private EmailBlockRulesResponseDto buildEmailBlockRulesResponse(

@@ -19,6 +19,6 @@ class OutboxSchedulerImplTest {
   void scheduleRetryShouldSendRetryOutboxCommand() {
     outboxRetrySchedulerImpl.scheduleRetry();
 
-    Mockito.verify(retryOutboxUseCase).handle();
+    Mockito.verify(retryOutboxUseCase).execute();
   }
 }

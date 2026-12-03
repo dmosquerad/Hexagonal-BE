@@ -1,9 +1,9 @@
-package com.architecture.hexagonal.infrastructure.bus.handler;
+package com.architecture.hexagonal.infrastructure.bus.handler.decorator;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.architecture.hexagonal.infrastructure.bus.databuilder.handler.HandlerExecutionContextTestDataBuilder;
+import com.architecture.hexagonal.infrastructure.bus.databuilder.handler.context.HandlerExecutionContextTestDataBuilder;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
@@ -31,7 +31,7 @@ class HandlerExecutionDecoratorTest {
     final String result =
         handlerExecutionDecorator.decorate(
             HandlerExecutionContextTestDataBuilder.<String>builder()
-                .handlerType(TestUseCase.class)
+                .handlerName(TestUseCase.class.getSimpleName())
                 .message(Optional.of(message))
                 .execution(() -> "completed")
                 .build()
@@ -53,7 +53,7 @@ class HandlerExecutionDecoratorTest {
             () ->
                 handlerExecutionDecorator.decorate(
                     HandlerExecutionContextTestDataBuilder.<String>builder()
-                        .handlerType(TestUseCase.class)
+                        .handlerName(TestUseCase.class.getSimpleName())
                         .message(Optional.of(message))
                         .execution(
                             () -> {

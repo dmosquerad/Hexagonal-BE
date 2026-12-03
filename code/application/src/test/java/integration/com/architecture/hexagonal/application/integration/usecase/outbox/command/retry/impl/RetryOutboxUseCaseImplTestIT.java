@@ -65,7 +65,7 @@ class RetryOutboxUseCaseImplTestIT {
   }
 
   @Test
-  void handleShouldProcessPendingEventsWhenAggregateIdsAreUnique() {
+  void getShouldProcessPendingEventsWhenAggregateIdsAreUnique() {
     final Outbox outbox = OutboxTestDataBuilder.builder().build().outbox();
     final Outbox processingOutbox =
         outbox.toBuilder()
@@ -107,7 +107,7 @@ class RetryOutboxUseCaseImplTestIT {
                         : List.of()));
 
     instantMock.when(Instant::now).thenReturn(TestTime.FIXED_INSTANT);
-    retryOutboxEventsUseCase.handle();
+    retryOutboxEventsUseCase.execute();
 
     Mockito.verify(
             transactionReadBoundary,
@@ -131,7 +131,7 @@ class RetryOutboxUseCaseImplTestIT {
   }
 
   @Test
-  void handleShouldBlockDuplicatePendingEventWhenAggregateIdIsRepeated() {
+  void getShouldBlockDuplicatePendingEventWhenAggregateIdIsRepeated() {
     final Outbox outbox = OutboxTestDataBuilder.builder().build().outbox();
     final Outbox duplicateOutbox =
         OutboxTestDataBuilder.builder().build().outbox();
@@ -173,7 +173,7 @@ class RetryOutboxUseCaseImplTestIT {
                         : Optional.empty()));
 
     instantMock.when(Instant::now).thenReturn(TestTime.FIXED_INSTANT);
-    retryOutboxEventsUseCase.handle();
+    retryOutboxEventsUseCase.execute();
 
     Mockito.verify(
             transactionReadBoundary,

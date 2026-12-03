@@ -2,7 +2,6 @@ package com.architecture.hexagonal.application.usecase.user.command.patch.impl;
 
 import com.architecture.hexagonal.application.mapper.user.UserMapper;
 import com.architecture.hexagonal.application.model.command.user.PatchUserCommand;
-import com.architecture.hexagonal.application.port.in.transaction.TransactionWriteBoundary;
 import com.architecture.hexagonal.application.service.email.EmailService;
 import com.architecture.hexagonal.application.service.user.UserService;
 import com.architecture.hexagonal.application.usecase.user.command.patch.PatchUserUseCase;
@@ -11,6 +10,7 @@ import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.exception.InvalidValueException;
 import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.domain.model.vo.exception.FailureType;
+import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
 import java.util.Objects;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +24,7 @@ public class PatchUserUseCaseImpl implements PatchUserUseCase {
   private final UserService userService;
 
   @Override
-  public User handle(final @NonNull PatchUserCommand patchUserCommand) {
+  public User execute(final @NonNull PatchUserCommand patchUserCommand) {
     final User patch = UserMapper.INSTANCE.toUser(patchUserCommand);
     return transactionWriteBoundary.execute(
         () -> {
@@ -36,4 +36,5 @@ public class PatchUserUseCaseImpl implements PatchUserUseCase {
           return userService.patchUser(patch);
         });
   }
+
 }
