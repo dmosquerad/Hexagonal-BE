@@ -1,4 +1,4 @@
-package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller;
+package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.mail;
 
 import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.GetBlockedRulesUseCase;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.EmailBlockRulesResponseDto;
@@ -8,30 +8,27 @@ import com.architecture.hexagonal.domain.exception.DomainException;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import com.architecture.hexagonal.domain.model.vo.exception.FailureType;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.EmailBlockRulesResponseDtoTestDataBuilder;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.email.EmailBlockRulesDtoMapper;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.email.EmailBlockRulesResponseDtoMapper;
 import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.Set;
 import org.assertj.core.api.AssertionsForClassTypes;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mapstruct.factory.Mappers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
-class EmailControllerImplTest {
+class EmailControllerAdapterImplTest {
 
-  @InjectMocks EmailControllerImpl emailControllerImpl;
+  @InjectMocks EmailControllerAdapterImpl emailControllerAdapterImpl;
 
   @Mock GetBlockedRulesUseCase getBlockedRulesUseCase;
 
-  @Spy
-  EmailBlockRulesDtoMapper emailBlockRulesDtoMapper =
-      Mappers.getMapper(EmailBlockRulesDtoMapper.class);
+  @Mock EmailBlockRulesResponseDtoMapper emailBlockRulesResponseDtoMapper;
 
   @Spy Clock clock = TestTime.FIXED_CLOCK;
 
@@ -47,23 +44,24 @@ class EmailControllerImplTest {
             .build()
             .emailBlockRulesVo();
 
-    final ResponseEntity<EmailBlockRulesResponseDto> expectedResponse =
-        ResponseEntity.ok(
-            EmailBlockRulesResponseDtoTestDataBuilder.builder()
-                .build()
-                .emailBlockRulesResponseDto());
+    final EmailBlockRulesResponseDto expectedResponse =
+        EmailBlockRulesResponseDtoTestDataBuilder.builder().build().emailBlockRulesResponseDto();
 
     Mockito.when(getBlockedRulesUseCase.query()).thenReturn(emailBlockRulesVo);
+    Mockito.when(
+            emailBlockRulesResponseDtoMapper.toEmailBlockRulesResponseDto(
+                emailBlockRulesVo, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
+        .thenReturn(expectedResponse);
 
-    final ResponseEntity<EmailBlockRulesResponseDto> actualResponse =
-        emailControllerImpl.getBlockedRules();
+    final EmailBlockRulesResponseDto actualResponse = emailControllerAdapterImpl.getBlockedRules();
 
     AssertionsForClassTypes.assertThat(actualResponse)
         .usingRecursiveComparison()
         .isEqualTo(expectedResponse);
 
     Mockito.verify(getBlockedRulesUseCase).query();
-    Mockito.verify(emailBlockRulesDtoMapper).toEmailBlockRulesDto(emailBlockRulesVo);
+    Mockito.verify(emailBlockRulesResponseDtoMapper)
+        .toEmailBlockRulesResponseDto(emailBlockRulesVo, OffsetDateTime.now(TestTime.FIXED_CLOCK));
     Mockito.verify(clock).instant();
   }
 
@@ -74,7 +72,7 @@ class EmailControllerImplTest {
     Mockito.when(getBlockedRulesUseCase.query())
         .thenThrow(new DomainException(errorMessage, FailureType.NON_RETRYABLE));
 
-    AssertionsForClassTypes.assertThatThrownBy(() -> emailControllerImpl.getBlockedRules())
+    AssertionsForClassTypes.assertThatThrownBy(() -> emailControllerAdapterImpl.getBlockedRules())
         .isInstanceOf(DomainException.class)
         .hasMessage(errorMessage);
 
@@ -87,7 +85,7 @@ class EmailControllerImplTest {
 
     Mockito.when(getBlockedRulesUseCase.query()).thenThrow(new RuntimeException(errorMessage));
 
-    AssertionsForClassTypes.assertThatThrownBy(() -> emailControllerImpl.getBlockedRules())
+    AssertionsForClassTypes.assertThatThrownBy(() -> emailControllerAdapterImpl.getBlockedRules())
         .isInstanceOf(RuntimeException.class)
         .hasMessage(errorMessage);
 

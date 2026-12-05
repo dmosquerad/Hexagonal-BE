@@ -5,6 +5,7 @@ import com.architecture.hexagonal.domain.port.out.configuration.SchedulerConfigu
 import com.architecture.hexagonal.application.usecase.inbox.command.retry.RetryInboxUseCase;
 import com.architecture.hexagonal.domain.model.vo.inbox.SchedulerInboxConfigurationVo;
 import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.inbox.config.TestApplication;
+import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.inbox.adapter.impl.InboxSchedulerAdapterImpl;
 import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.inbox.executor.impl.InboxSchedulerImpl;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import java.time.Duration;
 
@@ -31,6 +33,9 @@ class InboxSchedulerImplTestIT {
 
     @MockitoBean
     private RetryInboxUseCase retryInboxUseCase;
+
+    @MockitoSpyBean
+    private InboxSchedulerAdapterImpl inboxSchedulerAdapter;
 
     @Test
     void shouldConfigureTasksWithCorrectInterval() {
@@ -52,6 +57,13 @@ class InboxSchedulerImplTestIT {
         Mockito.verify(schedulerConfigurationPort).getInboxScheduler();
 
         scheduleProcessCaptor.getValue().run();
+        Mockito.verify(retryInboxUseCase).execute();
+    }
+
+    @Test
+    void shouldDispatchProcessToRetryUseCase() {
+        inboxSchedulerImpl.scheduleProcess();
+
         Mockito.verify(retryInboxUseCase).execute();
     }
 }

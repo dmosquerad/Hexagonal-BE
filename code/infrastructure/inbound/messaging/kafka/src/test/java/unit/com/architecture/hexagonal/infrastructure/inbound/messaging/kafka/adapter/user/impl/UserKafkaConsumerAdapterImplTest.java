@@ -1,4 +1,4 @@
-package com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.consumer.impl;
+package com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.adapter.user.impl;
 
 import com.architecture.hexagonal.application.databuilder.model.vo.time.DateTestDataBuilder;
 import com.architecture.hexagonal.application.model.command.inbox.RegisterInboxCommand;
@@ -10,11 +10,9 @@ import com.architecture.hexagonal.application.usecase.inbox.command.persist.Pers
 import com.architecture.hexagonal.application.usecase.user.command.create.CreateUserUseCase;
 import com.architecture.hexagonal.application.usecase.user.command.delete.DeleteUserUseCase;
 import com.architecture.hexagonal.application.usecase.user.command.update.UpdateUserUseCase;
-import com.architecture.hexagonal.contract.inbound.messaging.kafka.client.consumer.UserEventsConsumer;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCreatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedPayload;
-import com.architecture.hexagonal.contract.inbound.messaging.kafka.naming.router.UserMessageConsumerBinding;
 import com.architecture.hexagonal.domain.databuilder.model.vo.time.TestTime;
 import com.architecture.hexagonal.domain.model.vo.payload.ActionType;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databuilder.command.RegisterInboxCommandTestDataBuilder;
@@ -27,7 +25,6 @@ import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.UpdateUserCommandMapper;
 import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.util.UUID;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -40,9 +37,9 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class UserKafkaConsumerImplTest {
+class UserKafkaConsumerAdapterImplTest {
 
-  @InjectMocks private UserKafkaConsumerImpl userKafkaConsumer;
+  @InjectMocks private UserKafkaConsumerAdapterImpl userKafkaConsumer;
 
   @Mock private CreateUserUseCase createUserUseCase;
   @Mock private UpdateUserUseCase updateUserUseCase;
@@ -72,12 +69,7 @@ class UserKafkaConsumerImplTest {
     final UserCreatedPayload message =
         UserCreatedPayloadTestDataBuilder.builder().build().userCreatedPayload();
 
-    userKafkaConsumer.listenUserCreated(
-        message,
-        UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
-        UserMessageConsumerBinding.USER_CREATE_EVENT.getBindingName(),
-        UUID.randomUUID(),
-        "1");
+    userKafkaConsumer.listenUserCreated(message);
 
     Mockito.verify(createUserUseCase).execute(Mockito.any(CreateUserCommand.class));
     Mockito.verifyNoInteractions(persistInboxUseCase);
@@ -98,12 +90,7 @@ class UserKafkaConsumerImplTest {
         .when(createUserUseCase)
         .execute(Mockito.any(CreateUserCommand.class));
 
-    userKafkaConsumer.listenUserCreated(
-        message,
-        UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
-        UserMessageConsumerBinding.USER_CREATE_EVENT.getBindingName(),
-        UUID.randomUUID(),
-        "1");
+    userKafkaConsumer.listenUserCreated(message);
 
     Mockito.verify(createUserUseCase).execute(Mockito.any(CreateUserCommand.class));
     final ArgumentCaptor<RegisterInboxCommand> inboxCaptor =
@@ -124,13 +111,7 @@ class UserKafkaConsumerImplTest {
     final UserUpdatedPayload message =
         UserUpdatedPayloadTestDataBuilder.builder().build().userUpdatedPayload();
 
-    userKafkaConsumer.listenUserUpdated(
-        message,
-        UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
-        message.getData_().getUserId(),
-        UserMessageConsumerBinding.USER_UPDATE_EVENT.getBindingName(),
-        UUID.randomUUID(),
-        "1");
+    userKafkaConsumer.listenUserUpdated(message);
 
     Mockito.verify(updateUserUseCase).execute(Mockito.any(UpdateUserCommand.class));
     Mockito.verifyNoInteractions(persistInboxUseCase);
@@ -151,13 +132,7 @@ class UserKafkaConsumerImplTest {
         .when(updateUserUseCase)
         .execute(Mockito.any(UpdateUserCommand.class));
 
-    userKafkaConsumer.listenUserUpdated(
-        message,
-        UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
-        message.getData_().getUserId(),
-        UserMessageConsumerBinding.USER_UPDATE_EVENT.getBindingName(),
-        UUID.randomUUID(),
-        "1");
+    userKafkaConsumer.listenUserUpdated(message);
 
     Mockito.verify(updateUserUseCase).execute(Mockito.any(UpdateUserCommand.class));
     final ArgumentCaptor<RegisterInboxCommand> inboxCaptor =
@@ -179,13 +154,7 @@ class UserKafkaConsumerImplTest {
     final UserDeletedPayload message =
         UserDeletedPayloadTestDataBuilder.builder().build().userDeletedPayload();
 
-    userKafkaConsumer.listenUserDeleted(
-        message,
-        UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
-        message.getData_().getUserId(),
-        UserMessageConsumerBinding.USER_DELETE_EVENT.getBindingName(),
-        UUID.randomUUID(),
-        "1");
+    userKafkaConsumer.listenUserDeleted(message);
 
     Mockito.verify(deleteUserUseCase).execute(Mockito.any(DeleteUserCommand.class));
     Mockito.verifyNoInteractions(persistInboxUseCase);
@@ -206,13 +175,7 @@ class UserKafkaConsumerImplTest {
         .when(deleteUserUseCase)
         .execute(Mockito.any(DeleteUserCommand.class));
 
-    userKafkaConsumer.listenUserDeleted(
-        message,
-        UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
-        message.getData_().getUserId(),
-        UserMessageConsumerBinding.USER_DELETE_EVENT.getBindingName(),
-        UUID.randomUUID(),
-        "1");
+    userKafkaConsumer.listenUserDeleted(message);
 
     Mockito.verify(deleteUserUseCase).execute(Mockito.any(DeleteUserCommand.class));
     final ArgumentCaptor<RegisterInboxCommand> inboxCaptor =

@@ -1,4 +1,4 @@
-package com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config;
+package com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config.user;
 
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
@@ -12,7 +12,9 @@ import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCre
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.naming.router.UserMessageConsumerBinding;
-import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.consumer.impl.UserKafkaConsumerImpl;
+import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config.TestApplication;
+import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.consumer.user.impl.UserKafkaConsumerImpl;
+import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.adapter.user.impl.UserKafkaConsumerAdapterImpl;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databuilder.message.UserCreatedPayloadTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databuilder.message.UserDeletedPayloadTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databuilder.message.UserUpdatedPayloadTestDataBuilder;
@@ -27,12 +29,15 @@ import org.springframework.cloud.stream.binder.test.InputDestination;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @SpringBootTest(classes = UserKafkaConsumerImpl.class)
 @ContextConfiguration(classes = TestApplication.class)
 class UserKafkaStreamConfigTestIT {
 
   @Autowired private InputDestination inputDestination;
+
+  @MockitoSpyBean private UserKafkaConsumerAdapterImpl userKafkaConsumerAdapter;
 
   @MockitoBean private CreateUserUseCase createUserUseCase;
   @MockitoBean private UpdateUserUseCase updateUserUseCase;

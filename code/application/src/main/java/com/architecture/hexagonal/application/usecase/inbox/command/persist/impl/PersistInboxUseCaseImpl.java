@@ -44,5 +44,4 @@ public class PersistInboxUseCaseImpl implements PersistInboxUseCase {
 
     return transactionWriteBoundary.execute(() -> inboxService.save(inbox));
   }
-
 }

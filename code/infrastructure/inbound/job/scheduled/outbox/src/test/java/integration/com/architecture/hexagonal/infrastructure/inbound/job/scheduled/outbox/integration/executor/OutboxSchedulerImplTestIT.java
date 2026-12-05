@@ -5,6 +5,7 @@ import com.architecture.hexagonal.domain.port.out.configuration.SchedulerConfigu
 import com.architecture.hexagonal.domain.model.vo.outbox.SchedulerOutboxConfigurationVo;
 import com.architecture.hexagonal.application.usecase.outbox.command.retry.RetryOutboxUseCase;
 import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.outbox.config.TestApplication;
+import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.outbox.adapter.impl.OutboxSchedulerAdapterImpl;
 import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.outbox.executor.impl.OutboxSchedulerImpl;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import java.time.Duration;
 
@@ -31,6 +33,9 @@ class OutboxSchedulerImplTestIT {
 
     @MockitoBean
     private ScheduledTaskRegistrar scheduledTaskRegistrar;
+
+    @MockitoSpyBean
+    private OutboxSchedulerAdapterImpl outboxSchedulerAdapter;
 
     @Test
     void shouldConfigureTasksWithCorrectInterval() {
@@ -52,6 +57,13 @@ class OutboxSchedulerImplTestIT {
         Mockito.verify(schedulerConfigurationPort).getOutboxScheduler();
 
         scheduleRetryCaptor.getValue().run();
+        Mockito.verify(retryOutboxUseCase).execute();
+    }
+
+    @Test
+    void shouldDispatchRetryToRetryUseCase() {
+        outboxSchedulerImpl.scheduleRetry();
+
         Mockito.verify(retryOutboxUseCase).execute();
     }
 }

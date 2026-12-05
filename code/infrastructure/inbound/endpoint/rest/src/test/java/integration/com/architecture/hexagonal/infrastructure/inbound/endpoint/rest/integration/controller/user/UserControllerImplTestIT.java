@@ -1,4 +1,4 @@
-package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.integration.controller;
+package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.integration.controller.user;
 
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.time.TestTime;
@@ -18,7 +18,9 @@ import com.architecture.hexagonal.application.usecase.user.command.update.Update
 import com.architecture.hexagonal.application.usecase.user.query.exists.UserExistsUseCase;
 import com.architecture.hexagonal.application.usecase.user.query.findbyid.FindUserByUserIdUseCase;
 import com.architecture.hexagonal.application.usecase.user.query.getall.GetAllUsersUseCase;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller.UserControllerImpl;
+import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.GetBlockedRulesUseCase;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller.user.UserControllerImpl;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.user.UserControllerAdapterImpl;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.integration.resources.user.UserRequestResource;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.*;
@@ -96,6 +98,9 @@ class UserControllerImplTestIT {
   @MockitoSpyBean
   UserControllerImpl userControllerImpl;
 
+  @MockitoSpyBean
+  UserControllerAdapterImpl userControllerAdapter;
+
   @MockitoBean CreateUserUseCase createUserUseCase;
   @MockitoBean DeleteUserUseCase deleteUserUseCase;
   @MockitoBean UpdateUserUseCase updateUserUseCase;
@@ -103,6 +108,7 @@ class UserControllerImplTestIT {
   @MockitoBean FindUserByUserIdUseCase findUserByUserIdUseCase;
   @MockitoBean UserExistsUseCase userExistsUseCase;
   @MockitoBean GetAllUsersUseCase getAllUsersUseCase;
+  @MockitoBean GetBlockedRulesUseCase getBlockedRulesUseCase;
 
   @MockitoSpyBean
   UserReadDtoMapper userReadDtoMapper;

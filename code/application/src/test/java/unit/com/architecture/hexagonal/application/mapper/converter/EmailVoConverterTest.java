@@ -2,6 +2,7 @@ package com.architecture.hexagonal.application.mapper.converter;
 
 import com.architecture.hexagonal.application.databuilder.model.command.user.CreateUserInputTestDataBuilder;
 import com.architecture.hexagonal.application.databuilder.model.command.user.PatchUserInputTestDataBuilder;
+import com.architecture.hexagonal.domain.model.vo.email.EmailVo;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -10,7 +11,7 @@ class EmailVoConverterTest {
   void toEmailVoShouldConvertEmail() {
     final String email = CreateUserInputTestDataBuilder.builder().build().createUserInput().email();
 
-    final var result = EmailVoConverter.toEmailVo(email);
+    final EmailVo result = EmailVoConverter.toEmailVo(email);
 
     Assertions.assertThat(result.getEmail()).isEqualTo(email);
   }
@@ -20,7 +21,7 @@ class EmailVoConverterTest {
     final String blankEmail =
         PatchUserInputTestDataBuilder.builder().email(" ").build().patchUserInput().email();
 
-    final var result = EmailVoConverter.toOptionalEmailVo(blankEmail);
+    final EmailVo result = EmailVoConverter.toOptionalEmailVo(blankEmail);
 
     Assertions.assertThat(result).isNull();
   }
