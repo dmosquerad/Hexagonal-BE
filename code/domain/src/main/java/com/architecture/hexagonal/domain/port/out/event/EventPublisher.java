@@ -1,8 +1,14 @@
 package com.architecture.hexagonal.domain.port.out.event;
 
-import lombok.NonNull;
+import java.util.function.Consumer;
 
-public interface EventPublisher<E> {
+@FunctionalInterface
+public interface EventPublisher<E> extends Consumer<E> {
 
-  void publish(@NonNull E event);
+  void publish(E event);
+
+  @Override
+  default void accept(final E event) {
+    publish(event);
+  }
 }

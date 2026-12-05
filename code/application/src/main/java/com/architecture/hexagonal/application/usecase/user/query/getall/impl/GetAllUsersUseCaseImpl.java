@@ -3,7 +3,6 @@ package com.architecture.hexagonal.application.usecase.user.query.getall.impl;
 import com.architecture.hexagonal.application.mapper.pagination.PaginationVoMapper;
 import com.architecture.hexagonal.application.model.query.user.GetUsersFilteredQuery;
 import com.architecture.hexagonal.application.model.vo.pagination.Pagination;
-import com.architecture.hexagonal.application.port.in.transaction.TransactionReadBoundary;
 import com.architecture.hexagonal.application.service.email.EmailService;
 import com.architecture.hexagonal.application.service.user.UserService;
 import com.architecture.hexagonal.application.usecase.user.query.getall.GetAllUsersUseCase;
@@ -13,6 +12,7 @@ import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationResultVo;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationVo;
+import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBoundary;
 import java.util.Objects;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -26,7 +26,7 @@ public class GetAllUsersUseCaseImpl implements GetAllUsersUseCase {
   private final UserService userService;
 
   @Override
-  public PaginationResultVo<User> handle(
+  public PaginationResultVo<User> query(
       final @NonNull GetUsersFilteredQuery getUsersFilteredQuery) {
     final Boolean blockEmail = getUsersFilteredQuery.blockEmail();
     final Pagination contractPagination = getUsersFilteredQuery.pagination();
@@ -51,4 +51,5 @@ public class GetAllUsersUseCaseImpl implements GetAllUsersUseCase {
                 ? userService.getAllUsers(criteria)
                 : userService.getAllUsers(criteria, paginationVo));
   }
+
 }

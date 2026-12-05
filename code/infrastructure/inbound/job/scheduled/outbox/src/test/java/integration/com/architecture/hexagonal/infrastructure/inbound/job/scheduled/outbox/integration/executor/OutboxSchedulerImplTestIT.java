@@ -52,6 +52,6 @@ class OutboxSchedulerImplTestIT {
         Mockito.verify(schedulerConfigurationPort).getOutboxScheduler();
 
         scheduleRetryCaptor.getValue().run();
-        Mockito.verify(retryOutboxUseCase).handle();
+        Mockito.verify(retryOutboxUseCase).execute();
     }
 }

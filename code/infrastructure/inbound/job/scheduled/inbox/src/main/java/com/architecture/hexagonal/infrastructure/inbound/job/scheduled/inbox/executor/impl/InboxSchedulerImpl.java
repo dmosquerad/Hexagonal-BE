@@ -23,6 +23,6 @@ public class InboxSchedulerImpl implements InboxScheduler, SchedulingConfigurer 
 
   @Override
   public void scheduleProcess() {
-    retryInboxUseCase.handle();
+    retryInboxUseCase.execute();
   }
 }

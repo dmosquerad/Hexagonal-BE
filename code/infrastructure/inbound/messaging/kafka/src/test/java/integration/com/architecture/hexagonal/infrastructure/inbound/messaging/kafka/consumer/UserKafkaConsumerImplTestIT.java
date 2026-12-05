@@ -55,7 +55,7 @@ class UserKafkaConsumerImplTestIT {
 
     final ArgumentCaptor<CreateUserCommand> commandCaptor =
         ArgumentCaptor.forClass(CreateUserCommand.class);
-    Mockito.verify(createUserUseCase).handle(commandCaptor.capture());
+    Mockito.verify(createUserUseCase).execute(commandCaptor.capture());
     final CreateUserCommand expected =
         CreateUserCommand.builder()
             .name(message.getData_().getName())
@@ -64,7 +64,7 @@ class UserKafkaConsumerImplTestIT {
     Assertions.assertThat(commandCaptor.getValue())
         .usingRecursiveComparison()
         .isEqualTo(expected);
-    Mockito.verify(persistInboxUseCase, Mockito.never()).handle(Mockito.any(RegisterInboxCommand.class));
+    Mockito.verify(persistInboxUseCase, Mockito.never()).execute(Mockito.any(RegisterInboxCommand.class));
   }
 
   @Test
@@ -72,7 +72,7 @@ class UserKafkaConsumerImplTestIT {
     final UserCreatedPayload message =
         UserCreatedPayloadTestDataBuilder.builder().build().userCreatedPayload();
     Mockito.doThrow(new IllegalStateException("command failed"))
-        .when(createUserUseCase).handle(Mockito.any(CreateUserCommand.class));
+        .when(createUserUseCase).execute(Mockito.any(CreateUserCommand.class));
 
     userKafkaConsumer.listenUserCreated(
         message,
@@ -81,10 +81,10 @@ class UserKafkaConsumerImplTestIT {
         UUID.randomUUID(),
         "1");
 
-    Mockito.verify(createUserUseCase).handle(Mockito.any(CreateUserCommand.class));
+    Mockito.verify(createUserUseCase).execute(Mockito.any(CreateUserCommand.class));
     final ArgumentCaptor<RegisterInboxCommand> inboxCaptor =
         ArgumentCaptor.forClass(RegisterInboxCommand.class);
-    Mockito.verify(persistInboxUseCase).handle(inboxCaptor.capture());
+    Mockito.verify(persistInboxUseCase).execute(inboxCaptor.capture());
     final RegisterInboxCommand expected =
         RegisterInboxCommandTestDataBuilder.builder()
             .aggregateId(null)
@@ -111,7 +111,7 @@ class UserKafkaConsumerImplTestIT {
 
     final ArgumentCaptor<UpdateUserCommand> commandCaptor =
         ArgumentCaptor.forClass(UpdateUserCommand.class);
-    Mockito.verify(updateUserUseCase).handle(commandCaptor.capture());
+    Mockito.verify(updateUserUseCase).execute(commandCaptor.capture());
     final UpdateUserCommand expected =
         UpdateUserCommand.builder()
             .userId(message.getData_().getUserId())
@@ -121,7 +121,7 @@ class UserKafkaConsumerImplTestIT {
     Assertions.assertThat(commandCaptor.getValue())
         .usingRecursiveComparison()
         .isEqualTo(expected);
-    Mockito.verify(persistInboxUseCase, Mockito.never()).handle(Mockito.any(RegisterInboxCommand.class));
+    Mockito.verify(persistInboxUseCase, Mockito.never()).execute(Mockito.any(RegisterInboxCommand.class));
   }
 
   @Test
@@ -129,7 +129,7 @@ class UserKafkaConsumerImplTestIT {
     final UserUpdatedPayload message =
         UserUpdatedPayloadTestDataBuilder.builder().build().userUpdatedPayload();
     Mockito.doThrow(new IllegalStateException("command failed"))
-        .when(updateUserUseCase).handle(Mockito.any(UpdateUserCommand.class));
+        .when(updateUserUseCase).execute(Mockito.any(UpdateUserCommand.class));
 
     userKafkaConsumer.listenUserUpdated(
         message,
@@ -139,10 +139,10 @@ class UserKafkaConsumerImplTestIT {
         UUID.randomUUID(),
         "1");
 
-    Mockito.verify(updateUserUseCase).handle(Mockito.any(UpdateUserCommand.class));
+    Mockito.verify(updateUserUseCase).execute(Mockito.any(UpdateUserCommand.class));
     final ArgumentCaptor<RegisterInboxCommand> inboxCaptor =
         ArgumentCaptor.forClass(RegisterInboxCommand.class);
-    Mockito.verify(persistInboxUseCase).handle(inboxCaptor.capture());
+    Mockito.verify(persistInboxUseCase).execute(inboxCaptor.capture());
     final RegisterInboxCommand expected =
         RegisterInboxCommandTestDataBuilder.builder()
             .data(message.getData_())
@@ -171,13 +171,13 @@ class UserKafkaConsumerImplTestIT {
 
     final ArgumentCaptor<DeleteUserCommand> commandCaptor =
         ArgumentCaptor.forClass(DeleteUserCommand.class);
-    Mockito.verify(deleteUserUseCase).handle(commandCaptor.capture());
+    Mockito.verify(deleteUserUseCase).execute(commandCaptor.capture());
     final DeleteUserCommand expected =
         DeleteUserCommand.builder().userId(message.getData_().getUserId()).build();
     Assertions.assertThat(commandCaptor.getValue())
         .usingRecursiveComparison()
         .isEqualTo(expected);
-    Mockito.verify(persistInboxUseCase, Mockito.never()).handle(Mockito.any(RegisterInboxCommand.class));
+    Mockito.verify(persistInboxUseCase, Mockito.never()).execute(Mockito.any(RegisterInboxCommand.class));
   }
 
   @Test
@@ -185,7 +185,7 @@ class UserKafkaConsumerImplTestIT {
     final UserDeletedPayload message =
         UserDeletedPayloadTestDataBuilder.builder().build().userDeletedPayload();
     Mockito.doThrow(new IllegalStateException("command failed"))
-        .when(deleteUserUseCase).handle(Mockito.any(DeleteUserCommand.class));
+        .when(deleteUserUseCase).execute(Mockito.any(DeleteUserCommand.class));
 
     userKafkaConsumer.listenUserDeleted(
         message,
@@ -195,10 +195,10 @@ class UserKafkaConsumerImplTestIT {
         UUID.randomUUID(),
         "1");
 
-    Mockito.verify(deleteUserUseCase).handle(Mockito.any(DeleteUserCommand.class));
+    Mockito.verify(deleteUserUseCase).execute(Mockito.any(DeleteUserCommand.class));
     final ArgumentCaptor<RegisterInboxCommand> inboxCaptor =
         ArgumentCaptor.forClass(RegisterInboxCommand.class);
-    Mockito.verify(persistInboxUseCase).handle(inboxCaptor.capture());
+    Mockito.verify(persistInboxUseCase).execute(inboxCaptor.capture());
     final RegisterInboxCommand expected =
         RegisterInboxCommandTestDataBuilder.builder()
             .data(message.getData_())

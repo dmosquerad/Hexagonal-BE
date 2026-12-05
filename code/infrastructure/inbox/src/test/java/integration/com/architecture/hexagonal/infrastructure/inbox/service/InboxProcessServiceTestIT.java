@@ -71,7 +71,7 @@ class InboxProcessServiceTestIT {
 
     final ArgumentCaptor<CreateUserCommand> commandCaptor =
         ArgumentCaptor.forClass(CreateUserCommand.class);
-    Mockito.verify(createUserUseCase).handle(commandCaptor.capture());
+    Mockito.verify(createUserUseCase).execute(commandCaptor.capture());
     Assertions.assertThat(commandCaptor.getValue().name()).isEqualTo("Inbox User");
     Assertions.assertThat(commandCaptor.getValue().email()).isEqualTo("inbox@example.com");
   }
@@ -99,7 +99,7 @@ class InboxProcessServiceTestIT {
 
     final ArgumentCaptor<UpdateUserCommand> commandCaptor =
         ArgumentCaptor.forClass(UpdateUserCommand.class);
-    Mockito.verify(updateUserUseCase).handle(commandCaptor.capture());
+    Mockito.verify(updateUserUseCase).execute(commandCaptor.capture());
     Assertions.assertThat(commandCaptor.getValue().userId()).isEqualTo(userId);
     Assertions.assertThat(commandCaptor.getValue().name()).isEqualTo("Updated User");
     Assertions.assertThat(commandCaptor.getValue().email()).isEqualTo("updated@example.com");
@@ -126,7 +126,7 @@ class InboxProcessServiceTestIT {
 
     final ArgumentCaptor<DeleteUserCommand> commandCaptor =
         ArgumentCaptor.forClass(DeleteUserCommand.class);
-    Mockito.verify(deleteUserUseCase).handle(commandCaptor.capture());
+    Mockito.verify(deleteUserUseCase).execute(commandCaptor.capture());
     Assertions.assertThat(commandCaptor.getValue().userId()).isEqualTo(userId);
   }
 

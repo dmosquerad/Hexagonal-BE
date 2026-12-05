@@ -1,5 +1,6 @@
 package com.architecture.hexagonal.application.usecase.outbox.command.retry;
 
-import com.architecture.hexagonal.application.port.in.command.CommandHandler;
+import com.architecture.hexagonal.application.port.in.command.CommandBus;
 
-public interface RetryOutboxUseCase extends CommandHandler.WithoutInput<Void> {}
+@FunctionalInterface
+public interface RetryOutboxUseCase extends CommandBus.WithoutInput<Void> {}

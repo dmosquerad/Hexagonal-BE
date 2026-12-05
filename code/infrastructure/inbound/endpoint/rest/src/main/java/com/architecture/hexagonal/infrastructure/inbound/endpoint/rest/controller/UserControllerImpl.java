@@ -72,45 +72,45 @@ public class UserControllerImpl implements UsersApi {
     final var query =
         getAllUserQueryDtoMapper.toGetAllUserQuery(
             host, blockEmail, PaginationVo.builder().page(page).size(size).build());
-    return ResponseEntity.ok(buildUsersResponse(getAllUsersUseCase.handle(query)));
+    return ResponseEntity.ok(buildUsersResponse(getAllUsersUseCase.query(query)));
   }
 
   @Override
   public ResponseEntity<UserResponseDto> createUser(final UserCreateDto userCreateDto) {
     final var command = createUserCommandDtoMapper.toCreateUserCommand(userCreateDto);
-    return ResponseEntity.ok(buildUserResponse(createUserUseCase.handle(command)));
+    return ResponseEntity.ok(buildUserResponse(createUserUseCase.execute(command)));
   }
 
   @Override
   public ResponseEntity<UserResponseDto> getUserByUuid(final UUID userUuid) {
     final var query = findUserByUserIdQueryDtoMapper.toFindUserByUserIdQuery(userUuid);
-    return ResponseEntity.ok(buildUserResponse(findUserByUserIdUseCase.handle(query)));
+    return ResponseEntity.ok(buildUserResponse(findUserByUserIdUseCase.query(query)));
   }
 
   @Override
   public ResponseEntity<UserResponseDto> deleteUserByUuid(final UUID userUuid) {
     final var command = deleteUserCommandDtoMapper.toDeleteUserCommand(userUuid);
-    return ResponseEntity.ok(buildUserResponse(deleteUserUseCase.handle(command)));
+    return ResponseEntity.ok(buildUserResponse(deleteUserUseCase.execute(command)));
   }
 
   @Override
   public ResponseEntity<UserResponseDto> updateUserByUuid(
       final UUID userUuid, final UserUpdateDto userUpdateDto) {
     final var command = updateUserCommandDtoMapper.toUpdateUserCommand(userUuid, userUpdateDto);
-    return ResponseEntity.ok(buildUserResponse(updateUserUseCase.handle(command)));
+    return ResponseEntity.ok(buildUserResponse(updateUserUseCase.execute(command)));
   }
 
   @Override
   public ResponseEntity<UserResponseDto> patchUserByUuid(
       final UUID userUuid, final UserPatchDto userPatchDto) {
     final var command = patchUserCommandDtoMapper.toPatchUserCommand(userUuid, userPatchDto);
-    return ResponseEntity.ok(buildUserResponse(patchUserUseCase.handle(command)));
+    return ResponseEntity.ok(buildUserResponse(patchUserUseCase.execute(command)));
   }
 
   @Override
   public ResponseEntity<Void> headUserByUuid(final UUID userUuid) {
     final var query = userExistsQueryDtoMapper.toUserExistsQuery(userUuid);
-    userExistsUseCase.handle(query);
+    userExistsUseCase.query(query);
     return ResponseEntity.ok().build();
   }
 

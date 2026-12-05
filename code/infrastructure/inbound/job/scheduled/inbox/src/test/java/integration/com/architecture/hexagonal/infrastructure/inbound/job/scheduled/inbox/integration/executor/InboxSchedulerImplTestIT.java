@@ -52,6 +52,6 @@ class InboxSchedulerImplTestIT {
         Mockito.verify(schedulerConfigurationPort).getInboxScheduler();
 
         scheduleProcessCaptor.getValue().run();
-        Mockito.verify(retryInboxUseCase).handle();
+        Mockito.verify(retryInboxUseCase).execute();
     }
 }

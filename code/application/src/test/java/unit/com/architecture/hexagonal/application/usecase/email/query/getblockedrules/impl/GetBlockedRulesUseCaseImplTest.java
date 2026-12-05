@@ -1,10 +1,10 @@
 package com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl;
 
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionReadBoundary;
-import com.architecture.hexagonal.application.port.in.transaction.TransactionReadBoundary;
 import com.architecture.hexagonal.application.service.email.EmailService;
 import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
+import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBoundary;
 import org.assertj.core.api.AssertionsForClassTypes;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,12 +24,12 @@ class GetBlockedRulesUseCaseImplTest {
   @InjectMocks private GetBlockedRulesUseCaseImpl useCase;
 
   @Test
-  void handleShouldReturnBlockedRules() {
+  void getShouldReturnBlockedRules() {
     final EmailBlockRulesVo blockedRules =
         EmailBlockRulesVoTestDataBuilder.builder().build().emailBlockRulesVo();
     Mockito.when(emailService.getBlockedRules()).thenReturn(blockedRules);
 
-    final EmailBlockRulesVo result = useCase.handle();
+    final EmailBlockRulesVo result = useCase.query();
 
     AssertionsForClassTypes.assertThat(result).isSameAs(blockedRules);
     Mockito.verify(emailService).getBlockedRules();

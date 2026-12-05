@@ -78,7 +78,7 @@ class UpdateUserUseCaseImplTestIT {
             Optional.of(
                 UserTestDataBuilder.builder().userId(command.userId()).build().user()));
 
-    final User result = updateUserUseCase.handle(command);
+    final User result = updateUserUseCase.execute(command);
 
     AssertionsForClassTypes.assertThat(result.userId()).isEqualTo(command.userId());
     Mockito.verify(transactionWriteBoundary).execute(ArgumentMatchers.any());

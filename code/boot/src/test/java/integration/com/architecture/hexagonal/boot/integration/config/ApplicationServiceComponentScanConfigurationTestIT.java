@@ -16,8 +16,9 @@ import com.architecture.hexagonal.domain.model.event.user.UserDeletedEvent;
 import com.architecture.hexagonal.domain.model.event.user.UserUpdatedEvent;
 import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
 import com.architecture.hexagonal.domain.port.out.outbox.OutboxProcess;
-import com.architecture.hexagonal.application.port.in.transaction.TransactionReadBoundary;
-import com.architecture.hexagonal.application.port.in.transaction.TransactionWriteBoundary;
+import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBoundary;
+import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
+import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.application.service.inbox.impl.InboxServiceImpl;
@@ -33,15 +34,20 @@ import com.architecture.hexagonal.application.usecase.user.command.update.Update
 import com.architecture.hexagonal.application.usecase.user.query.exists.UserExistsUseCase;
 import com.architecture.hexagonal.application.usecase.user.query.findbyid.FindUserByUserIdUseCase;
 import com.architecture.hexagonal.application.usecase.user.query.getall.GetAllUsersUseCase;
-import com.architecture.hexagonal.infrastructure.bus.handler.HandlerExecutionBeanPostProcessor;
-import com.architecture.hexagonal.infrastructure.bus.handler.HandlerExecutionDecorator;
-import java.lang.reflect.Proxy;
+import com.architecture.hexagonal.infrastructure.bus.handler.aspect.HandlerExecutionAspect;
+import com.architecture.hexagonal.infrastructure.bus.handler.decorator.HandlerExecutionDecorator;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
+import java.util.Set;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.EnableAspectJAutoProxy;
+import org.springframework.aop.support.AopUtils;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest(
@@ -49,7 +55,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       ApplicationServiceComponentScanConfiguration.class,
       ApplicationUseCaseComponentScanConfiguration.class
     })
-@Import({HandlerExecutionDecorator.class, HandlerExecutionBeanPostProcessor.class})
+@EnableAspectJAutoProxy
+@Import({HandlerExecutionDecorator.class, HandlerExecutionAspect.class})
 class ApplicationServiceComponentScanConfigurationTestIT {
 
   @MockitoBean private Validator validator;
@@ -131,6 +138,6 @@ class ApplicationServiceComponentScanConfigurationTestIT {
     Assertions.assertThat(retryOutboxUseCase).isNotNull();
     Assertions.assertThat(persistInboxUseCase).isNotNull();
     Assertions.assertThat(retryInboxUseCase).isNotNull();
-    Assertions.assertThat(Proxy.isProxyClass(retryInboxUseCase.getClass())).isTrue();
+    Assertions.assertThat(AopUtils.isAopProxy(retryInboxUseCase)).isTrue();
   }
 }

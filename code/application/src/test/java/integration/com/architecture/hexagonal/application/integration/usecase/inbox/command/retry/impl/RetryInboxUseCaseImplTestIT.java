@@ -58,7 +58,7 @@ class RetryInboxUseCaseImplTestIT {
   }
 
   @Test
-  void handleShouldProcessPendingEventsForUserAggregateType() {
+  void getShouldProcessPendingEventsForUserAggregateType() {
     final Inbox inbox = InboxTestDataBuilder.builder().build().inbox();
     final Inbox processingInbox =
         inbox.toBuilder()
@@ -95,7 +95,7 @@ class RetryInboxUseCaseImplTestIT {
         .thenAnswer(AdditionalAnswers.answer((Inbox event) -> inboxServiceImpl.process(event)));
 
     instantMock.when(Instant::now).thenReturn(TestTime.FIXED_INSTANT);
-    AssertionsForClassTypes.assertThat(retryInboxUseCase.handle()).isNull();
+    AssertionsForClassTypes.assertThat(retryInboxUseCase.execute()).isNull();
     Mockito.verify(transactionReadBoundary, Mockito.times(AggregateTypeVo.values().length))
         .execute(ArgumentMatchers.any());
     Mockito.verify(inboxService).findPending(ArgumentMatchers.any(AggregateTypeVo.class));

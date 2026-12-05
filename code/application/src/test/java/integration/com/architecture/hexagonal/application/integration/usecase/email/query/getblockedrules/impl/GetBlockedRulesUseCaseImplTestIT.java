@@ -36,7 +36,7 @@ class GetBlockedRulesUseCaseImplTestIT {
     Mockito.when(emailService.getBlockedRules())
         .thenAnswer(invocation -> emailServiceImpl.getBlockedRules());
 
-    final EmailBlockRulesVo result = getBlockedRulesUseCase.handle();
+    final EmailBlockRulesVo result = getBlockedRulesUseCase.query();
 
     AssertionsForClassTypes.assertThat(result).isSameAs(blockedRules);
     Mockito.verify(transactionReadBoundary).execute(ArgumentMatchers.any());

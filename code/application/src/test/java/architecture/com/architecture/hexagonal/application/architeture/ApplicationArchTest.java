@@ -1,9 +1,9 @@
 package com.architecture.hexagonal.application.architeture;
 
-import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
+import com.architecture.hexagonal.application.port.in.command.CommandBus;
+import com.architecture.hexagonal.application.port.in.query.QueryBus;
 import com.architecture.hexagonal.domain.annotation.ApplicationService;
-import com.architecture.hexagonal.application.port.in.command.CommandHandler;
-import com.architecture.hexagonal.application.port.in.query.QueryHandler;
+import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
 import com.tngtech.archunit.core.domain.JavaClass.Predicates;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -28,15 +28,17 @@ class ApplicationArchTest {
           .because("Use case implementations must carry @ApplicationUseCase for component scanning");
 
     @ArchTest
-    static final ArchRule application_use_cases_should_be_command_or_query_handlers =
+    static final ArchRule application_use_cases_should_use_bus_contracts =
       ArchRuleDefinition.classes()
           .that()
           .areAnnotatedWith(ApplicationUseCase.class)
           .should()
           .implement(
-              Predicates.assignableTo(CommandHandler.class)
-                  .or(Predicates.assignableTo(QueryHandler.class)))
-          .because("Use case implementations must be marked as command or query handlers");
+              Predicates.assignableTo(CommandBus.class)
+                  .or(Predicates.assignableTo(CommandBus.WithoutInput.class))
+                  .or(Predicates.assignableTo(QueryBus.class))
+                  .or(Predicates.assignableTo(QueryBus.WithoutInput.class)))
+          .because("Use case implementations must implement the matching application bus contract");
 
     @ArchTest
     static final ArchRule application_services_should_be_annotated =
@@ -59,26 +61,30 @@ class ApplicationArchTest {
           .because("Use case implementations must implement an application use case");
 
     @ArchTest
-    static final ArchRule command_use_case_contracts_should_be_command_handlers =
+      static final ArchRule command_use_case_contracts_should_use_command_bus =
       ArchRuleDefinition.classes()
           .that()
           .areInterfaces()
           .and()
           .resideInAPackage("..application.usecase..command..")
           .should()
-          .beAssignableTo(CommandHandler.class)
-          .because("Command use case contracts must be marked with CommandHandler");
+            .beAssignableTo(CommandBus.class)
+          .orShould()
+            .beAssignableTo(CommandBus.WithoutInput.class)
+            .because("Command use case contracts must use CommandBus");
 
     @ArchTest
-    static final ArchRule query_use_case_contracts_should_be_query_handlers =
+    static final ArchRule query_use_case_contracts_should_use_query_bus =
       ArchRuleDefinition.classes()
           .that()
           .areInterfaces()
           .and()
           .resideInAPackage("..application.usecase..query..")
           .should()
-          .beAssignableTo(QueryHandler.class)
-          .because("Query use case contracts must be marked with QueryHandler");
+            .beAssignableTo(QueryBus.class)
+          .orShould()
+            .beAssignableTo(QueryBus.WithoutInput.class)
+            .because("Query use case contracts must use QueryBus");
 
     @ArchTest
     static final ArchRule use_case_implementations_should_not_depend_on_outbound_ports =
@@ -98,7 +104,7 @@ class ApplicationArchTest {
             .areAnnotatedWith(ApplicationUseCase.class)
             .should()
             .haveRawType(Predicates.resideInAPackage("..application.service..")
-                .or(Predicates.resideInAnyPackage("..application.port.in.transaction..")))
+                .or(Predicates.resideInAnyPackage("..domain.port.out.transaction..")))
             .because("Use case fields may reference application services or outbound transaction boundaries");
 
   @ArchTest

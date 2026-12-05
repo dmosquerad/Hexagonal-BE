@@ -53,7 +53,7 @@ class UserKafkaStreamConfigTestIT {
 
     final ArgumentCaptor<CreateUserCommand> commandCaptor =
         ArgumentCaptor.forClass(CreateUserCommand.class);
-    Mockito.verify(createUserUseCase).handle(commandCaptor.capture());
+    Mockito.verify(createUserUseCase).execute(commandCaptor.capture());
     Assertions.assertThat(commandCaptor.getValue().email())
         .isEqualTo(message.getData_().getEmail());
   }
@@ -72,7 +72,7 @@ class UserKafkaStreamConfigTestIT {
 
     final ArgumentCaptor<UpdateUserCommand> commandCaptor =
         ArgumentCaptor.forClass(UpdateUserCommand.class);
-    Mockito.verify(updateUserUseCase).handle(commandCaptor.capture());
+    Mockito.verify(updateUserUseCase).execute(commandCaptor.capture());
     Assertions.assertThat(commandCaptor.getValue().userId())
         .isEqualTo(message.getData_().getUserId());
   }
@@ -91,7 +91,7 @@ class UserKafkaStreamConfigTestIT {
 
     final ArgumentCaptor<DeleteUserCommand> commandCaptor =
         ArgumentCaptor.forClass(DeleteUserCommand.class);
-    Mockito.verify(deleteUserUseCase).handle(commandCaptor.capture());
+    Mockito.verify(deleteUserUseCase).execute(commandCaptor.capture());
     Assertions.assertThat(commandCaptor.getValue().userId())
         .isEqualTo(message.getData_().getUserId());
   }

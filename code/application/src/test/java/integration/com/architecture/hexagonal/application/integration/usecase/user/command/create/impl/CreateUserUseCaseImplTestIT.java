@@ -72,7 +72,7 @@ class CreateUserUseCaseImplTestIT {
     Mockito.when(userService.createUser(ArgumentMatchers.any(User.class)))
         .thenAnswer(
             AdditionalAnswers.answer((User candidate) -> userServiceImpl.createUser(candidate)));
-    final User result = createUserUseCase.handle(command);
+    final User result = createUserUseCase.execute(command);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(user);
     Mockito.verify(transactionWriteBoundary).execute(ArgumentMatchers.any());

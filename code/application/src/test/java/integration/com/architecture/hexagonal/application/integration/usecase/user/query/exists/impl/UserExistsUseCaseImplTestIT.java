@@ -56,7 +56,7 @@ class UserExistsUseCaseImplTestIT {
         .when(userService)
         .existsUser(query.userId());
 
-    final Void result = userExistsUseCase.handle(query);
+    final Void result = userExistsUseCase.query(query);
 
     AssertionsForClassTypes.assertThat(result).isNull();
     Mockito.verify(transactionReadBoundary).execute(ArgumentMatchers.any());

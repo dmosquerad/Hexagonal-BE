@@ -62,7 +62,7 @@ class DeleteUserUseCaseImplTestIT {
             org.mockito.AdditionalAnswers.answer(
                 (UUID userId) -> userServiceImpl.deleteUser(userId)));
 
-    final User result = deleteUserUseCase.handle(command);
+    final User result = deleteUserUseCase.execute(command);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(user);
     Mockito.verify(transactionWriteBoundary).execute(ArgumentMatchers.any());

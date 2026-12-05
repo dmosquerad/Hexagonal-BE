@@ -1,4 +1,4 @@
-package com.architecture.hexagonal.application.port.in.transaction;
+package com.architecture.hexagonal.domain.port.out.transaction;
 
 import java.util.function.Supplier;
 

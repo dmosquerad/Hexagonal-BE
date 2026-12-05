@@ -3,8 +3,8 @@ package com.architecture.hexagonal.application.usecase.user.query.exists.impl;
 import com.architecture.hexagonal.application.databuilder.model.query.user.UserExistsInputTestDataBuilder;
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionReadBoundary;
 import com.architecture.hexagonal.application.model.query.user.UserExistsQuery;
-import com.architecture.hexagonal.application.port.in.transaction.TransactionReadBoundary;
 import com.architecture.hexagonal.application.service.user.UserService;
+import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBoundary;
 import org.assertj.core.api.AssertionsForClassTypes;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,10 +24,10 @@ class UserExistsUseCaseImplTest {
   @InjectMocks private UserExistsUseCaseImpl useCase;
 
   @Test
-  void handleShouldReturnNullWhenQueryIsExecuted() {
+  void applyShouldReturnNullWhenQueryIsExecuted() {
     final UserExistsQuery query =
         UserExistsInputTestDataBuilder.builder().build().userExistsInput();
-    final Void result = useCase.handle(query);
+    final Void result = useCase.query(query);
 
     AssertionsForClassTypes.assertThat(result).isNull();
     Mockito.verify(userService).existsUser(query.userId());

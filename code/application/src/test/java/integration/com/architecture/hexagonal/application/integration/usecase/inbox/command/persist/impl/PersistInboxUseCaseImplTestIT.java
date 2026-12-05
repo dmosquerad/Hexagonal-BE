@@ -44,7 +44,7 @@ class PersistInboxUseCaseImplTestIT {
   @InjectMocks private PersistInboxUseCaseImpl persistInboxUseCase;
 
   @Test
-  void handleShouldSaveInboxWithinWriteTransaction() {
+  void applyShouldSaveInboxWithinWriteTransaction() {
     final RegisterInboxCommand command =
         RegisterInboxInputTestDataBuilder.builder().build().registerInboxInput();
     final Inbox expectedInbox =
@@ -70,7 +70,7 @@ class PersistInboxUseCaseImplTestIT {
         .thenAnswer(
             AdditionalAnswers.answer((Inbox candidate) -> inboxServiceImpl.save(candidate)));
 
-    final Inbox result = persistInboxUseCase.handle(command);
+    final Inbox result = persistInboxUseCase.execute(command);
 
     final ArgumentCaptor<Inbox> inboxCaptor = ArgumentCaptor.forClass(Inbox.class);
     Mockito.verify(inboxService).save(inboxCaptor.capture());

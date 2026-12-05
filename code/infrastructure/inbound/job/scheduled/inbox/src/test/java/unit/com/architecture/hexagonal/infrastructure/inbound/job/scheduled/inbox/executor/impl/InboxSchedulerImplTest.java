@@ -17,6 +17,6 @@ class InboxSchedulerImplTest {
   @Test
   void scheduleProcessShouldDispatchInboxRetryCommand() {
     inboxSchedulerImpl.scheduleProcess();
-    Mockito.verify(retryInboxUseCase).handle();
+    Mockito.verify(retryInboxUseCase).execute();
   }
 }

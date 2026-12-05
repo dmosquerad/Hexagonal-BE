@@ -69,7 +69,7 @@ class InboxProcessServiceTest {
 
     final ArgumentCaptor<CreateUserCommand> commandCaptor =
         ArgumentCaptor.forClass(CreateUserCommand.class);
-    Mockito.verify(createUserUseCase).handle(commandCaptor.capture());
+    Mockito.verify(createUserUseCase).execute(commandCaptor.capture());
     final CreateUserCommand expected =
         CreateUserCommand.builder()
             .name(createdData.getName())
@@ -98,7 +98,7 @@ class InboxProcessServiceTest {
 
     final ArgumentCaptor<UpdateUserCommand> commandCaptor =
         ArgumentCaptor.forClass(UpdateUserCommand.class);
-    Mockito.verify(updateUserUseCase).handle(commandCaptor.capture());
+    Mockito.verify(updateUserUseCase).execute(commandCaptor.capture());
     final UpdateUserCommand expected =
         UpdateUserCommand.builder()
             .userId(userId)
@@ -126,7 +126,7 @@ class InboxProcessServiceTest {
 
     final ArgumentCaptor<DeleteUserCommand> commandCaptor =
         ArgumentCaptor.forClass(DeleteUserCommand.class);
-    Mockito.verify(deleteUserUseCase).handle(commandCaptor.capture());
+    Mockito.verify(deleteUserUseCase).execute(commandCaptor.capture());
     final DeleteUserCommand expected = DeleteUserCommand.builder().userId(userId).build();
     Assertions.assertThat(commandCaptor.getValue()).usingRecursiveComparison().isEqualTo(expected);
   }

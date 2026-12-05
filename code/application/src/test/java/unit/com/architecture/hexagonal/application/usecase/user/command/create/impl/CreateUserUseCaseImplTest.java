@@ -3,7 +3,6 @@ package com.architecture.hexagonal.application.usecase.user.command.create.impl;
 import com.architecture.hexagonal.application.databuilder.model.command.user.CreateUserInputTestDataBuilder;
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionWriteBoundary;
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
-import com.architecture.hexagonal.application.port.in.transaction.TransactionWriteBoundary;
 import com.architecture.hexagonal.application.service.email.EmailService;
 import com.architecture.hexagonal.application.service.user.UserService;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
@@ -12,6 +11,7 @@ import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.exception.InvalidValueException;
 import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.domain.model.vo.email.EmailVo;
+import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
 import java.util.function.Supplier;
 import org.assertj.core.api.AssertionsForClassTypes;
 import org.junit.jupiter.api.Test;
@@ -34,14 +34,14 @@ class CreateUserUseCaseImplTest {
   @InjectMocks private CreateUserUseCaseImpl useCase;
 
   @Test
-  void handleShouldReturnCreatedUserWhenCommandIsExecuted() {
+  void applyShouldReturnCreatedUserWhenCommandIsExecuted() {
     final CreateUserCommand command =
         CreateUserInputTestDataBuilder.builder().build().createUserInput();
     final User input = UserTestDataBuilder.builder().userId(null).build().user();
     final User user = UserTestDataBuilder.builder().build().user();
     Mockito.when(userService.createUser(input)).thenReturn(user);
 
-    final User result = useCase.handle(command);
+    final User result = useCase.execute(command);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(user);
     Mockito.verify(emailService).isEmailBlocked(input.email());
@@ -50,14 +50,14 @@ class CreateUserUseCaseImplTest {
   }
 
   @Test
-  void handleShouldRejectBlockedEmailBeforeCreatingUser() {
+  void applyShouldRejectBlockedEmailBeforeCreatingUser() {
     final String email = "blocked@example.com";
     final CreateUserCommand command =
         CreateUserInputTestDataBuilder.builder().email(email).build().createUserInput();
     final EmailVo emailVo = EmailVoTestDataBuilder.builder().username("blocked").build().emailVo();
     Mockito.when(emailService.isEmailBlocked(emailVo)).thenReturn(true);
 
-    AssertionsForClassTypes.assertThatThrownBy(() -> useCase.handle(command))
+    AssertionsForClassTypes.assertThatThrownBy(() -> useCase.execute(command))
         .isInstanceOf(InvalidValueException.class)
         .hasMessage(ExceptionMessage.EMAIL_NO_ALLOWED_MESSAGE + email);
 

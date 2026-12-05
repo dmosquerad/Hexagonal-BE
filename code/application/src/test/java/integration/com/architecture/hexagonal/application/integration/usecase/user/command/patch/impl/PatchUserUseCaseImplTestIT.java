@@ -81,7 +81,7 @@ class PatchUserUseCaseImplTestIT {
     Mockito.when(userRepositoryReadPort.findUserById(command.userId()))
         .thenReturn(Optional.of(existingUser));
 
-    final User result = patchUserUseCase.handle(command);
+    final User result = patchUserUseCase.execute(command);
 
     AssertionsForClassTypes.assertThat(result.userId()).isEqualTo(command.userId());
     Mockito.verify(transactionWriteBoundary).execute(ArgumentMatchers.any());

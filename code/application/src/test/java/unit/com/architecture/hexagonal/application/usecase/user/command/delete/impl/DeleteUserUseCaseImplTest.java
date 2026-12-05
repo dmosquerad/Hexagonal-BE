@@ -3,10 +3,10 @@ package com.architecture.hexagonal.application.usecase.user.command.delete.impl;
 import com.architecture.hexagonal.application.databuilder.model.command.user.DeleteUserInputTestDataBuilder;
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionWriteBoundary;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
-import com.architecture.hexagonal.application.port.in.transaction.TransactionWriteBoundary;
 import com.architecture.hexagonal.application.service.user.UserService;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.user.User;
+import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
 import java.util.function.Supplier;
 import org.assertj.core.api.AssertionsForClassTypes;
 import org.junit.jupiter.api.Test;
@@ -27,13 +27,13 @@ class DeleteUserUseCaseImplTest {
   @InjectMocks private DeleteUserUseCaseImpl useCase;
 
   @Test
-  void handleShouldReturnDeletedUserWhenCommandIsExecuted() {
+  void applyShouldReturnDeletedUserWhenCommandIsExecuted() {
     final DeleteUserCommand command =
         DeleteUserInputTestDataBuilder.builder().build().deleteUserInput();
     final User user = UserTestDataBuilder.builder().build().user();
     Mockito.when(userService.deleteUser(command.userId())).thenReturn(user);
 
-    final User result = useCase.handle(command);
+    final User result = useCase.execute(command);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(user);
     Mockito.verify(userService).deleteUser(command.userId());
