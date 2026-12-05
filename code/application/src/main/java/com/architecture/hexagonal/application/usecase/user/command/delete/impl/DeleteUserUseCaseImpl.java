@@ -21,5 +21,4 @@ public class DeleteUserUseCaseImpl implements DeleteUserUseCase {
     return transactionWriteBoundary.execute(
         () -> userService.deleteUser(deleteUserCommand.userId()));
   }
-
 }

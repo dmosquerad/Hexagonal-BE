@@ -23,5 +23,4 @@ public class UserExistsUseCaseImpl implements UserExistsUseCase {
           return null;
         });
   }
-
 }

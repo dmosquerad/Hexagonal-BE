@@ -1,7 +1,7 @@
 package com.architecture.hexagonal.infrastructure.inbound.job.scheduled.inbox.executor.impl;
 
-import com.architecture.hexagonal.application.usecase.inbox.command.retry.RetryInboxUseCase;
 import com.architecture.hexagonal.domain.port.out.configuration.SchedulerConfigurationPort;
+import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.inbox.adapter.InboxSchedulerAdapter;
 import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.inbox.executor.InboxScheduler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.SchedulingConfigurer;
@@ -13,16 +13,17 @@ import org.springframework.stereotype.Component;
 public class InboxSchedulerImpl implements InboxScheduler, SchedulingConfigurer {
 
   private final SchedulerConfigurationPort schedulerConfigurationPort;
-  private final RetryInboxUseCase retryInboxUseCase;
+  private final InboxSchedulerAdapter inboxSchedulerAdapter;
 
   @Override
   public void configureTasks(final ScheduledTaskRegistrar taskRegistrar) {
     taskRegistrar.addFixedDelayTask(
-        this::scheduleProcess, schedulerConfigurationPort.getInboxScheduler().pollingInterval());
+        inboxSchedulerAdapter::scheduleProcess,
+        schedulerConfigurationPort.getInboxScheduler().pollingInterval());
   }
 
   @Override
   public void scheduleProcess() {
-    retryInboxUseCase.execute();
+    inboxSchedulerAdapter.scheduleProcess();
   }
 }

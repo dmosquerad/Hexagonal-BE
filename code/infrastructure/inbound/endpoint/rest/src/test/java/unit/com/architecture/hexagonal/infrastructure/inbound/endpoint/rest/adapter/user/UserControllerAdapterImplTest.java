@@ -1,4 +1,4 @@
-package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller;
+package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.user;
 
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
@@ -37,6 +37,7 @@ import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuild
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.*;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.FindUserByUserIdQueryDtoMapper;
 import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.Collections;
 import org.assertj.core.api.AssertionsForClassTypes;
 import org.junit.jupiter.api.Test;
@@ -49,12 +50,11 @@ import org.mockito.Mockito;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 
 @ExtendWith(MockitoExtension.class)
-class UserControllerImplTest {
+class UserControllerAdapterImplTest {
 
-  @InjectMocks UserControllerImpl userControllerImpl;
+  @InjectMocks UserControllerAdapterImpl userControllerImpl;
 
   @Mock CreateUserUseCase createUserUseCase;
   @Mock DeleteUserUseCase deleteUserUseCase;
@@ -64,7 +64,10 @@ class UserControllerImplTest {
   @Mock UserExistsUseCase userExistsUseCase;
   @Mock GetAllUsersUseCase getAllUsersUseCase;
 
-  @Spy UserReadDtoMapper userReadDtoMapper = Mappers.getMapper(UserReadDtoMapper.class);
+  @Mock UserResponseDtoMapper userResponseDtoMapper;
+  @Mock UsersResponseDtoMapper usersResponseDtoMapper;
+
+  @Spy Clock clock = TestTime.FIXED_CLOCK;
 
   @Spy
   CreateUserCommandDtoMapper createUserCommandDtoMapper =
@@ -93,8 +96,6 @@ class UserControllerImplTest {
   @Spy
   GetAllUserQueryDtoMapper getAllUserQueryDtoMapper =
       Mappers.getMapper(GetAllUserQueryDtoMapper.class);
-
-  @Spy Clock clock = TestTime.FIXED_CLOCK;
 
   @Test
   void getAllUsersShouldReturnOkWhenUsersExist() {
@@ -125,10 +126,13 @@ class UserControllerImplTest {
             .size(size)
             .totalElements(totalElements)
             .totalPages(totalPages));
-    final ResponseEntity<UsersResponseDto> responseExpected = ResponseEntity.ok(expectedBody);
+    final UsersResponseDto responseExpected = expectedBody;
+    Mockito.when(
+            usersResponseDtoMapper.toUsersResponseDto(
+                Mockito.any(), Mockito.any(OffsetDateTime.class)))
+        .thenReturn(responseExpected);
 
-    final ResponseEntity<UsersResponseDto> response =
-        userControllerImpl.getAllUsers(host, blockEmail, page, size);
+    final UsersResponseDto response = userControllerImpl.getAllUsers(host, blockEmail, page, size);
 
     AssertionsForClassTypes.assertThat(response)
         .usingRecursiveComparison()
@@ -140,7 +144,10 @@ class UserControllerImplTest {
             blockEmail,
             PaginationVoTestDataBuilder.builder().page(page).size(size).build().paginationVo());
     Mockito.verify(getAllUsersUseCase).query(Mockito.any(GetUsersFilteredQuery.class));
-    Mockito.verify(userReadDtoMapper).toUserReadDto(user);
+    Mockito.verify(usersResponseDtoMapper)
+        .toUsersResponseDto(
+            Mockito.<PaginationResultVo<User>>any(),
+            Mockito.eq(OffsetDateTime.now(TestTime.FIXED_CLOCK)));
     Mockito.verify(clock).instant();
   }
 
@@ -152,10 +159,13 @@ class UserControllerImplTest {
 
     Mockito.when(createUserUseCase.execute(Mockito.any(CreateUserCommand.class))).thenReturn(user);
 
-    final ResponseEntity<UserResponseDto> responseExpected =
-        ResponseEntity.ok(UserResponseDtoTestDataBuilder.builder().build().userResponseDto());
+    final UserResponseDto responseExpected =
+        UserResponseDtoTestDataBuilder.builder().build().userResponseDto();
+    Mockito.when(
+            userResponseDtoMapper.toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
+        .thenReturn(responseExpected);
 
-    final ResponseEntity<UserResponseDto> response = userControllerImpl.createUser(createUserDto);
+    final UserResponseDto response = userControllerImpl.createUser(createUserDto);
 
     AssertionsForClassTypes.assertThat(response)
         .usingRecursiveComparison()
@@ -163,7 +173,8 @@ class UserControllerImplTest {
 
     Mockito.verify(createUserCommandDtoMapper).toCreateUserCommand(createUserDto);
     Mockito.verify(createUserUseCase).execute(Mockito.any(CreateUserCommand.class));
-    Mockito.verify(userReadDtoMapper).toUserReadDto(user);
+    Mockito.verify(userResponseDtoMapper)
+        .toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
     Mockito.verify(clock).instant();
   }
 
@@ -225,10 +236,13 @@ class UserControllerImplTest {
     Mockito.when(findUserByUserIdUseCase.query(Mockito.any(FindUserByUserIdQuery.class)))
         .thenReturn(user);
 
-    final ResponseEntity<UserResponseDto> responseExpected =
-        ResponseEntity.ok(UserResponseDtoTestDataBuilder.builder().build().userResponseDto());
+    final UserResponseDto responseExpected =
+        UserResponseDtoTestDataBuilder.builder().build().userResponseDto();
+    Mockito.when(
+            userResponseDtoMapper.toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
+        .thenReturn(responseExpected);
 
-    final ResponseEntity<UserResponseDto> response = userControllerImpl.getUserByUuid(user.getId());
+    final UserResponseDto response = userControllerImpl.getUserByUuid(user.getId());
 
     AssertionsForClassTypes.assertThat(response)
         .usingRecursiveComparison()
@@ -236,7 +250,8 @@ class UserControllerImplTest {
 
     Mockito.verify(findUserByUserIdQueryDtoMapper).toFindUserByUserIdQuery(user.getId());
     Mockito.verify(findUserByUserIdUseCase).query(Mockito.any(FindUserByUserIdQuery.class));
-    Mockito.verify(userReadDtoMapper).toUserReadDto(user);
+    Mockito.verify(userResponseDtoMapper)
+        .toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
     Mockito.verify(clock).instant();
   }
 
@@ -294,11 +309,13 @@ class UserControllerImplTest {
 
     Mockito.when(deleteUserUseCase.execute(Mockito.any(DeleteUserCommand.class))).thenReturn(user);
 
-    final ResponseEntity<UserResponseDto> responseExpected =
-        ResponseEntity.ok(UserResponseDtoTestDataBuilder.builder().build().userResponseDto());
+    final UserResponseDto responseExpected =
+        UserResponseDtoTestDataBuilder.builder().build().userResponseDto();
+    Mockito.when(
+            userResponseDtoMapper.toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
+        .thenReturn(responseExpected);
 
-    final ResponseEntity<UserResponseDto> response =
-        userControllerImpl.deleteUserByUuid(user.getId());
+    final UserResponseDto response = userControllerImpl.deleteUserByUuid(user.getId());
 
     AssertionsForClassTypes.assertThat(response)
         .usingRecursiveComparison()
@@ -306,7 +323,8 @@ class UserControllerImplTest {
 
     Mockito.verify(deleteUserCommandDtoMapper).toDeleteUserCommand(user.getId());
     Mockito.verify(deleteUserUseCase).execute(Mockito.any(DeleteUserCommand.class));
-    Mockito.verify(userReadDtoMapper).toUserReadDto(user);
+    Mockito.verify(userResponseDtoMapper)
+        .toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
     Mockito.verify(clock).instant();
   }
 
@@ -350,10 +368,13 @@ class UserControllerImplTest {
 
     Mockito.when(updateUserUseCase.execute(Mockito.any(UpdateUserCommand.class))).thenReturn(user);
 
-    final ResponseEntity<UserResponseDto> responseExpected =
-        ResponseEntity.ok(UserResponseDtoTestDataBuilder.builder().build().userResponseDto());
+    final UserResponseDto responseExpected =
+        UserResponseDtoTestDataBuilder.builder().build().userResponseDto();
+    Mockito.when(
+            userResponseDtoMapper.toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
+        .thenReturn(responseExpected);
 
-    final ResponseEntity<UserResponseDto> response =
+    final UserResponseDto response =
         userControllerImpl.updateUserByUuid(
             user.getId(), UserUpdateDtoTestDataBuilder.builder().build().userUpdateDto());
 
@@ -364,7 +385,8 @@ class UserControllerImplTest {
     Mockito.verify(updateUserCommandDtoMapper)
         .toUpdateUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(updateUserUseCase).execute(Mockito.any(UpdateUserCommand.class));
-    Mockito.verify(userReadDtoMapper).toUserReadDto(user);
+    Mockito.verify(userResponseDtoMapper)
+        .toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
     Mockito.verify(clock).instant();
   }
 
@@ -454,14 +476,16 @@ class UserControllerImplTest {
 
     Mockito.when(patchUserUseCase.execute(Mockito.any(PatchUserCommand.class))).thenReturn(user);
 
-    final ResponseEntity<UserResponseDto> responseExpected =
-        ResponseEntity.ok(
-            UserResponseDtoTestDataBuilder.builder()
-                .userReadDto(UserReadDtoTestDataBuilder.builder().build().userReadDto())
-                .build()
-                .userResponseDto());
+    final UserResponseDto responseExpected =
+        UserResponseDtoTestDataBuilder.builder()
+            .userReadDto(UserReadDtoTestDataBuilder.builder().build().userReadDto())
+            .build()
+            .userResponseDto();
+    Mockito.when(
+            userResponseDtoMapper.toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
+        .thenReturn(responseExpected);
 
-    final ResponseEntity<UserResponseDto> response =
+    final UserResponseDto response =
         userControllerImpl.patchUserByUuid(
             user.getId(), UserPatchDtoTestDataBuilder.builder().build().userPatchDto());
 
@@ -472,7 +496,8 @@ class UserControllerImplTest {
     Mockito.verify(patchUserCommandDtoMapper)
         .toPatchUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(patchUserUseCase).execute(Mockito.any(PatchUserCommand.class));
-    Mockito.verify(userReadDtoMapper).toUserReadDto(user);
+    Mockito.verify(userResponseDtoMapper)
+        .toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
     Mockito.verify(clock).instant();
   }
 
@@ -560,13 +585,8 @@ class UserControllerImplTest {
   void headUserByUuidShouldReturnOkWhenUserExists() {
     final User user = UserTestDataBuilder.builder().build().user();
 
-    final ResponseEntity<Void> responseExpected = ResponseEntity.ok().build();
-
-    final ResponseEntity<Void> response = userControllerImpl.headUserByUuid(user.getId());
-
-    AssertionsForClassTypes.assertThat(response)
-        .usingRecursiveComparison()
-        .isEqualTo(responseExpected);
+    AssertionsForClassTypes.assertThatCode(() -> userControllerImpl.headUserByUuid(user.getId()))
+        .doesNotThrowAnyException();
 
     Mockito.verify(userExistsQueryDtoMapper).toUserExistsQuery(user.getId());
     Mockito.verify(userExistsUseCase).query(Mockito.any(UserExistsQuery.class));
@@ -649,10 +669,13 @@ class UserControllerImplTest {
             .size(size)
             .totalElements(totalElements)
             .totalPages(totalPages));
-    final ResponseEntity<UsersResponseDto> responseExpected = ResponseEntity.ok(expectedBody);
+    final UsersResponseDto responseExpected = expectedBody;
+    Mockito.when(
+            usersResponseDtoMapper.toUsersResponseDto(
+                Mockito.any(), Mockito.any(OffsetDateTime.class)))
+        .thenReturn(responseExpected);
 
-    final ResponseEntity<UsersResponseDto> response =
-        userControllerImpl.getAllUsers(null, null, page, size);
+    final UsersResponseDto response = userControllerImpl.getAllUsers(null, null, page, size);
 
     AssertionsForClassTypes.assertThat(response)
         .usingRecursiveComparison()
@@ -664,7 +687,10 @@ class UserControllerImplTest {
             null,
             PaginationVoTestDataBuilder.builder().page(page).size(size).build().paginationVo());
     Mockito.verify(getAllUsersUseCase).query(Mockito.any(GetUsersFilteredQuery.class));
-    Mockito.verify(userReadDtoMapper).toUserReadDto(user);
+    Mockito.verify(usersResponseDtoMapper)
+        .toUsersResponseDto(
+            Mockito.<PaginationResultVo<User>>any(),
+            Mockito.eq(OffsetDateTime.now(TestTime.FIXED_CLOCK)));
     Mockito.verify(clock).instant();
   }
 

@@ -1,5 +1,8 @@
 package com.architecture.hexagonal.infrastructure.inbox.service;
 
+import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
+import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
+import com.architecture.hexagonal.application.model.command.user.UpdateUserCommand;
 import com.architecture.hexagonal.application.usecase.user.command.create.CreateUserUseCase;
 import com.architecture.hexagonal.application.usecase.user.command.delete.DeleteUserUseCase;
 import com.architecture.hexagonal.application.usecase.user.command.update.UpdateUserUseCase;
@@ -77,7 +80,7 @@ public class InboxProcessService implements InboxProcess {
         ActionType.UserActionType.USER_CREATED.getActionType(),
             inbox -> {
               if (inbox.payload().data() instanceof UserCreatedData userCreatedData) {
-                final var command =
+                final CreateUserCommand command =
                     createUserCommandFromInboxMapper.toCreateUserCommand(userCreatedData);
                 createUserUseCase.execute(command);
               }
@@ -85,7 +88,7 @@ public class InboxProcessService implements InboxProcess {
         ActionType.UserActionType.USER_UPDATED.getActionType(),
             inbox -> {
               if (inbox.payload().data() instanceof UserUpdatedData userUpdatedData) {
-                final var command =
+                final UpdateUserCommand command =
                     updateUserCommandFromInboxMapper.toUpdateUserCommand(userUpdatedData);
                 updateUserUseCase.execute(command);
               }
@@ -93,7 +96,7 @@ public class InboxProcessService implements InboxProcess {
         ActionType.UserActionType.USER_DELETED.getActionType(),
             inbox -> {
               if (inbox.payload().data() instanceof UserDeletedData userDeletedData) {
-                final var command =
+                final DeleteUserCommand command =
                     deleteUserCommandFromInboxMapper.toDeleteUserCommand(userDeletedData);
                 deleteUserUseCase.execute(command);
               }

@@ -51,5 +51,4 @@ public class GetAllUsersUseCaseImpl implements GetAllUsersUseCase {
                 ? userService.getAllUsers(criteria)
                 : userService.getAllUsers(criteria, paginationVo));
   }
-
 }

@@ -1,13 +1,21 @@
-package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.integration.controller;
+package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.integration.controller.email;
 
 import com.architecture.hexagonal.domain.databuilder.model.vo.time.TestTime;
 import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.GetBlockedRulesUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.create.CreateUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.delete.DeleteUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.patch.PatchUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.update.UpdateUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.query.exists.UserExistsUseCase;
+import com.architecture.hexagonal.application.usecase.user.query.findbyid.FindUserByUserIdUseCase;
+import com.architecture.hexagonal.application.usecase.user.query.getall.GetAllUsersUseCase;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.EmailBlockRulesResponseDto;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.TestApplication;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller.EmailControllerImpl;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller.email.EmailControllerImpl;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.mail.EmailControllerAdapterImpl;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.integration.resources.email.EmailResponseResource;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.email.EmailBlockRulesDtoMapper;
 import java.time.Clock;
@@ -48,8 +56,19 @@ class EmailControllerImplTestIT {
   @MockitoSpyBean
   EmailControllerImpl emailControllerImpl;
 
+  @MockitoSpyBean
+  EmailControllerAdapterImpl emailControllerAdapter;
+
   @MockitoBean
   GetBlockedRulesUseCase getBlockedRulesUseCase;
+
+  @MockitoBean CreateUserUseCase createUserUseCase;
+  @MockitoBean DeleteUserUseCase deleteUserUseCase;
+  @MockitoBean UpdateUserUseCase updateUserUseCase;
+  @MockitoBean PatchUserUseCase patchUserUseCase;
+  @MockitoBean FindUserByUserIdUseCase findUserByUserIdUseCase;
+  @MockitoBean UserExistsUseCase userExistsUseCase;
+  @MockitoBean GetAllUsersUseCase getAllUsersUseCase;
 
   @MockitoSpyBean
   EmailBlockRulesDtoMapper emailBlockRulesDtoMapper;

@@ -9,7 +9,8 @@ import org.springframework.context.annotation.Import;
 @Import(TestChannelBinderConfiguration.class)
 @ComponentScan(basePackages = {
     "com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config",
-    "com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper"
+    "com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper",
+    "com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.adapter"
 })
 public class TestApplication {
 

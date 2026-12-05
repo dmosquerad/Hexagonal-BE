@@ -1,7 +1,7 @@
 package com.architecture.hexagonal.infrastructure.inbound.job.scheduled.outbox.executor.impl;
 
-import com.architecture.hexagonal.application.usecase.outbox.command.retry.RetryOutboxUseCase;
 import com.architecture.hexagonal.domain.port.out.configuration.SchedulerConfigurationPort;
+import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.outbox.adapter.OutboxSchedulerAdapter;
 import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.outbox.executor.OutboxScheduler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.SchedulingConfigurer;
@@ -13,15 +13,16 @@ import org.springframework.stereotype.Component;
 public class OutboxSchedulerImpl implements OutboxScheduler, SchedulingConfigurer {
 
   private final SchedulerConfigurationPort schedulerConfigurationPort;
-  private final RetryOutboxUseCase retryOutboxUseCase;
+  private final OutboxSchedulerAdapter outboxSchedulerAdapter;
 
   @Override
   public void configureTasks(final ScheduledTaskRegistrar taskRegistrar) {
     taskRegistrar.addFixedDelayTask(
-        this::scheduleRetry, schedulerConfigurationPort.getOutboxScheduler().pollingInterval());
+        outboxSchedulerAdapter::scheduleRetry,
+        schedulerConfigurationPort.getOutboxScheduler().pollingInterval());
   }
 
   public void scheduleRetry() {
-    retryOutboxUseCase.execute();
+    outboxSchedulerAdapter.scheduleRetry();
   }
 }

@@ -27,7 +27,7 @@ class InfrastructureArchTest {
           .because("Outbound classes named *AdapterImpl must implement an outbound port");
 
   @ArchTest
-  static final ArchRule inbound_entry_points_should_depend_on_application_use_cases =
+  static final ArchRule inbound_entry_points_should_depend_on_inbound_adapters =
       ArchRuleDefinition.classes()
           .that()
           .areAnnotatedWith(RestController.class)
@@ -41,7 +41,19 @@ class InfrastructureArchTest {
           .areNotInterfaces()
           .should()
           .dependOnClassesThat()
+          .resideInAPackage("..infrastructure.inbound..adapter..")
+          .because("Inbound entry points must depend on inbound adapters");
+
+  @ArchTest
+  static final ArchRule inbound_adapters_should_depend_on_application_use_cases =
+      ArchRuleDefinition.classes()
+          .that()
+          .haveSimpleNameEndingWith("AdapterImpl")
+          .and()
+          .resideInAPackage("..infrastructure.inbound..adapter..")
+          .should()
+          .dependOnClassesThat()
           .resideInAPackage("..application.usecase..")
-          .because("Inbound adapters must depend directly on application use-case");
+          .because("Inbound adapters must depend on application use-cases");
 
 }

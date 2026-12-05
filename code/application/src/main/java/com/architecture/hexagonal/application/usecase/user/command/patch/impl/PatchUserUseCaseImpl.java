@@ -36,5 +36,4 @@ public class PatchUserUseCaseImpl implements PatchUserUseCase {
           return userService.patchUser(patch);
         });
   }
-
 }

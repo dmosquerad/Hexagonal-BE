@@ -35,5 +35,4 @@ public class CreateUserUseCaseImpl implements CreateUserUseCase {
           return userService.createUser(user);
         });
   }
-
 }

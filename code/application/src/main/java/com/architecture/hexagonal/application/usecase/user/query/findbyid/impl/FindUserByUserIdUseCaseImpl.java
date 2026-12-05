@@ -21,5 +21,4 @@ public class FindUserByUserIdUseCaseImpl implements FindUserByUserIdUseCase {
     return transactionReadBoundary.execute(
         () -> userService.findUserById(findUserByUserIdQuery.userId()));
   }
-
 }

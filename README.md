@@ -13,9 +13,10 @@ It is organized around these main Maven modules:
 - **Domain**: business model, core rules, and ports, framework-agnostic
 - **Application**: use cases and services that orchestrate the domain
 - **Infrastructure**: inbound adapters (REST, Kafka, schedulers), outbound adapters (PostgreSQL, MongoDB, RabbitMQ, configuration), and the Outbox/Inbox processing components
-- **Contract**: OpenAPI and AsyncAPI contracts, plus the CQRS bus contracts
-- **Test-kit**: shared test builders and helpers
+- **Contract**: OpenAPI and AsyncAPI contracts for external HTTP and messaging integrations
 - **Boot**: Spring Boot composition root and runtime wiring
+
+Shared test fixtures are provided by the `domain` and `application` test JARs; there is no separate `test-kit` Maven module.
 
 The API follows a **contract-first** approach with OpenAPI, includes unit/integration/E2E testing, and is prepared to run with PostgreSQL via Docker Compose.
 
@@ -43,28 +44,28 @@ Hexagonal-BE/
 │   │   │   └── messaging/kafka/             # AsyncAPI consumer contract for user events
 │   │   └── outbound/
 │   │       └── event/rabbitmq/              # AsyncAPI event payloads and UserEventsProducer port
-│   ├── domain/                              # Framework-agnostic domain model
+│   ├── domain/                              # Framework-agnostic domain model and outbound ports
 │   │   └── src/main/java/.../domain/
-│   │       ├── annotation/                  # Stereotypes (@ApplicationService, @ApplicationUseCase)
-│   │       ├── model/aggregate/             # Aggregate roots (e.g. Order)
-│   │       ├── model/entity/                # Entities (User, Inbox, Outbox, OrderLine)
-│   │       ├── model/vo/                    # Value objects (email, payload, pagination, scheduler configuration) and projectors (user email, outbox status/aggregate)
-│   │       ├── port/in/                     # Ports In: CQRS bus contracts (command, query, middleware) and transaction boundaries
-│   │       ├── port/out/                    # Ports Out: repositories (user, inbox, outbox), configuration, inbox/outbox processing, event bus and publishers
+│   │       ├── annotation/                  # Application component stereotypes
+│   │       ├── model/aggregate, entity/      # Domain types (User, Inbox, Outbox, Order, OrderLine)
+│   │       ├── model/criteria, vo/           # Repository criteria and value objects
+│   │       ├── model/event/                  # User domain events
+│   │       ├── port/out/                    # Repository, configuration, transaction, Inbox/Outbox and event-publisher ports
 │   │       ├── service/                     # Domain services (EmailBlockPolicy)
 │   │       └── exception/                   # Domain exceptions
 │   ├── application/                         # Use cases and application services
 │   │   └── src/main/java/.../application/
+│   │       ├── port/in/                     # CommandBus and QueryBus functional contracts
 │   │       ├── usecase/                     # Use case implementations (user, email, inbox, outbox)
 │   │       └── service/                     # Application services (user, email, inbox, outbox)
 │   ├── infrastructure/
-│   │   ├── bus/                             # CQRS CommandBus / QueryBus implementations
+│   │   ├── bus/                             # Cross-cutting handler execution aspects and decorators
 │   │   ├── inbound/
 │   │   │   ├── endpoint/rest/               # REST controllers, MapStruct DTO mappers, exception handling
 │   │   │   ├── job/scheduled/
 │   │   │   │   ├── outbox/                  # Outbox polling scheduler
 │   │   │   │   └── inbox/                   # Inbox polling scheduler
-│   │   │   └── messaging/kafka/             # Kafka consumer (UserKafkaConsumerImpl) and message mapper
+│   │   │   └── messaging/kafka/             # Kafka stream functions, consumer and message mappers
 │   │   ├── inbox/                           # Inbox persistence and processing service
 │   │   ├── outbox/                          # Outbox processing service and message mappers
 │   │   ├── outbound/
@@ -74,7 +75,6 @@ Hexagonal-BE/
 │   │   │   │   └── mongodb/                 # Outbox and Inbox event storage (MongoDB)
 │   │   │   └── event/rabbitmq/              # RabbitMQ publisher adapter (Spring Cloud Stream)
 │   │   └── transaction/                     # Read/write transaction boundaries
-│   ├── test-kit/base/                       # Shared test builders and helpers
 │   └── boot/                                # Spring Boot composition root and runtime configuration
 ├── e2e/
 │   └── karate/                              # End-to-end API tests (Karate)
@@ -82,155 +82,145 @@ Hexagonal-BE/
     └── docker/                              # Docker Compose and init scripts (PostgreSQL, MongoDB, Kafka)
 ```
 
-Each Maven module uses `src/main/java` for production code and a unified `src/test/java` tree for tests, separated into `unit`, `integration`, `architecture`, and `databuilder` source roots. Integration tests use the `*TestIT` naming convention and run with the `integration-tests` profile.
+Each Maven module uses `src/main/java` for production code and `src/test/java` for tests, organized into `unit`, `integration`, `architecture`, and `databuilder` directories. Integration tests use the `*TestIT` naming convention and run with the `integration-tests` profile.
 
 ## 🔄 Module Communication
 
 ```mermaid
 flowchart TB
-    BOOT["Boot · Composition Root<br/>(scans com.architecture.hexagonal)"]
-    Client([HTTP Client])
-    KafkaBroker([Kafka Broker])
-
-    subgraph CONTRACT["Contract"]
-        OAS["REST server (OpenAPI)<br/>contract-inbound-user-rest-server<br/>contract-inbound-email-rest-server"]
-        KCON["Kafka consumer<br/>(AsyncAPI)"]
-        RCON["RabbitMQ events<br/>(AsyncAPI)"]
-        BCON["Bus<br/>(commands, queries, events)"]
-    end
-
-    subgraph INBOUND["Infrastructure · Inbound"]
-        REST["REST Controllers"]
-        KAFKA["Kafka Consumers"]
-        SCHED["Outbox / Inbox Schedulers"]
-    end
-
-    subgraph BUS["Infrastructure · Bus"]
-        CB["Command Bus"]
-        QB["Query Bus"]
-        EVB["Event Bus"]
-    end
-
-    subgraph DOMAIN["Domain"]
+    subgraph BOOT["Boot"]
         direction TB
-        MODEL["Domain Model"]
-        subgraph PIN["Ports In"]
-            direction TB
-            subgraph PIN_BUS["Bus"]
-                CBP["Command bus"]
-                CHP["Command handler"]
-                QBP["Query bus"]
-                QHP["Query handler"]
-            end
-            subgraph PIN_TX["Transaction"]
-                TXP["Transaction boundaries"]
-            end
+        BOOT_APP["Composition root<br/>component-scans application and adapters"]
+    end
+
+    subgraph INBOUND["Infrastructure · inbound"]
+        direction LR
+        subgraph ENTRY["Entry points"]
+            direction LR
+            REST["REST controllers<br/>&nbsp;&nbsp;&nbsp;&nbsp;OpenAPI&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
+            KAFKA["&nbsp;Kafka consumer&nbsp;<br/>&nbsp;&nbsp;user events&nbsp;&nbsp;&nbsp;"]
+            SCHED["&nbsp;Inbox / Outbox&nbsp;<br/>&nbsp;scheduled jobs&nbsp;"]
         end
-        subgraph POUT["Ports Out"]
-            direction TB
-            subgraph POUT_BUS["Bus"]
-                EVBP["Event bus"]
-                EVPP["Event publisher"]
-            end
-            subgraph POUT_PROC["Processing"]
-                OPP["Outbox process"]
-                IPP["Inbox process"]
-            end
-            subgraph POUT_REPO["Repositories"]
-                REPO["Repository ports"]
-            end
-            subgraph POUT_CFG["Configuration"]
-                CFGP["Configuration ports"]
-            end
+        subgraph INBOUND_ADAPTERS["Inbound adapters"]
+            direction LR
+            EMAIL_ADAPTER["&nbsp;EmailController&nbsp;<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Adapter&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
+            USER_ADAPTER["&nbsp;UserController&nbsp;&nbsp;<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Adapter&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
+            KAFKA_ADAPTER["UserKafkaConsumer<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Adapter&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
+            INBOX_ADAPTER["&nbsp;InboxScheduler&nbsp;&nbsp;<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Adapter&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
+            OUTBOX_ADAPTER["&nbsp;OutboxScheduler&nbsp;<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Adapter&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
         end
     end
 
     subgraph APP["Application"]
-        direction TB
-        UC["Use cases"]
-        SVC["Services"]
+        direction LR
+        UC["Use cases<br/>User · Email · Inbox · Outbox"]
+        SERVICES["Application services"]
     end
 
-    subgraph PROCESS["Infrastructure · Outbox / Inbox processing"]
-        OPS["Outbox processing"]
-        IPS["Inbox processing"]
+    subgraph DOMAIN["Domain · models and ports"]
+        direction LR
+        MODEL["Entities · value objects<br/>domain events"]
+        REPO_PORT["Repository ports"]
+        CONFIG_PORT["Configuration ports"]
+        TX_PORT["Transaction boundaries"]
+        PROCESS_PORT["InboxProcess · OutboxProcess"]
+        EVENT_PORT["Typed EventPublisher ports"]
     end
 
-    subgraph TRANSACTION["Infrastructure · Transaction"]
-        TX["Spring transaction"]
+    subgraph OUTBOUND["Infrastructure · outbound"]
+        direction LR
+        subgraph OUTBOUND_ADAPTERS["Outbound adapters"]
+            direction LR
+            DATABASE_ADAPTER["Database adapter"]
+            CONFIG["Configuration adapters"]
+            EVENT["RabbitMQ event publishers"]
+        end
+        subgraph EXTERNAL_CONNECTORS["External connectors"]
+            direction LR
+            POSTGRES_CONNECTION["PostgreSQL connection"]
+            MONGO_CONNECTION["MongoDB connection"]
+            PRODUCER["UserEventsProducerImpl<br/>AFTER_COMMIT · StreamBridge"]
+        end
     end
 
-    subgraph OUTBOUND["Infrastructure · Outbound"]
-        DB["Database adapters"]
-        CFG["Configuration adapters"]
-        PUB["Event publishers"]
-        PROD["Event producer<br/>(after commit)"]
+    subgraph RUNTIME_INFRASTRUCTURE["Infrastructure · runtime"]
+        direction LR
+        subgraph PROCESSING["Processing"]
+            direction LR
+            INBOX["InboxProcessService"]
+            OUTBOX["OutboxProcessService"]
+        end
+        subgraph CROSS_CUTTING["Cross-cutting infrastructure"]
+            direction LR
+            TX["Spring transaction boundaries"]
+        end
     end
 
-    subgraph EXTERNAL["External systems"]
+    subgraph SYSTEMS["External systems"]
+        direction LR
+        CLIENT([HTTP client])
+        KAFKA_BROKER([Kafka])
         POSTGRES[(PostgreSQL)]
         MONGO[(MongoDB)]
         RABBIT[(RabbitMQ)]
-        Config[(Configuration)]
     end
 
-    Client -- "calls" --> REST
-    KafkaBroker -- "consumes" --> KAFKA
-    REST -. "implements" .-> OAS
-    KAFKA -. "implements" .-> KCON
-    PROD -. "uses" .-> RCON
-    OPS -. "uses" .-> RCON
-    CB -. "uses" .-> BCON
-    QB -. "uses" .-> BCON
-    UC -. "uses" .-> BCON
-    IPS -. "uses" .-> BCON
-    REST -. "uses" .-> CBP
-    REST -. "uses" .-> QBP
-    KAFKA -. "uses" .-> CBP
-    SCHED -. "uses" .-> CBP
-    CB -. "implements" .-> CBP
-    QB -. "implements" .-> QBP
-    CB -- "dispatches to" --> UC
-    QB -- "dispatches to" --> UC
-    UC -. "implements" .-> CHP
-    UC -. "implements" .-> QHP
-    UC -. "uses" .-> TXP
-    TX -. "implements" .-> TXP
+    CLIENT --> REST
+    KAFKA_BROKER --> KAFKA
+    REST --> EMAIL_ADAPTER
+    REST --> USER_ADAPTER
+    EMAIL_ADAPTER --> UC
+    USER_ADAPTER --> UC
+    KAFKA --> KAFKA_ADAPTER
+    KAFKA_ADAPTER --> UC
+    SCHED --> INBOX_ADAPTER
+    SCHED --> OUTBOX_ADAPTER
+    INBOX_ADAPTER --> UC
+    OUTBOX_ADAPTER --> UC
+    UC --> PROCESS_PORT
+    PROCESS_PORT --> INBOX
+    PROCESS_PORT --> OUTBOX
+    INBOX --> UC
+    OUTBOX --> PRODUCER
+    UC --> SERVICES
+    UC -. "transaction" .-> TX_PORT
+    SERVICES --> MODEL
+    SERVICES --> REPO_PORT
+    SERVICES --> CONFIG_PORT
+    SERVICES --> EVENT_PORT
+    REPO_PORT --> DATABASE_ADAPTER
+    CONFIG_PORT --> CONFIG
+    TX_PORT --> TX
+    EVENT_PORT --> EVENT
+    EVENT --> PRODUCER
+    DATABASE_ADAPTER --> POSTGRES_CONNECTION
+    DATABASE_ADAPTER --> MONGO_CONNECTION
+    POSTGRES_CONNECTION -- "connects to" --> POSTGRES
+    MONGO_CONNECTION -- "connects to" --> MONGO
+    PRODUCER -- "publishes to" --> RABBIT
+    PRODUCER -. "on publish failure: persist for retry" .-> REPO_PORT
 
-    UC -- "calls" --> SVC
-    SVC -. "uses" .-> MODEL
-    SVC -. "uses" .-> REPO
-    SVC -. "uses" .-> OPP
-    SVC -. "uses" .-> IPP
-    SVC -. "uses" .-> EVBP
+    BOOT_APP -. "wires" .-> INBOUND
+    BOOT_APP -.-> APP
+    BOOT_APP -.-> OUTBOUND
+    BOOT_APP -.-> RUNTIME_INFRASTRUCTURE
 
-    IPS -. "uses" .-> CBP
-    OPS -. "implements" .-> OPP
-    IPS -. "implements" .-> IPP
-    EVB -. "implements" .-> EVBP
-    EVB -. "uses" .-> EVPP
-    EVB -- "routes to" --> PUB
-    PUB -. "implements" .-> EVPP
-    PUB -- "Spring ApplicationEvent (no port)" --> PROD
-    OPS -- "Spring ApplicationEvent (no port)" --> PROD
-
-    DB -. "implements" .-> REPO
-    CFG -. "implements" .-> CFGP
-
-    DB -- "connects to" --> POSTGRES
-    DB -- "connects to" --> MONGO
-    PROD -- "publishes to" --> RABBIT
-    CFG -- "reads from" --> Config
-
-    BOOT -. "wires" .-> INBOUND
-    BOOT -. "wires" .-> BUS
-    BOOT -. "wires" .-> APP
-    BOOT -. "wires" .-> PROCESS
-    BOOT -. "wires" .-> TRANSACTION
-    BOOT -. "wires" .-> OUTBOUND
+    classDef external fill:#f1f5f9,stroke:#64748b,color:#0f172a
+    classDef inbound fill:#dbeafe,stroke:#3b82f6,color:#172554
+    classDef application fill:#dcfce7,stroke:#22c55e,color:#14532d
+    classDef domain fill:#ede9fe,stroke:#8b5cf6,color:#312e81
+    classDef infrastructure fill:#ffedd5,stroke:#f97316,color:#7c2d12
+    classDef boot fill:#e2e8f0,stroke:#475569,color:#0f172a
+    class CLIENT,KAFKA_BROKER,POSTGRES,MONGO,RABBIT external
+    class REST,KAFKA,SCHED inbound
+    class EMAIL_ADAPTER,USER_ADAPTER,KAFKA_ADAPTER,INBOX_ADAPTER,OUTBOX_ADAPTER inbound
+    class UC,SERVICES application
+    class MODEL,REPO_PORT,CONFIG_PORT,TX_PORT,PROCESS_PORT,EVENT_PORT domain
+    class INBOX,OUTBOX,DATABASE_ADAPTER,CONFIG,EVENT,PRODUCER,POSTGRES_CONNECTION,MONGO_CONNECTION,TX infrastructure
+    class BOOT_APP boot
 ```
 
-> Read top to bottom: entry points → inbound adapters → bus → application → outbound adapters → external systems. &nbsp;&nbsp; `-- calls -->` runtime flow &nbsp;&nbsp; `-. implements .->` implements a port &nbsp;&nbsp; `-. uses .->` depends on a port, model or contract
+Read top to bottom: entry points → inbound adapters → application → domain ports → infrastructure adapters → external systems. Solid arrows show runtime calls or data flow; dashed arrows show transaction boundaries or Boot wiring. Inbound adapters translate incoming requests and events into calls to application use cases. `CommandBus` and `QueryBus` are functional contracts extended by use cases, not central dispatchers. User events reach RabbitMQ after transaction commit; failed sends are stored in MongoDB Outbox for scheduled retry.
 
 ## 🚀 Quick Start
 
@@ -260,19 +250,18 @@ Application available at: **http://localhost:8080/api**
 ## 📚 Modules
 
 ### Domain
-Framework-agnostic module containing the core business model and the ports it defines. Has no Spring dependency.
+Framework-agnostic module containing the core business model and its outbound ports. It has no Spring dependency. Input use-case contracts (`CommandBus` and `QueryBus`) live in `application.port.in`.
 
 **Content:**
 - Entities (`User`, `Inbox`, `Outbox`, `OrderLine`) and aggregates (`Order`, `AggregateRoot`)
 - Email value objects (`EmailVo`, `EmailBlockRulesVo`) with factories and predicates
 - Scheduler configuration value objects for Outbox and Inbox
-- Projectors (e.g. `UserEmailProjector`, `OutboxStatusAndAggregateProjector`)
-- Ports In: read/write transaction boundaries
-- Ports Out: user, inbox, and outbox repositories, email and scheduler configuration, Inbox/Outbox processing, and event publishers
+- Criteria for repository queries, such as user email and Outbox status/aggregate
+- Ports Out: user, Inbox and Outbox repositories; configuration; transaction boundaries; Inbox/Outbox processing; typed event publishers
 - Domain exceptions (`DomainException`, `InvalidValueException`, `ResourceNotFoundException`)
 
 ### Application
-Orchestrates the domain through use cases and services. It implements the Ports In and uses the Ports Out.
+Orchestrates the domain through use cases and services. Use cases implement the application input contracts and depend on domain outbound ports through application services.
 
 **Content:**
 - Use cases for User CRUD (create, get all, find by id, exists, update, patch, delete) and email block-rules retrieval
@@ -281,7 +270,7 @@ Orchestrates the domain through use cases and services. It implements the Ports 
 - Application services for user, email, inbox, and outbox
 
 ### Infrastructure
-Adapters that connect the application ports to external technologies. Each concern is a separate Maven module.
+Adapters that connect application use cases and domain ports to external technologies. Each concern is a separate Maven module.
 
 ### Contract
 
@@ -296,7 +285,7 @@ Holds the OpenAPI specifications and generates server-side stubs consumed by the
 - Generated Java interfaces implemented by REST controllers
 
 #### Inbound — Kafka (`code/contract/inbound/messaging/kafka`)
-The AsyncAPI specification defines the user events consumed from Kafka. During `generate-sources`, the evryfs AsyncAPI Maven plugin generates the Java payload models and Spring Kafka consumer contract interfaces. `UserKafkaConsumerImpl` implements those generated contracts and is invoked by a `Consumer<Message<byte[]>>` bean (`consumeUserEvents`, in `UserKafkaStreamConfig`) bound to the `user` topic through Spring Cloud Stream (`spring-cloud-stream-binder-kafka`). The bean dispatches each message on the `X-Event-Type` header (`create`, `update`, `delete`) after deserializing its JSON body; bindings are configured in `application-handler-kafka.yml`. No handwritten Kafka consumer port or JavaScript generator is required.
+The AsyncAPI specification defines the user events consumed from Kafka. During `generate-sources`, the evryfs AsyncAPI Maven plugin generates Java payload models and consumer contract interfaces. `UserKafkaStreamConfig` exposes separate Spring Cloud Stream `Consumer<Message<...>>` functions for create, update and delete events; each forwards the generated payload and message metadata to `UserKafkaConsumerImpl`. The consumer delegates each payload through `UserKafkaConsumerAdapter` to `UserKafkaConsumerAdapterImpl`, which maps it and invokes the corresponding user use case. If processing throws, the adapter persists the message through `PersistInboxUseCase` so the scheduled Inbox processor can retry it. Bindings are configured in `application-messaging-kafka.yml`. No JavaScript generator is required.
 
 
 #### Outbound — RabbitMQ (`code/contract/outbound/event/rabbitmq`)
@@ -304,13 +293,13 @@ The AsyncAPI specification defines user event payloads and `send` operations. Du
 
 The evryfs plugin supports local external references in AsyncAPI documents. AsyncAPI generation is part of Maven's `generate-sources` phase and requires no Node.js or npm.
 
-#### Inbound — Bus (`code/infrastructure/bus`)
-Implements the inbound CQRS buses that dispatch commands and queries to application handlers.
+#### Handler Execution (`code/infrastructure/bus`)
+Provides cross-cutting execution behavior for application use-case handlers.
 
 **Content:**
-- Spring `CommandBus` and `QueryBus` implementations
-- Command/Query handler beans injected by Spring and indexed by reflecting on their `handle` method parameter
-- Dispatching to the handler registered for the exact runtime command or query type
+- Aspect-based handler execution interception
+- Execution context and decorators, including logging
+- Use cases are injected directly by inbound adapters; this module does not implement a command/query dispatcher
 
 #### Inbound — Scheduled Jobs (`code/infrastructure/inbound/job/scheduled`)
 Manages scheduled tasks that poll and process persisted events.
@@ -318,10 +307,10 @@ Manages scheduled tasks that poll and process persisted events.
 **Modules:**
 - **Outbox** (`outbox/`): polls pending Outbox events with configurable retry policies
 - **Inbox** (`inbox/`): polls pending Inbox records and dispatches them to the application
-- Scheduler configuration and Spring scheduling integration
+- Scheduler configuration and Spring scheduling integration; scheduler entry points delegate through `InboxSchedulerAdapter` and `OutboxSchedulerAdapter` to their implementations, which invoke the retry use cases
 
 #### Inbound — REST (`code/infrastructure/inbound/endpoint/rest`)
-Exposes the HTTP API and translates requests into application commands/queries.
+Exposes the HTTP API. Controllers implement the generated OpenAPI interfaces and delegate through `UserControllerAdapter` or `EmailControllerAdapter` to their implementations, which translate requests into application commands/queries.
 
 **Content:**
 - REST controllers implementing the generated OpenAPI interfaces
@@ -351,24 +340,22 @@ Publishes persisted outbox events to external messaging systems.
 
 **Modules:**
 - Outbox processing service (`OutboxProcessService`) and message serialization/routing
-- Spring read/write transaction boundaries
-- The adapter uses the RabbitMQ message adapter to publish outbox events
-  - `UserSenderAdapter` implementing the message Port Out
-  - Domain event DTOs: `UserCreated`, `UserUpdated`, `UserDeleted`
-  - MapStruct mapper: `UserToRabbitmqMapper`
-  - RabbitMQ configuration and bindings
+- `OutboxProcessService` maps persisted Outbox records to user event payloads and raises Spring application events
+- RabbitMQ producer handles those events after commit and publishes with Spring Cloud Stream / `StreamBridge`
+- Failed broker sends are persisted to MongoDB Outbox for retry by the scheduled Outbox worker
+- RabbitMQ payloads and bindings are defined by the outbound AsyncAPI contract
 
 **Content:**
 - Outbox processing adapter and message serialization/routing
 - Scheduled outbox polling and publishing
 
 #### Inbox (`code/infrastructure/inbox` and `code/infrastructure/inbound/messaging/kafka`)
-Persists consumed Kafka messages before their offsets are committed, then processes them asynchronously.
+Persists Kafka messages that could not be applied immediately, then processes them asynchronously.
 
 - Kafka uses its own message DTOs with a `messageHeader` and nested `data`; these are not RabbitMQ contract classes.
 - MongoDB deduplicates by the unique `(messageId, messageDate)` key.
+- The Kafka consumer first attempts the corresponding user use case; on failure, it registers the message through `PersistInboxUseCase`.
 - The scheduled worker claims `PENDING` records, dispatches user commands, retries failures, and marks exhausted records `FAILED`.
-- Kafka offsets are committed only after inbox persistence succeeds; failures are retried with backoff.
 
 
 #### Outbound — Configuration (`code/infrastructure/outbound/configuration`)
@@ -397,8 +384,10 @@ Ports are contracts defined in the domain layer (`domain/port`) to decouple use 
 ### Adapters
 Adapters are infrastructure implementations that connect external systems to ports:
 
-- **Inbound adapters** (for example REST): translate external requests into calls to **Ports In**
+- **Inbound adapters** (for example REST, Kafka, and scheduled jobs): translate external requests or events into calls to application use cases. Entry-point components depend on adapter interfaces, implemented by the corresponding `*AdapterImpl` classes.
 - **Outbound adapters** (for example database): implement **Ports Out** to persist and retrieve data
+
+The inbound adapter interfaces are internal infrastructure boundaries; they do not require changing the application use-case contracts.
 
 MapStruct mappers follow a consistent naming pattern: `[Entity][From/To][Module]Mapper`, where:
 - `From[Module]` indicates data flowing from the module's infrastructure to the domain
@@ -439,7 +428,6 @@ The project includes:
 - **Architecture Tests** (`src/test/java`): Enforce architectural boundaries and dependencies
 - **Integration Tests** (`src/test/java`, `*TestIT`): Database, messaging and API layer integration tests
 - **Test Utils** (`src/test/java`): Builders and reusable test helpers, packaged in test JARs when shared across modules
-- **Test Kit** (`code/test-kit/base`): Shared test-kit module used by the test suites
 
 ### E2E Tests (Karate)
 
@@ -495,7 +483,7 @@ Application configuration is organized by concerns:
 
 - **Main**: `code/boot/src/main/resources/application.yml` - Composition layer
 - **REST**: `code/infrastructure/inbound/endpoint/rest/src/main/resources/application-restserver.yml` - API configuration (port `8080`, context path `/api`)
-- **Kafka consumer**: `code/infrastructure/inbound/messaging/kafka/src/main/resources/application-handler-kafka.yml` - Kafka consumer configuration
+- **Kafka consumer**: `code/infrastructure/inbound/messaging/kafka/src/main/resources/application-messaging-kafka.yml` - Kafka consumer configuration
 - **Database**: `code/infrastructure/outbound/database/postgresql/src/main/resources/application-postgresql.yml` - PostgreSQL persistence
 - **Database**: `code/infrastructure/outbound/database/mongodb/src/main/resources/application-mongodb.yml` - MongoDB persistence (Outbox and Inbox events)
 - **Message**: `code/infrastructure/outbound/event/rabbitmq/src/main/resources/application-rabbitmq.yml` - RabbitMQ / Spring Cloud Stream bindings
