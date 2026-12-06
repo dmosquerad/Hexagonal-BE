@@ -4,7 +4,7 @@ import com.architecture.hexagonal.contract.inbound.messaging.kafka.client.consum
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCreatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedPayload;
-import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.adapter.user.UserKafkaConsumerAdapter;
+import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.adapter.user.impl.UserKafkaConsumerAdapterImpl;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class UserKafkaConsumerImpl implements UserEventsConsumer {
 
-  private final UserKafkaConsumerAdapter userKafkaConsumerAdapter;
+  private final UserKafkaConsumerAdapterImpl userKafkaConsumerAdapterImpl;
 
   @Override
   public void listenUserCreated(
@@ -22,7 +22,7 @@ public class UserKafkaConsumerImpl implements UserEventsConsumer {
       final String xEventType,
       final UUID xEventId,
       final String xSchemaVersion) {
-    userKafkaConsumerAdapter.listenUserCreated(userCreatedMessage);
+    userKafkaConsumerAdapterImpl.listenUserCreated(userCreatedMessage);
   }
 
   @Override
@@ -34,7 +34,7 @@ public class UserKafkaConsumerImpl implements UserEventsConsumer {
       final UUID xEventId,
       final String xSchemaVersion) {
 
-    userKafkaConsumerAdapter.listenUserUpdated(userUpdatedMessage);
+    userKafkaConsumerAdapterImpl.listenUserUpdated(userUpdatedMessage);
   }
 
   @Override
@@ -46,6 +46,6 @@ public class UserKafkaConsumerImpl implements UserEventsConsumer {
       final UUID xEventId,
       final String xSchemaVersion) {
 
-    userKafkaConsumerAdapter.listenUserDeleted(userDeletedMessage);
+    userKafkaConsumerAdapterImpl.listenUserDeleted(userDeletedMessage);
   }
 }

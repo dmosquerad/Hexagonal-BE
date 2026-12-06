@@ -21,7 +21,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class InboxRepositoryWriteMongodbAdapterImplTest {
 
-  @InjectMocks private InboxRepositoryWriteMongodbAdapterImpl adapter;
+  @InjectMocks
+  private InboxRepositoryWriteMongodbAdapterImpl inboxRepositoryWriteMongodbAdapterImpl;
 
   @Mock private InboxWriteMongodbRepository repository;
 
@@ -38,7 +39,7 @@ class InboxRepositoryWriteMongodbAdapterImplTest {
 
     Mockito.when(repository.save(ArgumentMatchers.any(InboxDao.class))).thenReturn(inboxDao);
 
-    final Inbox result = adapter.save(inbox);
+    final Inbox result = inboxRepositoryWriteMongodbAdapterImpl.save(inbox);
 
     Assertions.assertThat(result).usingRecursiveComparison().isEqualTo(inbox);
     Mockito.verify(inboxDaoMapper).toInboxDao(inbox);

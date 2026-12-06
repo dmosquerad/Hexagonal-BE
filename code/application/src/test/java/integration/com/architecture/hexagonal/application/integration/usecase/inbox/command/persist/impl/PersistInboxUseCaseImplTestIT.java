@@ -7,7 +7,6 @@ import com.architecture.hexagonal.domain.port.out.inbox.InboxProcess;
 import com.architecture.hexagonal.domain.port.out.repository.inbox.InboxRepositoryReadPort;
 import com.architecture.hexagonal.domain.port.out.repository.inbox.InboxRepositoryWritePort;
 import com.architecture.hexagonal.domain.port.out.configuration.SchedulerConfigurationPort;
-import com.architecture.hexagonal.application.service.inbox.InboxService;
 import com.architecture.hexagonal.application.service.inbox.impl.InboxServiceImpl;
 import com.architecture.hexagonal.application.model.command.inbox.RegisterInboxCommand;
 import com.architecture.hexagonal.domain.databuilder.model.vo.time.DateVoTestDataBuilder;
@@ -35,13 +34,13 @@ class PersistInboxUseCaseImplTestIT {
   @Mock private InboxRepositoryWritePort inboxRepositoryWritePort;
   @Mock private InboxProcess inboxProcess;
   @Mock private SchedulerConfigurationPort schedulerConfigurationPort;
-  @Mock private InboxService inboxService;
+  @Mock private InboxServiceImpl inboxServiceImplMock;
 
   @Spy private SpyTransactionWriteBoundary transactionWriteBoundary =
       new SpyTransactionWriteBoundary();
 
   @InjectMocks private InboxServiceImpl inboxServiceImpl;
-  @InjectMocks private PersistInboxUseCaseImpl persistInboxUseCase;
+  @InjectMocks private PersistInboxUseCaseImpl persistInboxUseCaseImpl;
 
   @Test
   void applyShouldSaveInboxWithinWriteTransaction() {
@@ -66,14 +65,14 @@ class PersistInboxUseCaseImplTestIT {
             .build();
     Mockito.when(inboxRepositoryWritePort.save(Mockito.any(Inbox.class)))
         .thenAnswer(AdditionalAnswers.returnsFirstArg());
-    Mockito.when(inboxService.save(Mockito.any(Inbox.class)))
+    Mockito.when(inboxServiceImplMock.save(Mockito.any(Inbox.class)))
         .thenAnswer(
             AdditionalAnswers.answer((Inbox candidate) -> inboxServiceImpl.save(candidate)));
 
-    final Inbox result = persistInboxUseCase.execute(command);
+    final Inbox result = persistInboxUseCaseImpl.execute(command);
 
     final ArgumentCaptor<Inbox> inboxCaptor = ArgumentCaptor.forClass(Inbox.class);
-    Mockito.verify(inboxService).save(inboxCaptor.capture());
+    Mockito.verify(inboxServiceImplMock).save(inboxCaptor.capture());
     final Inbox savedInbox = inboxCaptor.getValue();
     Assertions.assertThat(result).isSameAs(savedInbox);
     Assertions.assertThat(savedInbox)

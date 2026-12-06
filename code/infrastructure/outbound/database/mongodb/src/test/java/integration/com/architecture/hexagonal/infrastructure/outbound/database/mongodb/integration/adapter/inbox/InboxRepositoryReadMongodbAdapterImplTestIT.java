@@ -33,7 +33,7 @@ import org.springframework.test.context.ContextConfiguration;
 @ContextConfiguration(classes = MongodbTestApplication.class)
 class InboxRepositoryReadMongodbAdapterImplTestIT extends MongodbIT {
 
-  @Autowired private InboxRepositoryReadMongodbAdapterImpl inboxReadMongodbAdapter;
+  @Autowired private InboxRepositoryReadMongodbAdapterImpl inboxRepositoryReadMongodbAdapterImpl;
   @Autowired private InboxReadMongodbRepository inboxReadMongodbRepository;
   @Autowired private InboxWriteMongodbRepository inboxWriteMongodbRepository;
 
@@ -233,7 +233,7 @@ class InboxRepositoryReadMongodbAdapterImplTestIT extends MongodbIT {
             .inboxDao());
 
     final List<Inbox> result =
-        inboxReadMongodbAdapter.findByStatusAndAggregateType(
+        inboxRepositoryReadMongodbAdapterImpl.findByStatusAndAggregateType(
             StatusVo.PENDING, AggregateTypeVo.USER);
 
     AssertionsForClassTypes.assertThat(result)

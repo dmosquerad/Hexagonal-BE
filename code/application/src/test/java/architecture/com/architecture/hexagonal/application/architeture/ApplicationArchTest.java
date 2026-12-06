@@ -19,10 +19,10 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
 class ApplicationArchTest {
 
     @ArchTest
-    static final ArchRule application_use_case_should_be_annotated =
+    static final ArchRule application_use_cases_should_be_annotated =
       ArchRuleDefinition.classes()
           .that()
-          .resideInAPackage("..application.usecase..impl..")
+          .resideInAPackage("..application.usecase..")
           .should()
           .beAnnotatedWith(ApplicationUseCase.class)
           .because("Use case implementations must carry @ApplicationUseCase for component scanning");
@@ -41,32 +41,43 @@ class ApplicationArchTest {
           .because("Use case implementations must implement the matching application bus contract");
 
     @ArchTest
+    static final ArchRule application_use_case_implementations_should_use_impl_package =
+        ArchRuleDefinition.classes()
+            .that()
+            .areAnnotatedWith(ApplicationUseCase.class)
+            .should()
+            .haveSimpleNameEndingWith("Impl")
+            .andShould()
+            .resideInAPackage("..application.usecase..impl..")
+            .because("Use case implementations must use the Impl suffix in an impl package");
+
+    @ArchTest
     static final ArchRule application_services_should_be_annotated =
       ArchRuleDefinition.classes()
           .that()
-          .resideInAPackage("..application.service..impl..")
+          .resideInAPackage("..application.service..")
           .should()
           .beAnnotatedWith(ApplicationService.class)
           .because("Application service implementations must carry @ApplicationService for component scanning");
 
     @ArchTest
-    static final ArchRule use_case_implementations_should_implement_use_case_contract =
-      ArchRuleDefinition.classes()
-          .that()
-          .areAnnotatedWith(ApplicationUseCase.class)
-          .should()
-          .implement(
-              Predicates.resideInAnyPackage(
-                  "..application.usecase.."))
-          .because("Use case implementations must implement an application use case");
+    static final ArchRule application_service_implementations_should_use_impl_package =
+        ArchRuleDefinition.classes()
+            .that()
+            .areAnnotatedWith(ApplicationService.class)
+            .should()
+            .haveSimpleNameEndingWith("Impl")
+            .andShould()
+            .resideInAPackage("..application.service..impl..")
+            .because("Application service implementations must use the Impl suffix in an impl package");
 
     @ArchTest
-      static final ArchRule command_use_case_contracts_should_use_command_bus =
+        static final ArchRule command_use_cases_should_use_command_bus =
       ArchRuleDefinition.classes()
           .that()
-          .areInterfaces()
+            .areAnnotatedWith(ApplicationUseCase.class)
           .and()
-          .resideInAPackage("..application.usecase..command..")
+            .resideInAPackage("..application.usecase..command..")
           .should()
             .beAssignableTo(CommandBus.class)
           .orShould()
@@ -74,10 +85,10 @@ class ApplicationArchTest {
             .because("Command use case contracts must use CommandBus");
 
     @ArchTest
-    static final ArchRule query_use_case_contracts_should_use_query_bus =
+    static final ArchRule query_use_cases_should_use_query_bus =
       ArchRuleDefinition.classes()
           .that()
-          .areInterfaces()
+          .areAnnotatedWith(ApplicationUseCase.class)
           .and()
           .resideInAPackage("..application.usecase..query..")
           .should()
@@ -90,7 +101,7 @@ class ApplicationArchTest {
     static final ArchRule use_case_implementations_should_not_depend_on_outbound_ports =
       ArchRuleDefinition.noClasses()
           .that()
-          .resideInAPackage("..application.usecase..impl..")
+          .resideInAPackage("..application.usecase..")
           .should()
           .dependOnClassesThat(Predicates.resideInAnyPackage("..domain.port.out..")
             .and(DescribedPredicate.not(Predicates.resideInAnyPackage("..domain.port.out.transaction.."))))

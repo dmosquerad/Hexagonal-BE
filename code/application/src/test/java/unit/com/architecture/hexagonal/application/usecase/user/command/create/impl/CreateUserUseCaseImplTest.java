@@ -3,8 +3,8 @@ package com.architecture.hexagonal.application.usecase.user.command.create.impl;
 import com.architecture.hexagonal.application.databuilder.model.command.user.CreateUserInputTestDataBuilder;
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionWriteBoundary;
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
-import com.architecture.hexagonal.application.service.email.EmailService;
-import com.architecture.hexagonal.application.service.user.UserService;
+import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
+import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailVoTestDataBuilder;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
@@ -25,13 +25,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class CreateUserUseCaseImplTest {
 
-  @Mock private UserService userService;
+  @Mock private UserServiceImpl userServiceImpl;
 
-  @Mock private EmailService emailService;
+  @Mock private EmailServiceImpl emailServiceImpl;
 
   @Spy private TransactionWriteBoundary transactionBoundary = new SpyTransactionWriteBoundary();
 
-  @InjectMocks private CreateUserUseCaseImpl useCase;
+  @InjectMocks private CreateUserUseCaseImpl createUserUseCaseImpl;
 
   @Test
   void applyShouldReturnCreatedUserWhenCommandIsExecuted() {
@@ -39,13 +39,13 @@ class CreateUserUseCaseImplTest {
         CreateUserInputTestDataBuilder.builder().build().createUserInput();
     final User input = UserTestDataBuilder.builder().userId(null).build().user();
     final User user = UserTestDataBuilder.builder().build().user();
-    Mockito.when(userService.createUser(input)).thenReturn(user);
+    Mockito.when(userServiceImpl.createUser(input)).thenReturn(user);
 
-    final User result = useCase.execute(command);
+    final User result = createUserUseCaseImpl.execute(command);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(user);
-    Mockito.verify(emailService).isEmailBlocked(input.email());
-    Mockito.verify(userService).createUser(input);
+    Mockito.verify(emailServiceImpl).isEmailBlocked(input.email());
+    Mockito.verify(userServiceImpl).createUser(input);
     Mockito.verify(transactionBoundary).execute(Mockito.<Supplier<User>>any());
   }
 
@@ -55,12 +55,12 @@ class CreateUserUseCaseImplTest {
     final CreateUserCommand command =
         CreateUserInputTestDataBuilder.builder().email(email).build().createUserInput();
     final EmailVo emailVo = EmailVoTestDataBuilder.builder().username("blocked").build().emailVo();
-    Mockito.when(emailService.isEmailBlocked(emailVo)).thenReturn(true);
+    Mockito.when(emailServiceImpl.isEmailBlocked(emailVo)).thenReturn(true);
 
-    AssertionsForClassTypes.assertThatThrownBy(() -> useCase.execute(command))
+    AssertionsForClassTypes.assertThatThrownBy(() -> createUserUseCaseImpl.execute(command))
         .isInstanceOf(InvalidValueException.class)
         .hasMessage(ExceptionMessage.EMAIL_NO_ALLOWED_MESSAGE + email);
 
-    Mockito.verifyNoInteractions(userService);
+    Mockito.verifyNoInteractions(userServiceImpl);
   }
 }

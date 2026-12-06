@@ -31,7 +31,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 @ContextConfiguration(classes = MongodbTestApplication.class)
 class OutboxRepositoryWriteMongodbAdapterImplTestIT extends MongodbIT {
 
-  @Autowired private OutboxRepositoryWriteMongodbAdapterImpl outboxWriteMongodbAdapterImpl;
+  @Autowired private OutboxRepositoryWriteMongodbAdapterImpl outboxRepositoryWriteMongodbAdapterImpl;
 
   @MockitoSpyBean private OutboxDoFromMongodbMapper outboxDoFromMongodbMapper;
 
@@ -57,7 +57,7 @@ class OutboxRepositoryWriteMongodbAdapterImplTestIT extends MongodbIT {
     Mockito.when(outboxWriteMongodbRepository.upsertByEventIdentity(Mockito.any(OutboxDao.class)))
         .thenReturn(outboxDao);
 
-    final Outbox result = outboxWriteMongodbAdapterImpl.upsertByEventIdentity(outbox);
+    final Outbox result = outboxRepositoryWriteMongodbAdapterImpl.upsertByEventIdentity(outbox);
 
     AssertionsForClassTypes.assertThat(result)
         .usingRecursiveComparison()
@@ -85,7 +85,7 @@ class OutboxRepositoryWriteMongodbAdapterImplTestIT extends MongodbIT {
                 Mockito.any(OutboxDao.class)))
         .thenReturn(claimedOutbox);
 
-    final Optional<Outbox> result = outboxWriteMongodbAdapterImpl.claimPendingForProcessing(outbox);
+    final Optional<Outbox> result = outboxRepositoryWriteMongodbAdapterImpl.claimPendingForProcessing(outbox);
 
     AssertionsForClassTypes.assertThat(result).isPresent();
     Mockito.verify(outboxDaoMapper).toOutboxDao(outbox);
@@ -103,7 +103,7 @@ class OutboxRepositoryWriteMongodbAdapterImplTestIT extends MongodbIT {
                 Mockito.any(OutboxDao.class)))
         .thenReturn(null);
 
-    final Optional<Outbox> result = outboxWriteMongodbAdapterImpl.claimPendingForProcessing(outbox);
+    final Optional<Outbox> result = outboxRepositoryWriteMongodbAdapterImpl.claimPendingForProcessing(outbox);
 
     AssertionsForClassTypes.assertThat(result).isEmpty();
     Mockito.verify(outboxDaoMapper).toOutboxDao(outbox);

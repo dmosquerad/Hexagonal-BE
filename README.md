@@ -56,16 +56,16 @@ Hexagonal-BE/
 │   ├── application/                         # Use cases and application services
 │   │   └── src/main/java/.../application/
 │   │       ├── port/in/                     # CommandBus and QueryBus functional contracts
-│   │       ├── usecase/                     # Use case implementations (user, email, inbox, outbox)
-│   │       └── service/                     # Application services (user, email, inbox, outbox)
+│   │       ├── usecase/                     # *UseCaseImpl classes in feature-specific impl/ packages
+│   │       └── service/                     # *ServiceImpl classes in feature-specific impl/ packages
 │   ├── infrastructure/
 │   │   ├── bus/                             # Cross-cutting handler execution aspects and decorators
 │   │   ├── inbound/
-│   │   │   ├── endpoint/rest/               # REST controllers, MapStruct DTO mappers, exception handling
+│   │   │   ├── endpoint/rest/               # REST controllers/adapters in impl/ packages, DTO mappers, exception handling
 │   │   │   ├── job/scheduled/
-│   │   │   │   ├── outbox/                  # Outbox polling scheduler
-│   │   │   │   └── inbox/                   # Inbox polling scheduler
-│   │   │   └── messaging/kafka/             # Kafka stream functions, consumer and message mappers
+│   │   │   │   ├── outbox/                  # Outbox polling scheduler and impl/
+│   │   │   │   └── inbox/                   # Inbox polling scheduler and impl/
+│   │   │   └── messaging/kafka/             # Kafka stream functions, consumer implementations and mappers
 │   │   ├── inbox/                           # Inbox persistence and processing service
 │   │   ├── outbox/                          # Outbox processing service and message mappers
 │   │   ├── outbound/
@@ -101,20 +101,20 @@ flowchart TB
             KAFKA["&nbsp;Kafka consumer&nbsp;<br/>&nbsp;&nbsp;user events&nbsp;&nbsp;&nbsp;"]
             SCHED["&nbsp;Inbox / Outbox&nbsp;<br/>&nbsp;scheduled jobs&nbsp;"]
         end
-        subgraph INBOUND_ADAPTERS["Inbound adapters"]
+        subgraph INBOUND_ADAPTERS["Inbound adapter implementations"]
             direction LR
-            EMAIL_ADAPTER["&nbsp;EmailController&nbsp;<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Adapter&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
-            USER_ADAPTER["&nbsp;UserController&nbsp;&nbsp;<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Adapter&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
-            KAFKA_ADAPTER["UserKafkaConsumer<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Adapter&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
-            INBOX_ADAPTER["&nbsp;InboxScheduler&nbsp;&nbsp;<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Adapter&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
-            OUTBOX_ADAPTER["&nbsp;OutboxScheduler&nbsp;<br/>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Adapter&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
+            EMAIL_ADAPTER["EmailControllerAdapterImpl"]
+            USER_ADAPTER["UserControllerAdapterImpl"]
+            KAFKA_ADAPTER["UserKafkaConsumerAdapterImpl"]
+            INBOX_ADAPTER["InboxSchedulerAdapterImpl"]
+            OUTBOX_ADAPTER["OutboxSchedulerAdapterImpl"]
         end
     end
 
     subgraph APP["Application"]
         direction LR
-        UC["Use cases<br/>User · Email · Inbox · Outbox"]
-        SERVICES["Application services"]
+        UC["Use case implementations<br/>*UseCaseImpl"]
+        SERVICES["Application service implementations<br/>*ServiceImpl"]
     end
 
     subgraph DOMAIN["Domain · models and ports"]
@@ -250,7 +250,7 @@ Application available at: **http://localhost:8080/api**
 ## 📚 Modules
 
 ### Domain
-Framework-agnostic module containing the core business model and its outbound ports. It has no Spring dependency. Input use-case contracts (`CommandBus` and `QueryBus`) live in `application.port.in`.
+Framework-agnostic module containing the core business model and its outbound ports. It has no Spring dependency. Input contracts (`CommandBus` and `QueryBus`) are owned by the Application module in `application.port.in`.
 
 **Content:**
 - Entities (`User`, `Inbox`, `Outbox`, `OrderLine`) and aggregates (`Order`, `AggregateRoot`)
@@ -266,8 +266,8 @@ Orchestrates the domain through use cases and services. Use cases implement the 
 **Content:**
 - Use cases for User CRUD (create, get all, find by id, exists, update, patch, delete) and email block-rules retrieval
 - Use cases for Outbox retry and Inbox persist/retry
-- Typed command/query use-case contracts
-- Application services for user, email, inbox, and outbox
+- Use case classes implement the typed `CommandBus` or `QueryBus` contract directly; they are named `*UseCaseImpl` and live in feature-specific `impl` packages
+- Application services for user, email, inbox, and outbox are named `*ServiceImpl` and live in `impl` packages
 
 ### Infrastructure
 Adapters that connect application use cases and domain ports to external technologies. Each concern is a separate Maven module.
@@ -285,7 +285,7 @@ Holds the OpenAPI specifications and generates server-side stubs consumed by the
 - Generated Java interfaces implemented by REST controllers
 
 #### Inbound — Kafka (`code/contract/inbound/messaging/kafka`)
-The AsyncAPI specification defines the user events consumed from Kafka. During `generate-sources`, the evryfs AsyncAPI Maven plugin generates Java payload models and consumer contract interfaces. `UserKafkaStreamConfig` exposes separate Spring Cloud Stream `Consumer<Message<...>>` functions for create, update and delete events; each forwards the generated payload and message metadata to `UserKafkaConsumerImpl`. The consumer delegates each payload through `UserKafkaConsumerAdapter` to `UserKafkaConsumerAdapterImpl`, which maps it and invokes the corresponding user use case. If processing throws, the adapter persists the message through `PersistInboxUseCase` so the scheduled Inbox processor can retry it. Bindings are configured in `application-messaging-kafka.yml`. No JavaScript generator is required.
+The AsyncAPI specification defines the user events consumed from Kafka. During `generate-sources`, the evryfs AsyncAPI Maven plugin generates Java payload models and consumer contract interfaces. `UserKafkaStreamConfig` exposes separate Spring Cloud Stream `Consumer<Message<...>>` functions for create, update and delete events; each forwards the generated payload and message metadata to `UserKafkaConsumerImpl`. The consumer delegates to the concrete `UserKafkaConsumerAdapterImpl`, which maps the message and invokes the corresponding `*UseCaseImpl`. If processing throws, the adapter persists the message through `PersistInboxUseCaseImpl` so the scheduled Inbox processor can retry it. Bindings are configured in `application-messaging-kafka.yml`. No JavaScript generator is required.
 
 
 #### Outbound — RabbitMQ (`code/contract/outbound/event/rabbitmq`)
@@ -307,10 +307,10 @@ Manages scheduled tasks that poll and process persisted events.
 **Modules:**
 - **Outbox** (`outbox/`): polls pending Outbox events with configurable retry policies
 - **Inbox** (`inbox/`): polls pending Inbox records and dispatches them to the application
-- Scheduler configuration and Spring scheduling integration; scheduler entry points delegate through `InboxSchedulerAdapter` and `OutboxSchedulerAdapter` to their implementations, which invoke the retry use cases
+- `InboxSchedulerImpl` and `OutboxSchedulerImpl` configure Spring scheduling and delegate to the concrete `InboxSchedulerAdapterImpl` and `OutboxSchedulerAdapterImpl`, which invoke the retry use cases
 
 #### Inbound — REST (`code/infrastructure/inbound/endpoint/rest`)
-Exposes the HTTP API. Controllers implement the generated OpenAPI interfaces and delegate through `UserControllerAdapter` or `EmailControllerAdapter` to their implementations, which translate requests into application commands/queries.
+Exposes the HTTP API. Controllers implement the generated OpenAPI interfaces and delegate to concrete `UserControllerAdapterImpl` or `EmailControllerAdapterImpl` classes in `impl` packages. The adapters translate requests into application commands and queries without redundant internal adapter interfaces.
 
 **Content:**
 - REST controllers implementing the generated OpenAPI interfaces
@@ -354,7 +354,7 @@ Persists Kafka messages that could not be applied immediately, then processes th
 
 - Kafka uses its own message DTOs with a `messageHeader` and nested `data`; these are not RabbitMQ contract classes.
 - MongoDB deduplicates by the unique `(messageId, messageDate)` key.
-- The Kafka consumer first attempts the corresponding user use case; on failure, it registers the message through `PersistInboxUseCase`.
+- The Kafka consumer first attempts the corresponding user use-case implementation; on failure, it registers the message through `PersistInboxUseCaseImpl`.
 - The scheduled worker claims `PENDING` records, dispatches user commands, retries failures, and marks exhausted records `FAILED`.
 
 
@@ -376,18 +376,16 @@ Application composition root that wires all modules and launches Spring Boot.
 ## 🔌 Ports and Adapters
 
 ### Ports (Interfaces)
-Ports are contracts defined in the domain layer (`domain/port`) to decouple use cases from external technologies.
+Outbound ports are contracts defined in the domain layer (`domain/port/out`) to decouple application logic from external technologies. Input use-case contracts (`CommandBus` and `QueryBus`) belong to the Application module (`application/port/in`).
 
-- **Ports In**: define how the application is invoked (input boundary for use cases)
+- **Ports In**: `CommandBus` and `QueryBus` define how commands and queries invoke application use cases
 - **Ports Out**: define what external capabilities the application needs (output boundary)
 
 ### Adapters
 Adapters are infrastructure implementations that connect external systems to ports:
 
-- **Inbound adapters** (for example REST, Kafka, and scheduled jobs): translate external requests or events into calls to application use cases. Entry-point components depend on adapter interfaces, implemented by the corresponding `*AdapterImpl` classes.
+- **Inbound adapters** (for example REST, Kafka, and scheduled jobs): concrete `*Impl` classes in `impl` packages translate external requests or events into calls to application use cases. Redundant internal adapter interfaces have been removed; the use-case classes still implement their typed bus contracts.
 - **Outbound adapters** (for example database): implement **Ports Out** to persist and retrieve data
-
-The inbound adapter interfaces are internal infrastructure boundaries; they do not require changing the application use-case contracts.
 
 MapStruct mappers follow a consistent naming pattern: `[Entity][From/To][Module]Mapper`, where:
 - `From[Module]` indicates data flowing from the module's infrastructure to the domain
@@ -416,7 +414,7 @@ mvn clean install
 This runs the unit and architecture tests. Integration tests and the 80% JaCoCo coverage gate are compiled and run separately with the `integration-tests` profile:
 
 ### Integration Tests
-Name each integration test class and file after the class under test, followed by `TestIT` (for example, `InboxSchedulerImplTestIT`).
+Name implementation-specific tests after the class under test, retaining `Impl` before the test suffix (for example, `CreateUserUseCaseImplTest`, `EmailServiceImplTest`, and `InboxSchedulerImplTestIT`). Place those tests in the matching `impl` package. Integration tests keep the `*TestIT` suffix and run with the `integration-tests` profile.
 
 ```bash
 cd code

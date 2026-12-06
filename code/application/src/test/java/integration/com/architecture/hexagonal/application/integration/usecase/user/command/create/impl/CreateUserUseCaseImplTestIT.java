@@ -7,9 +7,7 @@ import com.architecture.hexagonal.domain.port.out.configuration.EmailConfigurati
 import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
 import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryReadPort;
 import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryWritePort;
-import com.architecture.hexagonal.application.service.email.EmailService;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
-import com.architecture.hexagonal.application.service.user.UserService;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.domain.model.event.user.UserCreatedEvent;
@@ -39,14 +37,14 @@ class CreateUserUseCaseImplTestIT {
   @Mock private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
   @Mock private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
   @Mock private EmailConfigurationPort emailConfigurationPort;
-  @Mock private UserService userService;
-  @Mock private EmailService emailService;
+  @Mock private UserServiceImpl userServiceImplMock;
+  @Mock private EmailServiceImpl emailServiceImplMock;
 
   @Spy private SpyTransactionWriteBoundary transactionWriteBoundary =
       new SpyTransactionWriteBoundary();
 
   @InjectMocks private EmailServiceImpl emailServiceImpl;
-  @InjectMocks private CreateUserUseCaseImpl createUserUseCase;
+  @InjectMocks private CreateUserUseCaseImpl createUserUseCaseImpl;
 
   @Test
   void createUserUseCaseShouldReturnCreatedUserWhenCommandIsExecuted() {
@@ -63,21 +61,21 @@ class CreateUserUseCaseImplTestIT {
 
     Mockito.when(emailConfigurationPort.getBlockedRules())
         .thenReturn(EmailBlockRulesVoTestDataBuilder.builder().build().emailBlockRulesVo());
-    Mockito.when(emailService.isEmailBlocked(ArgumentMatchers.any(EmailVo.class)))
+    Mockito.when(emailServiceImplMock.isEmailBlocked(ArgumentMatchers.any(EmailVo.class)))
         .thenAnswer(
             AdditionalAnswers.answer(
                 (EmailVo email) -> emailServiceImpl.isEmailBlocked(email)));
     Mockito.when(userRepositoryWritePort.saveUser(ArgumentMatchers.any(User.class)))
         .thenReturn(user);
-    Mockito.when(userService.createUser(ArgumentMatchers.any(User.class)))
+    Mockito.when(userServiceImplMock.createUser(ArgumentMatchers.any(User.class)))
         .thenAnswer(
             AdditionalAnswers.answer((User candidate) -> userServiceImpl.createUser(candidate)));
-    final User result = createUserUseCase.execute(command);
+    final User result = createUserUseCaseImpl.execute(command);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(user);
     Mockito.verify(transactionWriteBoundary).execute(ArgumentMatchers.any());
-    Mockito.verify(emailService).isEmailBlocked(ArgumentMatchers.any(EmailVo.class));
-    Mockito.verify(userService).createUser(ArgumentMatchers.any(User.class));
+    Mockito.verify(emailServiceImplMock).isEmailBlocked(ArgumentMatchers.any(EmailVo.class));
+    Mockito.verify(userServiceImplMock).createUser(ArgumentMatchers.any(User.class));
     Mockito.verify(userRepositoryWritePort).saveUser(ArgumentMatchers.any(User.class));
     Mockito.verify(userCreatedEventPublisher)
         .publish(ArgumentMatchers.any(UserCreatedEvent.class));

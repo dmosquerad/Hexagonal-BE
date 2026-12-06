@@ -3,7 +3,7 @@ package com.architecture.hexagonal.application.usecase.inbox.command.persist.imp
 import com.architecture.hexagonal.application.databuilder.model.command.inbox.RegisterInboxInputTestDataBuilder;
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionWriteBoundary;
 import com.architecture.hexagonal.application.model.command.inbox.RegisterInboxCommand;
-import com.architecture.hexagonal.application.service.inbox.InboxService;
+import com.architecture.hexagonal.application.service.inbox.impl.InboxServiceImpl;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
 import java.util.function.Supplier;
@@ -21,25 +21,25 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class PersistInboxUseCaseImplTest {
 
-  @Mock private InboxService inboxService;
+  @Mock private InboxServiceImpl inboxServiceImpl;
 
   @Spy
   private TransactionWriteBoundary transactionWriteBoundary = new SpyTransactionWriteBoundary();
 
-  @InjectMocks private PersistInboxUseCaseImpl useCase;
+  @InjectMocks private PersistInboxUseCaseImpl persistInboxUseCaseImpl;
 
   @Test
   void applyShouldSaveInboxIfAbsentWithinWriteBoundary() {
     final RegisterInboxCommand command =
         RegisterInboxInputTestDataBuilder.builder().build().registerInboxInput();
 
-    Mockito.when(inboxService.save(Mockito.any(Inbox.class)))
+    Mockito.when(inboxServiceImpl.save(Mockito.any(Inbox.class)))
         .thenAnswer(AdditionalAnswers.returnsFirstArg());
 
-    final Inbox result = useCase.execute(command);
+    final Inbox result = persistInboxUseCaseImpl.execute(command);
 
     final ArgumentCaptor<Inbox> inboxCaptor = ArgumentCaptor.forClass(Inbox.class);
-    Mockito.verify(inboxService).save(inboxCaptor.capture());
+    Mockito.verify(inboxServiceImpl).save(inboxCaptor.capture());
     final Inbox savedInbox = inboxCaptor.getValue();
 
     AssertionsForClassTypes.assertThat(result).isSameAs(savedInbox);

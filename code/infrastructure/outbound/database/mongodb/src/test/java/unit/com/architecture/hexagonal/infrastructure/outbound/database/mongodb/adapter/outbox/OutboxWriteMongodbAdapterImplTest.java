@@ -24,7 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class OutboxWriteMongodbAdapterImplTest {
 
-  @InjectMocks OutboxRepositoryWriteMongodbAdapterImpl outboxWriteMongodbAdapterImpl;
+  @InjectMocks OutboxRepositoryWriteMongodbAdapterImpl outboxRepositoryWriteMongodbAdapterImpl;
 
   @Mock OutboxWriteMongodbRepository outboxWriteMongodbRepository;
 
@@ -51,7 +51,7 @@ class OutboxWriteMongodbAdapterImplTest {
     Mockito.when(outboxWriteMongodbRepository.upsertByEventIdentity(Mockito.any(OutboxDao.class)))
         .thenReturn(outboxDao);
 
-    final Outbox result = outboxWriteMongodbAdapterImpl.upsertByEventIdentity(outbox);
+    final Outbox result = outboxRepositoryWriteMongodbAdapterImpl.upsertByEventIdentity(outbox);
 
     AssertionsForClassTypes.assertThat(result).usingRecursiveComparison().isEqualTo(outbox);
 

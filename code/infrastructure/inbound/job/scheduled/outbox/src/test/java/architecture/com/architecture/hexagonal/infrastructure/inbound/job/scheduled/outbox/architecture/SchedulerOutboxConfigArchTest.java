@@ -27,8 +27,10 @@ public class SchedulerOutboxConfigArchTest {
   static final ArchRule scheduler_executors_should_be_annotated_with_component =
       ArchRuleDefinition.classes()
           .that()
-          .haveSimpleNameEndingWith("SchedulerImpl")
+          .haveSimpleName("OutboxSchedulerImpl")
           .should()
           .beAnnotatedWith("org.springframework.stereotype.Component")
-          .because("Scheduler executors are Spring-managed components");
+          .andShould()
+          .resideInAPackage("..outbox.executor.impl..")
+          .because("The outbox scheduler is a Spring-managed component");
 }

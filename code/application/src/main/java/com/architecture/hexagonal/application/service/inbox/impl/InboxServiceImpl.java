@@ -1,6 +1,5 @@
 package com.architecture.hexagonal.application.service.inbox.impl;
 
-import com.architecture.hexagonal.application.service.inbox.InboxService;
 import com.architecture.hexagonal.domain.annotation.ApplicationService;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
@@ -17,23 +16,20 @@ import lombok.RequiredArgsConstructor;
 
 @ApplicationService
 @RequiredArgsConstructor
-public class InboxServiceImpl implements InboxService {
+public class InboxServiceImpl {
   private final InboxRepositoryReadPort inboxRepositoryReadPort;
   private final InboxRepositoryWritePort inboxRepositoryWritePort;
   private final InboxProcess inboxProcess;
   private final SchedulerConfigurationPort schedulerConfigurationPort;
 
-  @Override
   public Inbox save(final @NonNull Inbox inbox) {
     return inboxRepositoryWritePort.save(inbox);
   }
 
-  @Override
   public List<Inbox> findPending(final @NonNull AggregateTypeVo aggregateType) {
     return inboxRepositoryReadPort.findByStatusAndAggregateType(StatusVo.PENDING, aggregateType);
   }
 
-  @Override
   public Inbox process(final @NonNull Inbox inbox) {
     final Inbox processingInbox =
         inbox.toBuilder()

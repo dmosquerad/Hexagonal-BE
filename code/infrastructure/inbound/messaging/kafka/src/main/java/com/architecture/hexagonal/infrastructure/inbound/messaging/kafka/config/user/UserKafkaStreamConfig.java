@@ -18,12 +18,12 @@ import org.springframework.messaging.Message;
 @RequiredArgsConstructor
 public class UserKafkaStreamConfig {
 
-  private final UserKafkaConsumerImpl userKafkaConsumer;
+  private final UserKafkaConsumerImpl userKafkaConsumerImpl;
 
   @Bean(UserMessageConsumerBinding.Naming.USER_CREATE_ACTION)
   public Consumer<Message<UserCreatedPayload>> userCreate() {
     return message ->
-        userKafkaConsumer.listenUserCreated(
+        userKafkaConsumerImpl.listenUserCreated(
             message.getPayload(),
             UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
             String.valueOf(message.getHeaders().get(HeaderName.EVENT_TYPE_HEADER)),
@@ -35,7 +35,7 @@ public class UserKafkaStreamConfig {
   public Consumer<Message<UserUpdatedPayload>> userUpdate() {
     return message -> {
       final UserUpdatedPayload payload = message.getPayload();
-      userKafkaConsumer.listenUserUpdated(
+      userKafkaConsumerImpl.listenUserUpdated(
           payload,
           UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
           payload.getData_().getUserId(),
@@ -49,7 +49,7 @@ public class UserKafkaStreamConfig {
   public Consumer<Message<UserDeletedPayload>> userDelete() {
     return message -> {
       final UserDeletedPayload payload = message.getPayload();
-      userKafkaConsumer.listenUserDeleted(
+      userKafkaConsumerImpl.listenUserDeleted(
           payload,
           UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
           payload.getData_().getUserId(),

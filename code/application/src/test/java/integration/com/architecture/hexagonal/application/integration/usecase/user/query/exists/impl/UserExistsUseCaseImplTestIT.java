@@ -6,7 +6,6 @@ import com.architecture.hexagonal.application.usecase.user.query.exists.impl.Use
 import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryReadPort;
 import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryWritePort;
 import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
-import com.architecture.hexagonal.application.service.user.UserService;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.application.model.query.user.UserExistsQuery;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
@@ -34,13 +33,13 @@ class UserExistsUseCaseImplTestIT {
   @Mock private EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
   @Mock private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
   @Mock private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
-  @Mock private UserService userService;
+  @Mock private UserServiceImpl userServiceImplMock;
 
   @Spy private SpyTransactionReadBoundary transactionReadBoundary =
       new SpyTransactionReadBoundary();
 
   @InjectMocks private UserServiceImpl userServiceImpl;
-  @InjectMocks private UserExistsUseCaseImpl userExistsUseCase;
+  @InjectMocks private UserExistsUseCaseImpl userExistsUseCaseImpl;
 
   @Test
   void userExistsUseCaseShouldExecuteQueryWhenQueryIsExecuted() {
@@ -53,14 +52,14 @@ class UserExistsUseCaseImplTestIT {
     Mockito.doAnswer(
             AdditionalAnswers.answerVoid(
                 (UUID userId) -> userServiceImpl.existsUser(userId)))
-        .when(userService)
+        .when(userServiceImplMock)
         .existsUser(query.userId());
 
-    final Void result = userExistsUseCase.query(query);
+    final Void result = userExistsUseCaseImpl.query(query);
 
     AssertionsForClassTypes.assertThat(result).isNull();
     Mockito.verify(transactionReadBoundary).execute(ArgumentMatchers.any());
-    Mockito.verify(userService).existsUser(query.userId());
+    Mockito.verify(userServiceImplMock).existsUser(query.userId());
     Mockito.verify(userRepositoryReadPort).findUserById(query.userId());
   }
 }

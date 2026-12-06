@@ -3,9 +3,9 @@ package com.architecture.hexagonal.application.usecase.user.query.getall.impl;
 import com.architecture.hexagonal.application.mapper.pagination.PaginationVoMapper;
 import com.architecture.hexagonal.application.model.query.user.GetUsersFilteredQuery;
 import com.architecture.hexagonal.application.model.vo.pagination.Pagination;
-import com.architecture.hexagonal.application.service.email.EmailService;
-import com.architecture.hexagonal.application.service.user.UserService;
-import com.architecture.hexagonal.application.usecase.user.query.getall.GetAllUsersUseCase;
+import com.architecture.hexagonal.application.port.in.query.QueryBus;
+import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
+import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
 import com.architecture.hexagonal.domain.model.criteria.user.UserEmailCriteria;
 import com.architecture.hexagonal.domain.model.entity.user.User;
@@ -19,11 +19,12 @@ import lombok.RequiredArgsConstructor;
 
 @RequiredArgsConstructor
 @ApplicationUseCase
-public class GetAllUsersUseCaseImpl implements GetAllUsersUseCase {
+public class GetAllUsersUseCaseImpl
+    implements QueryBus<GetUsersFilteredQuery, PaginationResultVo<User>> {
 
   private final TransactionReadBoundary transactionReadBoundary;
-  private final EmailService emailService;
-  private final UserService userService;
+  private final EmailServiceImpl emailServiceImpl;
+  private final UserServiceImpl userServiceImpl;
 
   @Override
   public PaginationResultVo<User> query(
@@ -36,7 +37,7 @@ public class GetAllUsersUseCaseImpl implements GetAllUsersUseCase {
             : PaginationVoMapper.INSTANCE.toPaginationVo(contractPagination);
     final EmailBlockRulesVo blockedRules =
         Objects.nonNull(blockEmail)
-            ? transactionReadBoundary.execute(emailService::getBlockedRules)
+            ? transactionReadBoundary.execute(emailServiceImpl::getBlockedRules)
             : null;
     final UserEmailCriteria criteria =
         UserEmailCriteria.builder()
@@ -48,7 +49,7 @@ public class GetAllUsersUseCaseImpl implements GetAllUsersUseCase {
     return transactionReadBoundary.execute(
         () ->
             Objects.isNull(paginationVo)
-                ? userService.getAllUsers(criteria)
-                : userService.getAllUsers(criteria, paginationVo));
+                ? userServiceImpl.getAllUsers(criteria)
+                : userServiceImpl.getAllUsers(criteria, paginationVo));
   }
 }

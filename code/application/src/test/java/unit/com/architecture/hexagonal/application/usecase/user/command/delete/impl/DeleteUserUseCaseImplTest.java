@@ -3,7 +3,7 @@ package com.architecture.hexagonal.application.usecase.user.command.delete.impl;
 import com.architecture.hexagonal.application.databuilder.model.command.user.DeleteUserInputTestDataBuilder;
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionWriteBoundary;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
-import com.architecture.hexagonal.application.service.user.UserService;
+import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
@@ -20,23 +20,23 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class DeleteUserUseCaseImplTest {
 
-  @Mock private UserService userService;
+  @Mock private UserServiceImpl userServiceImpl;
 
   @Spy private TransactionWriteBoundary transactionBoundary = new SpyTransactionWriteBoundary();
 
-  @InjectMocks private DeleteUserUseCaseImpl useCase;
+  @InjectMocks private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
 
   @Test
   void applyShouldReturnDeletedUserWhenCommandIsExecuted() {
     final DeleteUserCommand command =
         DeleteUserInputTestDataBuilder.builder().build().deleteUserInput();
     final User user = UserTestDataBuilder.builder().build().user();
-    Mockito.when(userService.deleteUser(command.userId())).thenReturn(user);
+    Mockito.when(userServiceImpl.deleteUser(command.userId())).thenReturn(user);
 
-    final User result = useCase.execute(command);
+    final User result = deleteUserUseCaseImpl.execute(command);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(user);
-    Mockito.verify(userService).deleteUser(command.userId());
+    Mockito.verify(userServiceImpl).deleteUser(command.userId());
     Mockito.verify(transactionBoundary).execute(Mockito.<Supplier<User>>any());
   }
 }

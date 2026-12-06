@@ -3,8 +3,8 @@ package com.architecture.hexagonal.application.usecase.user.query.getall.impl;
 import com.architecture.hexagonal.application.databuilder.model.query.user.GetUsersInputTestDataBuilder;
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionReadBoundary;
 import com.architecture.hexagonal.application.model.query.user.GetUsersFilteredQuery;
-import com.architecture.hexagonal.application.service.email.EmailService;
-import com.architecture.hexagonal.application.service.user.UserService;
+import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
+import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.domain.databuilder.model.criteria.user.UserEmailCriteriaTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.pagination.PaginationResultVoTestDataBuilder;
@@ -27,13 +27,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class GetAllUsersUseCaseImplTest {
 
-  @Mock private UserService userService;
+  @Mock private UserServiceImpl userServiceImpl;
 
-  @Mock private EmailService emailService;
+  @Mock private EmailServiceImpl emailServiceImpl;
 
   @Spy private TransactionReadBoundary transactionBoundary = new SpyTransactionReadBoundary();
 
-  @InjectMocks private GetAllUsersUseCaseImpl useCase;
+  @InjectMocks private GetAllUsersUseCaseImpl getAllUsersUseCaseImpl;
 
   @Test
   void applyShouldNotFetchBlockedRulesWhenBlockEmailIsNull() {
@@ -53,13 +53,13 @@ class GetAllUsersUseCaseImplTest {
             .paginationVo();
     final PaginationResultVo<User> expectedResult =
         PaginationResultVoTestDataBuilder.<User>builder().build().paginationResult();
-    Mockito.when(userService.getAllUsers(criteria, paginationVo)).thenReturn(expectedResult);
+    Mockito.when(userServiceImpl.getAllUsers(criteria, paginationVo)).thenReturn(expectedResult);
 
-    final PaginationResultVo<User> result = useCase.query(query);
+    final PaginationResultVo<User> result = getAllUsersUseCaseImpl.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(expectedResult);
-    Mockito.verify(emailService, Mockito.never()).getBlockedRules();
-    Mockito.verify(userService).getAllUsers(criteria, paginationVo);
+    Mockito.verify(emailServiceImpl, Mockito.never()).getBlockedRules();
+    Mockito.verify(userServiceImpl).getAllUsers(criteria, paginationVo);
     Mockito.verify(transactionBoundary).execute(Mockito.any());
   }
 
@@ -75,12 +75,12 @@ class GetAllUsersUseCaseImplTest {
             .userEmailCriteria();
     final PaginationResultVo<User> expectedResult =
         PaginationResultVoTestDataBuilder.<User>builder().build().paginationResult();
-    Mockito.when(userService.getAllUsers(criteria)).thenReturn(expectedResult);
+    Mockito.when(userServiceImpl.getAllUsers(criteria)).thenReturn(expectedResult);
 
-    final PaginationResultVo<User> result = useCase.query(query);
+    final PaginationResultVo<User> result = getAllUsersUseCaseImpl.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(expectedResult);
-    Mockito.verify(userService).getAllUsers(criteria);
+    Mockito.verify(userServiceImpl).getAllUsers(criteria);
     Mockito.verify(transactionBoundary).execute(Mockito.any());
   }
 
@@ -103,14 +103,14 @@ class GetAllUsersUseCaseImplTest {
             .paginationVo();
     final PaginationResultVo<User> expectedResult =
         PaginationResultVoTestDataBuilder.<User>builder().build().paginationResult();
-    Mockito.when(emailService.getBlockedRules()).thenReturn(blockedRules);
-    Mockito.when(userService.getAllUsers(criteria, paginationVo)).thenReturn(expectedResult);
+    Mockito.when(emailServiceImpl.getBlockedRules()).thenReturn(blockedRules);
+    Mockito.when(userServiceImpl.getAllUsers(criteria, paginationVo)).thenReturn(expectedResult);
 
-    final PaginationResultVo<User> result = useCase.query(query);
+    final PaginationResultVo<User> result = getAllUsersUseCaseImpl.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(expectedResult);
-    Mockito.verify(emailService).getBlockedRules();
-    Mockito.verify(userService).getAllUsers(criteria, paginationVo);
+    Mockito.verify(emailServiceImpl).getBlockedRules();
+    Mockito.verify(userServiceImpl).getAllUsers(criteria, paginationVo);
     Mockito.verify(transactionBoundary, Mockito.times(2)).execute(Mockito.any());
   }
 
@@ -133,14 +133,14 @@ class GetAllUsersUseCaseImplTest {
             .paginationVo();
     final PaginationResultVo<User> expectedResult =
         PaginationResultVoTestDataBuilder.<User>builder().build().paginationResult();
-    Mockito.when(emailService.getBlockedRules()).thenReturn(blockedRules);
-    Mockito.when(userService.getAllUsers(criteria, paginationVo)).thenReturn(expectedResult);
+    Mockito.when(emailServiceImpl.getBlockedRules()).thenReturn(blockedRules);
+    Mockito.when(userServiceImpl.getAllUsers(criteria, paginationVo)).thenReturn(expectedResult);
 
-    final PaginationResultVo<User> result = useCase.query(query);
+    final PaginationResultVo<User> result = getAllUsersUseCaseImpl.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(expectedResult);
-    Mockito.verify(emailService).getBlockedRules();
-    Mockito.verify(userService).getAllUsers(criteria, paginationVo);
+    Mockito.verify(emailServiceImpl).getBlockedRules();
+    Mockito.verify(userServiceImpl).getAllUsers(criteria, paginationVo);
     Mockito.verify(transactionBoundary, Mockito.times(2)).execute(Mockito.any());
   }
 }

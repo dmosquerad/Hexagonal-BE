@@ -24,7 +24,7 @@ import org.springframework.data.mongodb.core.query.Update;
 @ExtendWith(MockitoExtension.class)
 class InboxWriteMongodbRepositoryImplTest {
 
-  @InjectMocks private InboxWriteMongodbRepositoryImpl repository;
+  @InjectMocks private InboxWriteMongodbRepositoryImpl inboxWriteMongodbRepositoryImpl;
 
   @Mock private MongoTemplate mongoTemplate;
   @Mock private ExecutableUpdate executableUpdate;
@@ -50,7 +50,7 @@ class InboxWriteMongodbRepositoryImplTest {
         .thenReturn(terminatingFindAndModify);
     Mockito.when(terminatingFindAndModify.findAndModifyValue()).thenReturn(claimedInbox);
 
-    final InboxDao result = repository.claimPendingForProcessing(inboxDao);
+    final InboxDao result = inboxWriteMongodbRepositoryImpl.claimPendingForProcessing(inboxDao);
 
     Assertions.assertThat(result).isSameAs(claimedInbox);
     final ArgumentCaptor<Query> queryCaptor = ArgumentCaptor.forClass(Query.class);
@@ -87,7 +87,7 @@ class InboxWriteMongodbRepositoryImplTest {
         .thenReturn(terminatingFindAndModify);
     Mockito.when(terminatingFindAndModify.findAndModifyValue()).thenReturn(inboxDao);
 
-    final InboxDao result = repository.updateByMessageIdentity(inboxDao);
+    final InboxDao result = inboxWriteMongodbRepositoryImpl.updateByMessageIdentity(inboxDao);
 
     Assertions.assertThat(result).isSameAs(inboxDao);
     final ArgumentCaptor<Query> queryCaptor = ArgumentCaptor.forClass(Query.class);
@@ -119,7 +119,8 @@ class InboxWriteMongodbRepositoryImplTest {
         .thenReturn(terminatingFindAndModify);
     Mockito.when(terminatingFindAndModify.findAndModifyValue()).thenReturn(null);
 
-    Assertions.assertThatThrownBy(() -> repository.updateByMessageIdentity(inboxDao))
+    Assertions.assertThatThrownBy(
+            () -> inboxWriteMongodbRepositoryImpl.updateByMessageIdentity(inboxDao))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining(inboxDao.getPayload().getMessageHeader().getMessageId().toString());
     Mockito.verify(mongoTemplate).update(InboxDao.class);

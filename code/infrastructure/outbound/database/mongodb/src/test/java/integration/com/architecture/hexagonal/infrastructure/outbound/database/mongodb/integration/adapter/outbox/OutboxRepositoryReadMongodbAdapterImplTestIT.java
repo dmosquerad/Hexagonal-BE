@@ -30,7 +30,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 @ContextConfiguration(classes = MongodbTestApplication.class)
 class OutboxRepositoryReadMongodbAdapterImplTestIT extends MongodbIT {
 
-  @Autowired private OutboxRepositoryReadMongodbAdapterImpl outboxReadMongodbAdapterImpl;
+  @Autowired private OutboxRepositoryReadMongodbAdapterImpl outboxRepositoryReadMongodbAdapterImpl;
 
   @Autowired private OutboxWriteMongodbRepository outboxWriteMongodbRepository;
 
@@ -63,7 +63,7 @@ class OutboxRepositoryReadMongodbAdapterImplTestIT extends MongodbIT {
             .build()
             .outboxStatusAndAggregateCriteria();
     final List<Outbox> result =
-        outboxReadMongodbAdapterImpl.findByStatusAndAggregateType(criteria);
+        outboxRepositoryReadMongodbAdapterImpl.findByStatusAndAggregateType(criteria);
 
     Mockito.verify(outboxDoFromMongodbMapper).toOutbox(Mockito.any(OutboxDao.class));
 

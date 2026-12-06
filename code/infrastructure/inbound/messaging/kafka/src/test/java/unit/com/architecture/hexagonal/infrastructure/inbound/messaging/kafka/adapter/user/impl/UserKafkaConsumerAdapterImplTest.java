@@ -6,10 +6,10 @@ import com.architecture.hexagonal.application.model.command.user.CreateUserComma
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.application.model.command.user.UpdateUserCommand;
 import com.architecture.hexagonal.application.model.vo.time.Date;
-import com.architecture.hexagonal.application.usecase.inbox.command.persist.PersistInboxUseCase;
-import com.architecture.hexagonal.application.usecase.user.command.create.CreateUserUseCase;
-import com.architecture.hexagonal.application.usecase.user.command.delete.DeleteUserUseCase;
-import com.architecture.hexagonal.application.usecase.user.command.update.UpdateUserUseCase;
+import com.architecture.hexagonal.application.usecase.inbox.command.persist.impl.PersistInboxUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.user.command.delete.impl.DeleteUserUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.user.command.update.impl.UpdateUserUseCaseImpl;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCreatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedPayload;
@@ -39,12 +39,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class UserKafkaConsumerAdapterImplTest {
 
-  @InjectMocks private UserKafkaConsumerAdapterImpl userKafkaConsumer;
+  @InjectMocks private UserKafkaConsumerAdapterImpl userKafkaConsumerAdapterImpl;
 
-  @Mock private CreateUserUseCase createUserUseCase;
-  @Mock private UpdateUserUseCase updateUserUseCase;
-  @Mock private DeleteUserUseCase deleteUserUseCase;
-  @Mock private PersistInboxUseCase persistInboxUseCase;
+  @Mock private CreateUserUseCaseImpl createUserUseCaseImpl;
+  @Mock private UpdateUserUseCaseImpl updateUserUseCaseImpl;
+  @Mock private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
+  @Mock private PersistInboxUseCaseImpl persistInboxUseCaseImpl;
 
   @Spy
   private CreateUserCommandMapper createUserCommandMapper =
@@ -69,10 +69,10 @@ class UserKafkaConsumerAdapterImplTest {
     final UserCreatedPayload message =
         UserCreatedPayloadTestDataBuilder.builder().build().userCreatedPayload();
 
-    userKafkaConsumer.listenUserCreated(message);
+    userKafkaConsumerAdapterImpl.listenUserCreated(message);
 
-    Mockito.verify(createUserUseCase).execute(Mockito.any(CreateUserCommand.class));
-    Mockito.verifyNoInteractions(persistInboxUseCase);
+    Mockito.verify(createUserUseCaseImpl).execute(Mockito.any(CreateUserCommand.class));
+    Mockito.verifyNoInteractions(persistInboxUseCaseImpl);
   }
 
   @Test
@@ -87,15 +87,15 @@ class UserKafkaConsumerAdapterImplTest {
             .build()
             .date();
     Mockito.doThrow(new IllegalStateException("command failed"))
-        .when(createUserUseCase)
+        .when(createUserUseCaseImpl)
         .execute(Mockito.any(CreateUserCommand.class));
 
-    userKafkaConsumer.listenUserCreated(message);
+    userKafkaConsumerAdapterImpl.listenUserCreated(message);
 
-    Mockito.verify(createUserUseCase).execute(Mockito.any(CreateUserCommand.class));
+    Mockito.verify(createUserUseCaseImpl).execute(Mockito.any(CreateUserCommand.class));
     final ArgumentCaptor<RegisterInboxCommand> inboxCaptor =
         ArgumentCaptor.forClass(RegisterInboxCommand.class);
-    Mockito.verify(persistInboxUseCase).execute(inboxCaptor.capture());
+    Mockito.verify(persistInboxUseCaseImpl).execute(inboxCaptor.capture());
     final RegisterInboxCommand expected =
         RegisterInboxCommandTestDataBuilder.builder()
             .data(message.getData_())
@@ -111,10 +111,10 @@ class UserKafkaConsumerAdapterImplTest {
     final UserUpdatedPayload message =
         UserUpdatedPayloadTestDataBuilder.builder().build().userUpdatedPayload();
 
-    userKafkaConsumer.listenUserUpdated(message);
+    userKafkaConsumerAdapterImpl.listenUserUpdated(message);
 
-    Mockito.verify(updateUserUseCase).execute(Mockito.any(UpdateUserCommand.class));
-    Mockito.verifyNoInteractions(persistInboxUseCase);
+    Mockito.verify(updateUserUseCaseImpl).execute(Mockito.any(UpdateUserCommand.class));
+    Mockito.verifyNoInteractions(persistInboxUseCaseImpl);
   }
 
   @Test
@@ -129,15 +129,15 @@ class UserKafkaConsumerAdapterImplTest {
             .build()
             .date();
     Mockito.doThrow(new IllegalStateException("command failed"))
-        .when(updateUserUseCase)
+        .when(updateUserUseCaseImpl)
         .execute(Mockito.any(UpdateUserCommand.class));
 
-    userKafkaConsumer.listenUserUpdated(message);
+    userKafkaConsumerAdapterImpl.listenUserUpdated(message);
 
-    Mockito.verify(updateUserUseCase).execute(Mockito.any(UpdateUserCommand.class));
+    Mockito.verify(updateUserUseCaseImpl).execute(Mockito.any(UpdateUserCommand.class));
     final ArgumentCaptor<RegisterInboxCommand> inboxCaptor =
         ArgumentCaptor.forClass(RegisterInboxCommand.class);
-    Mockito.verify(persistInboxUseCase).execute(inboxCaptor.capture());
+    Mockito.verify(persistInboxUseCaseImpl).execute(inboxCaptor.capture());
     final RegisterInboxCommand expected =
         RegisterInboxCommandTestDataBuilder.builder()
             .data(message.getData_())
@@ -154,10 +154,10 @@ class UserKafkaConsumerAdapterImplTest {
     final UserDeletedPayload message =
         UserDeletedPayloadTestDataBuilder.builder().build().userDeletedPayload();
 
-    userKafkaConsumer.listenUserDeleted(message);
+    userKafkaConsumerAdapterImpl.listenUserDeleted(message);
 
-    Mockito.verify(deleteUserUseCase).execute(Mockito.any(DeleteUserCommand.class));
-    Mockito.verifyNoInteractions(persistInboxUseCase);
+    Mockito.verify(deleteUserUseCaseImpl).execute(Mockito.any(DeleteUserCommand.class));
+    Mockito.verifyNoInteractions(persistInboxUseCaseImpl);
   }
 
   @Test
@@ -172,15 +172,15 @@ class UserKafkaConsumerAdapterImplTest {
             .build()
             .date();
     Mockito.doThrow(new IllegalStateException("command failed"))
-        .when(deleteUserUseCase)
+        .when(deleteUserUseCaseImpl)
         .execute(Mockito.any(DeleteUserCommand.class));
 
-    userKafkaConsumer.listenUserDeleted(message);
+    userKafkaConsumerAdapterImpl.listenUserDeleted(message);
 
-    Mockito.verify(deleteUserUseCase).execute(Mockito.any(DeleteUserCommand.class));
+    Mockito.verify(deleteUserUseCaseImpl).execute(Mockito.any(DeleteUserCommand.class));
     final ArgumentCaptor<RegisterInboxCommand> inboxCaptor =
         ArgumentCaptor.forClass(RegisterInboxCommand.class);
-    Mockito.verify(persistInboxUseCase).execute(inboxCaptor.capture());
+    Mockito.verify(persistInboxUseCaseImpl).execute(inboxCaptor.capture());
     final RegisterInboxCommand expected =
         RegisterInboxCommandTestDataBuilder.builder()
             .data(message.getData_())

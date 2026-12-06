@@ -4,7 +4,6 @@ import com.architecture.hexagonal.application.logging.ApplicationLogMessage;
 import com.architecture.hexagonal.application.mapper.user.UserCreatedEventMapper;
 import com.architecture.hexagonal.application.mapper.user.UserDeletedEventMapper;
 import com.architecture.hexagonal.application.mapper.user.UserUpdatedEventMapper;
-import com.architecture.hexagonal.application.service.user.UserService;
 import com.architecture.hexagonal.domain.annotation.ApplicationService;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.exception.ResourceNotFoundException;
@@ -30,14 +29,13 @@ import org.apache.commons.lang3.StringUtils;
 @ApplicationService
 @RequiredArgsConstructor
 @Slf4j
-public class UserServiceImpl implements UserService {
+public class UserServiceImpl {
   private final UserRepositoryReadPort userRepositoryReadPort;
   private final UserRepositoryWritePort userRepositoryWritePort;
   private final EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
   private final EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
   private final EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
 
-  @Override
   public User createUser(final @NonNull User user) {
     final User createdUser = userRepositoryWritePort.saveUser(user);
     final UserCreatedEvent event = UserCreatedEventMapper.INSTANCE.toUserCreatedEvent(createdUser);
@@ -54,7 +52,6 @@ public class UserServiceImpl implements UserService {
     return createdUser;
   }
 
-  @Override
   public User deleteUser(final @NonNull UUID userUuid) {
     final User deletedUser =
         userRepositoryWritePort
@@ -78,7 +75,6 @@ public class UserServiceImpl implements UserService {
     return deletedUser;
   }
 
-  @Override
   public void existsUser(final @NonNull UUID userUuid) {
     userRepositoryReadPort
         .findUserById(userUuid)
@@ -88,7 +84,6 @@ public class UserServiceImpl implements UserService {
                     ExceptionMessage.NOT_FOUND_DATA_MESSAGE + userUuid, FailureType.NON_RETRYABLE));
   }
 
-  @Override
   public User findUserById(final @NonNull UUID userUuid) {
     return userRepositoryReadPort
         .findUserById(userUuid)
@@ -98,19 +93,16 @@ public class UserServiceImpl implements UserService {
                     ExceptionMessage.NOT_FOUND_DATA_MESSAGE + userUuid, FailureType.NON_RETRYABLE));
   }
 
-  @Override
   public PaginationResultVo<User> getAllUsers(final @NonNull UserEmailCriteria userEmailCriteria) {
     return userRepositoryReadPort.getAllUsers(userEmailCriteria);
   }
 
-  @Override
   public PaginationResultVo<User> getAllUsers(
       final @NonNull UserEmailCriteria userEmailCriteria,
       final @NonNull PaginationVo paginationVo) {
     return userRepositoryReadPort.getAllUsers(userEmailCriteria, paginationVo);
   }
 
-  @Override
   public User patchUser(final @NonNull User user) {
     final UUID uuid = user.userId();
     final User currentUser =
@@ -132,7 +124,6 @@ public class UserServiceImpl implements UserService {
     return updatedUser;
   }
 
-  @Override
   public User updateUser(final @NonNull User user) {
     final UUID uuid = user.userId();
     userRepositoryReadPort

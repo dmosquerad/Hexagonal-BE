@@ -1,6 +1,5 @@
 package com.architecture.hexagonal.application.service.outbox.impl;
 
-import com.architecture.hexagonal.application.service.outbox.OutboxService;
 import com.architecture.hexagonal.domain.annotation.ApplicationService;
 import com.architecture.hexagonal.domain.model.criteria.outbox.OutboxStatusAndAggregateCriteria;
 import com.architecture.hexagonal.domain.model.entity.outbox.Outbox;
@@ -17,19 +16,17 @@ import lombok.RequiredArgsConstructor;
 
 @ApplicationService
 @RequiredArgsConstructor
-public class OutboxServiceImpl implements OutboxService {
+public class OutboxServiceImpl {
   private final OutboxRepositoryReadPort outboxRepositoryReadPort;
   private final OutboxRepositoryWritePort outboxRepositoryWritePort;
   private final OutboxProcess outboxProcess;
   private final SchedulerConfigurationPort schedulerConfigurationPort;
 
-  @Override
   public List<Outbox> find(
       final @NonNull OutboxStatusAndAggregateCriteria outboxStatusAndAggregateCriteria) {
     return outboxRepositoryReadPort.findByStatusAndAggregateType(outboxStatusAndAggregateCriteria);
   }
 
-  @Override
   public Outbox process(final @NonNull Outbox outbox) {
     final Outbox processingOutbox =
         outbox.toBuilder()

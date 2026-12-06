@@ -23,7 +23,7 @@ import org.springframework.test.context.ContextConfiguration;
 @ContextConfiguration(classes = MongodbTestApplication.class)
 class InboxRepositoryWriteMongodbAdapterImplTestIT extends MongodbIT {
 
-  @Autowired private InboxRepositoryWriteMongodbAdapterImpl inboxWriteMongodbAdapter;
+  @Autowired private InboxRepositoryWriteMongodbAdapterImpl inboxRepositoryWriteMongodbAdapterImpl;
   @Autowired private InboxWriteMongodbRepository inboxWriteMongodbRepository;
 
   @BeforeEach
@@ -36,7 +36,7 @@ class InboxRepositoryWriteMongodbAdapterImplTestIT extends MongodbIT {
     final Inbox inbox =
         InboxTestDataBuilder.<Object>builder().build().inbox();
 
-    final Inbox result = inboxWriteMongodbAdapter.save(inbox);
+    final Inbox result = inboxRepositoryWriteMongodbAdapterImpl.save(inbox);
 
     AssertionsForClassTypes.assertThat(result)
         .usingRecursiveComparison()
@@ -57,7 +57,7 @@ class InboxRepositoryWriteMongodbAdapterImplTestIT extends MongodbIT {
                     .payloadVo())
             .build();
 
-    inboxWriteMongodbAdapter.save(inboxWithTimestampPayload);
+    inboxRepositoryWriteMongodbAdapterImpl.save(inboxWithTimestampPayload);
 
     AssertionsForClassTypes.assertThat(inboxWriteMongodbRepository.count()).isEqualTo(1);
     final InboxDao savedInbox = inboxWriteMongodbRepository.findAll().getFirst();
@@ -69,7 +69,7 @@ class InboxRepositoryWriteMongodbAdapterImplTestIT extends MongodbIT {
   void claimPendingForProcessingShouldReturnClaimedInbox() {
     final Inbox pending =
         InboxTestDataBuilder.<Object>builder().build().inbox();
-    inboxWriteMongodbAdapter.save(pending);
+    inboxRepositoryWriteMongodbAdapterImpl.save(pending);
     final Inbox processing =
         pending.toBuilder()
             .status(StatusVo.PROCESSING)
@@ -85,7 +85,7 @@ class InboxRepositoryWriteMongodbAdapterImplTestIT extends MongodbIT {
             .build();
 
     final Optional<Inbox> result =
-        inboxWriteMongodbAdapter.claimPendingForProcessing(processing);
+        inboxRepositoryWriteMongodbAdapterImpl.claimPendingForProcessing(processing);
 
     AssertionsForClassTypes.assertThat(result).contains(processing);
   }
@@ -97,10 +97,10 @@ class InboxRepositoryWriteMongodbAdapterImplTestIT extends MongodbIT {
             .status(StatusVo.PROCESSING)
             .build()
             .inbox();
-    inboxWriteMongodbAdapter.save(processing);
+    inboxRepositoryWriteMongodbAdapterImpl.save(processing);
 
     final Optional<Inbox> result =
-        inboxWriteMongodbAdapter.claimPendingForProcessing(processing);
+        inboxRepositoryWriteMongodbAdapterImpl.claimPendingForProcessing(processing);
 
     AssertionsForClassTypes.assertThat(result).isEmpty();
   }
@@ -109,7 +109,7 @@ class InboxRepositoryWriteMongodbAdapterImplTestIT extends MongodbIT {
   void upsertByMessageIdentityShouldUpdateInboxStatusAndRetryData() {
     final Inbox pending =
         InboxTestDataBuilder.<Object>builder().build().inbox();
-    inboxWriteMongodbAdapter.save(pending);
+    inboxRepositoryWriteMongodbAdapterImpl.save(pending);
     final Inbox processed =
         pending.toBuilder()
             .status(StatusVo.PROCESSED)
@@ -124,7 +124,7 @@ class InboxRepositoryWriteMongodbAdapterImplTestIT extends MongodbIT {
                         .toOffsetDateTime()))
             .build();
 
-    final Inbox result = inboxWriteMongodbAdapter.upsertByMessageIdentity(processed);
+    final Inbox result = inboxRepositoryWriteMongodbAdapterImpl.upsertByMessageIdentity(processed);
 
     AssertionsForClassTypes.assertThat(result)
         .usingRecursiveComparison()

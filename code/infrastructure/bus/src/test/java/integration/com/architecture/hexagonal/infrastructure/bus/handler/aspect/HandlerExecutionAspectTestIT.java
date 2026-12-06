@@ -4,11 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
-import com.architecture.hexagonal.application.service.email.EmailService;
-import com.architecture.hexagonal.application.service.user.UserService;
-import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.GetBlockedRulesUseCase;
+import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
+import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl.GetBlockedRulesUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.user.command.create.CreateUserUseCase;
 import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
 import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
@@ -42,10 +40,10 @@ class HandlerExecutionAspectTestIT {
   @MockitoBean private Validator validator;
   @MockitoBean private TransactionWriteBoundary transactionWriteBoundary;
   @MockitoBean private TransactionReadBoundary transactionReadBoundary;
-  @MockitoBean private EmailService emailService;
-  @MockitoBean private UserService userService;
-  @Autowired private CreateUserUseCase createUserUseCase;
-  @Autowired private GetBlockedRulesUseCase getBlockedRulesUseCase;
+  @MockitoBean private EmailServiceImpl emailServiceImpl;
+  @MockitoBean private UserServiceImpl userServiceImpl;
+  @Autowired private CreateUserUseCaseImpl createUserUseCaseImpl;
+  @Autowired private GetBlockedRulesUseCaseImpl getBlockedRulesUseCaseImpl;
 
   @Test
   void autoConfigurationInterceptsApplicationUseCases() {
@@ -56,8 +54,8 @@ class HandlerExecutionAspectTestIT {
     Mockito.when(transactionWriteBoundary.execute(Mockito.any())).thenReturn(user);
     Mockito.when(transactionReadBoundary.execute(Mockito.any())).thenReturn(emailBlockRules);
 
-    assertThat(createUserUseCase.execute(command)).isSameAs(user);
-    assertThat(getBlockedRulesUseCase.query()).isSameAs(emailBlockRules);
+    assertThat(createUserUseCaseImpl.execute(command)).isSameAs(user);
+    assertThat(getBlockedRulesUseCaseImpl.query()).isSameAs(emailBlockRules);
     Mockito.verify(validator).validate(command);
     Mockito.verifyNoMoreInteractions(validator);
   }
@@ -69,8 +67,8 @@ class HandlerExecutionAspectTestIT {
     final ConstraintViolation<CreateUserCommand> violation = Mockito.mock(ConstraintViolation.class);
     Mockito.when(validator.validate(command)).thenReturn(Set.of(violation));
 
-    assertThatThrownBy(() -> createUserUseCase.execute(command))
+    assertThatThrownBy(() -> createUserUseCaseImpl.execute(command))
         .isInstanceOf(ConstraintViolationException.class);
-    Mockito.verifyNoInteractions(transactionWriteBoundary, emailService, userService);
+    Mockito.verifyNoInteractions(transactionWriteBoundary, emailServiceImpl, userServiceImpl);
   }
 }

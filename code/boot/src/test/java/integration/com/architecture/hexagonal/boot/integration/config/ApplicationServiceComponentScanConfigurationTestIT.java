@@ -23,17 +23,17 @@ import com.architecture.hexagonal.application.service.email.impl.EmailServiceImp
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.application.service.inbox.impl.InboxServiceImpl;
 import com.architecture.hexagonal.application.service.outbox.impl.OutboxServiceImpl;
-import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.GetBlockedRulesUseCase;
-import com.architecture.hexagonal.application.usecase.inbox.command.persist.PersistInboxUseCase;
-import com.architecture.hexagonal.application.usecase.inbox.command.retry.RetryInboxUseCase;
-import com.architecture.hexagonal.application.usecase.outbox.command.retry.RetryOutboxUseCase;
-import com.architecture.hexagonal.application.usecase.user.command.create.CreateUserUseCase;
-import com.architecture.hexagonal.application.usecase.user.command.delete.DeleteUserUseCase;
-import com.architecture.hexagonal.application.usecase.user.command.patch.PatchUserUseCase;
-import com.architecture.hexagonal.application.usecase.user.command.update.UpdateUserUseCase;
-import com.architecture.hexagonal.application.usecase.user.query.exists.UserExistsUseCase;
-import com.architecture.hexagonal.application.usecase.user.query.findbyid.FindUserByUserIdUseCase;
-import com.architecture.hexagonal.application.usecase.user.query.getall.GetAllUsersUseCase;
+import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl.GetBlockedRulesUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.inbox.command.persist.impl.PersistInboxUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.inbox.command.retry.impl.RetryInboxUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.outbox.command.retry.impl.RetryOutboxUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.user.command.delete.impl.DeleteUserUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.user.command.patch.impl.PatchUserUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.user.command.update.impl.UpdateUserUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.user.query.exists.impl.UserExistsUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.user.query.findbyid.impl.FindUserByUserIdUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.user.query.getall.impl.GetAllUsersUseCaseImpl;
 import com.architecture.hexagonal.infrastructure.bus.handler.aspect.HandlerExecutionAspect;
 import com.architecture.hexagonal.infrastructure.bus.handler.decorator.HandlerExecutionDecorator;
 import jakarta.validation.ConstraintViolation;
@@ -55,41 +55,41 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
       ApplicationServiceComponentScanConfiguration.class,
       ApplicationUseCaseComponentScanConfiguration.class
     })
-@EnableAspectJAutoProxy
+@EnableAspectJAutoProxy(proxyTargetClass = true)
 @Import({HandlerExecutionDecorator.class, HandlerExecutionAspect.class})
 class ApplicationServiceComponentScanConfigurationTestIT {
 
   @MockitoBean private Validator validator;
 
-  @Autowired private EmailServiceImpl emailService;
+  @Autowired private EmailServiceImpl emailServiceImpl;
 
-  @Autowired private UserServiceImpl userService;
+  @Autowired private UserServiceImpl userServiceImpl;
 
-  @Autowired private OutboxServiceImpl outboxService;
+  @Autowired private OutboxServiceImpl outboxServiceImpl;
 
-  @Autowired private InboxServiceImpl inboxService;
+  @Autowired private InboxServiceImpl inboxServiceImpl;
 
-  @Autowired private GetBlockedRulesUseCase getBlockedRulesUseCase;
+  @Autowired private GetBlockedRulesUseCaseImpl getBlockedRulesUseCaseImpl;
 
-  @Autowired private CreateUserUseCase createUserUseCase;
+  @Autowired private CreateUserUseCaseImpl createUserUseCaseImpl;
 
-  @Autowired private DeleteUserUseCase deleteUserUseCase;
+  @Autowired private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
 
-  @Autowired private UserExistsUseCase userExistsUseCase;
+  @Autowired private UserExistsUseCaseImpl userExistsUseCaseImpl;
 
-  @Autowired private FindUserByUserIdUseCase findUserByUserIdUseCase;
+  @Autowired private FindUserByUserIdUseCaseImpl findUserByUserIdUseCaseImpl;
 
-  @Autowired private GetAllUsersUseCase getAllUsersUseCase;
+  @Autowired private GetAllUsersUseCaseImpl getAllUsersUseCaseImpl;
 
-  @Autowired private PatchUserUseCase patchUserUseCase;
+  @Autowired private PatchUserUseCaseImpl patchUserUseCaseImpl;
 
-  @Autowired private UpdateUserUseCase updateUserUseCase;
+  @Autowired private UpdateUserUseCaseImpl updateUserUseCaseImpl;
 
-  @Autowired private RetryOutboxUseCase retryOutboxUseCase;
+  @Autowired private RetryOutboxUseCaseImpl retryOutboxUseCaseImpl;
 
-  @Autowired private PersistInboxUseCase persistInboxUseCase;
+  @Autowired private PersistInboxUseCaseImpl persistInboxUseCaseImpl;
 
-  @Autowired private RetryInboxUseCase retryInboxUseCase;
+  @Autowired private RetryInboxUseCaseImpl retryInboxUseCaseImpl;
 
   @MockitoBean private EmailConfigurationPort emailConfigurationPort;
 
@@ -123,21 +123,21 @@ class ApplicationServiceComponentScanConfigurationTestIT {
 
   @Test
   void shouldRegisterApplicationServicesAndUseCases() {
-    Assertions.assertThat(emailService).isNotNull();
-    Assertions.assertThat(userService).isNotNull();
-    Assertions.assertThat(outboxService).isNotNull();
-    Assertions.assertThat(inboxService).isNotNull();
-    Assertions.assertThat(getBlockedRulesUseCase).isNotNull();
-    Assertions.assertThat(createUserUseCase).isNotNull();
-    Assertions.assertThat(deleteUserUseCase).isNotNull();
-    Assertions.assertThat(userExistsUseCase).isNotNull();
-    Assertions.assertThat(findUserByUserIdUseCase).isNotNull();
-    Assertions.assertThat(getAllUsersUseCase).isNotNull();
-    Assertions.assertThat(patchUserUseCase).isNotNull();
-    Assertions.assertThat(updateUserUseCase).isNotNull();
-    Assertions.assertThat(retryOutboxUseCase).isNotNull();
-    Assertions.assertThat(persistInboxUseCase).isNotNull();
-    Assertions.assertThat(retryInboxUseCase).isNotNull();
-    Assertions.assertThat(AopUtils.isAopProxy(retryInboxUseCase)).isTrue();
+    Assertions.assertThat(emailServiceImpl).isNotNull();
+    Assertions.assertThat(userServiceImpl).isNotNull();
+    Assertions.assertThat(outboxServiceImpl).isNotNull();
+    Assertions.assertThat(inboxServiceImpl).isNotNull();
+    Assertions.assertThat(getBlockedRulesUseCaseImpl).isNotNull();
+    Assertions.assertThat(createUserUseCaseImpl).isNotNull();
+    Assertions.assertThat(deleteUserUseCaseImpl).isNotNull();
+    Assertions.assertThat(userExistsUseCaseImpl).isNotNull();
+    Assertions.assertThat(findUserByUserIdUseCaseImpl).isNotNull();
+    Assertions.assertThat(getAllUsersUseCaseImpl).isNotNull();
+    Assertions.assertThat(patchUserUseCaseImpl).isNotNull();
+    Assertions.assertThat(updateUserUseCaseImpl).isNotNull();
+    Assertions.assertThat(retryOutboxUseCaseImpl).isNotNull();
+    Assertions.assertThat(persistInboxUseCaseImpl).isNotNull();
+    Assertions.assertThat(retryInboxUseCaseImpl).isNotNull();
+    Assertions.assertThat(AopUtils.isAopProxy(retryInboxUseCaseImpl)).isTrue();
   }
 }

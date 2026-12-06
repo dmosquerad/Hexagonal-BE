@@ -3,7 +3,7 @@ package com.architecture.hexagonal.infrastructure.inbound.job.scheduled.inbox.ex
 import com.architecture.hexagonal.domain.databuilder.model.vo.inbox.SchedulerInboxConfigurationVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.vo.inbox.SchedulerInboxConfigurationVo;
 import com.architecture.hexagonal.domain.port.out.configuration.SchedulerConfigurationPort;
-import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.inbox.adapter.InboxSchedulerAdapter;
+import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.inbox.adapter.impl.InboxSchedulerAdapterImpl;
 import java.time.Duration;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -19,7 +19,7 @@ import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 class InboxSchedulerImplTest {
 
   @InjectMocks private InboxSchedulerImpl inboxSchedulerImpl;
-  @Mock private InboxSchedulerAdapter inboxSchedulerAdapter;
+  @Mock private InboxSchedulerAdapterImpl inboxSchedulerAdapterImpl;
   @Mock private SchedulerConfigurationPort schedulerConfigurationPort;
   @Mock private ScheduledTaskRegistrar scheduledTaskRegistrar;
 
@@ -42,12 +42,12 @@ class InboxSchedulerImplTest {
     Mockito.verify(schedulerConfigurationPort).getInboxScheduler();
 
     processCaptor.getValue().run();
-    Mockito.verify(inboxSchedulerAdapter).scheduleProcess();
+    Mockito.verify(inboxSchedulerAdapterImpl).scheduleProcess();
   }
 
   @Test
   void scheduleProcessShouldDispatchInboxRetryCommand() {
     inboxSchedulerImpl.scheduleProcess();
-    Mockito.verify(inboxSchedulerAdapter).scheduleProcess();
+    Mockito.verify(inboxSchedulerAdapterImpl).scheduleProcess();
   }
 }

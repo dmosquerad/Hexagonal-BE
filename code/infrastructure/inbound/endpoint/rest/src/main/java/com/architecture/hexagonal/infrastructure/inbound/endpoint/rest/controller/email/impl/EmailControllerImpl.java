@@ -1,0 +1,20 @@
+package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller.email.impl;
+
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.controller.EmailsApi;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.EmailBlockRulesResponseDto;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.mail.impl.EmailControllerAdapterImpl;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequiredArgsConstructor
+public class EmailControllerImpl implements EmailsApi {
+
+  private final EmailControllerAdapterImpl emailControllerAdapterImpl;
+
+  @Override
+  public ResponseEntity<EmailBlockRulesResponseDto> getBlockedRules() {
+    return ResponseEntity.ok(emailControllerAdapterImpl.getBlockedRules());
+  }
+}
