@@ -29,6 +29,10 @@
     <!-- ============================================ -->
     <spring-cloud.version>2025.1.4</spring-cloud.version>
     <!-- ============================================ -->
+    <!-- SHEDLOCK -->
+    <!-- ============================================ -->
+    <shedlock.version>7.12.0</shedlock.version>
+    <!-- ============================================ -->
     <!-- MAPSTRUCT -->
     <!-- ============================================ -->
     <mapstruct.version>1.6.3</mapstruct.version>
@@ -121,12 +125,7 @@
       </dependency>
       <dependency>
         <groupId>${project.groupId}</groupId>
-        <artifactId>scheduled-outbox</artifactId>
-        <version>${project.version}</version>
-      </dependency>
-      <dependency>
-        <groupId>${project.groupId}</groupId>
-        <artifactId>scheduled-inbox</artifactId>
+        <artifactId>scheduled</artifactId>
         <version>${project.version}</version>
       </dependency>
       <!-- ============================================ -->
@@ -140,6 +139,11 @@
       <dependency>
         <groupId>${project.groupId}</groupId>
         <artifactId>database-mongodb</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>${project.groupId}</groupId>
+        <artifactId>database-redis</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -211,6 +215,19 @@
         <version>${spring-cloud.version}</version>
         <type>pom</type>
         <scope>import</scope>
+      </dependency>
+      <!-- ============================================ -->
+      <!-- SHEDLOCK -->
+      <!-- ============================================ -->
+      <dependency>
+        <groupId>net.javacrumbs.shedlock</groupId>
+        <artifactId>shedlock-core</artifactId>
+        <version>${shedlock.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>net.javacrumbs.shedlock</groupId>
+        <artifactId>shedlock-provider-redis-spring</artifactId>
+        <version>${shedlock.version}</version>
       </dependency>
       <!-- ============================================ -->
       <!-- MOTHER TEST -->

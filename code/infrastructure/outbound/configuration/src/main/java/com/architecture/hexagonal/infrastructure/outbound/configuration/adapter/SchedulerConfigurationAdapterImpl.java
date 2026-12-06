@@ -20,6 +20,7 @@ public class SchedulerConfigurationAdapterImpl implements SchedulerConfiguration
   public SchedulerOutboxConfigurationVo getOutboxScheduler() {
     return SchedulerOutboxConfigurationVo.builder()
         .pollingInterval(schedulerOutboxConfig.getPollingInterval())
+        .lockAtMostFor(schedulerOutboxConfig.getLockAtMostFor())
         .maxRetries(schedulerOutboxConfig.getMaxRetries())
         .build();
   }
@@ -28,6 +29,7 @@ public class SchedulerConfigurationAdapterImpl implements SchedulerConfiguration
   public SchedulerInboxConfigurationVo getInboxScheduler() {
     return SchedulerInboxConfigurationVo.builder()
         .pollingInterval(schedulerInboxConfig.getPollingInterval())
+        .lockAtMostFor(schedulerInboxConfig.getLockAtMostFor())
         .maxRetries(schedulerInboxConfig.getMaxRetries())
         .build();
   }

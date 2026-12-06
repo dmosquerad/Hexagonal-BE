@@ -5,6 +5,7 @@ spring:
       - classpath:application-restserver.yml
       - classpath:application-postgresql.yml
       - classpath:application-mongodb.yml
+      - classpath:application-redis.yml
       - classpath:application-configuration.yml
       - classpath:application-rabbitmq.yml
       - classpath:application-messaging-kafka.yml

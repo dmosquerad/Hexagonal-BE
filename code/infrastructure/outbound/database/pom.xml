@@ -14,5 +14,6 @@
     <modules>
         <module>postgresql</module>
         <module>mongodb</module>
+        <module>redis</module>
     </modules>
 </project>

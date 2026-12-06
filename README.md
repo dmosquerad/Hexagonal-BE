@@ -12,7 +12,7 @@ It is organized around these main Maven modules:
 
 - **Domain**: business model, core rules, and ports, framework-agnostic
 - **Application**: use cases and services that orchestrate the domain
-- **Infrastructure**: inbound adapters (REST, Kafka, schedulers), outbound adapters (PostgreSQL, MongoDB, RabbitMQ, configuration), and the Outbox/Inbox processing components
+- **Infrastructure**: inbound adapters (REST, Kafka, schedulers), outbound adapters (PostgreSQL, MongoDB, Redis datastore, RabbitMQ, configuration), and the Outbox/Inbox processing components
 - **Contract**: OpenAPI and AsyncAPI contracts for external HTTP and messaging integrations
 - **Boot**: Spring Boot composition root and runtime wiring
 
@@ -23,7 +23,7 @@ The API follows a **contract-first** approach with OpenAPI, includes unit/integr
 ### Tech Stack
 
 - **Java** and **Spring Boot** (Maven multi-module build)
-- **PostgreSQL** (user data), **MongoDB** (Outbox/Inbox events)
+- **PostgreSQL** (user data), **MongoDB** (Outbox/Inbox events), **Redis** (key-value storage for Spring Cache and ShedLock)
 - **RabbitMQ** (user events published through Spring Cloud Stream) and **Apache Kafka** (user events consumed through Spring Cloud Stream)
 - **MapStruct** and **Lombok** for mapping and boilerplate
 - **springdoc-openapi** for API documentation
@@ -62,9 +62,7 @@ Hexagonal-BE/
 │   │   ├── bus/                             # Cross-cutting handler execution aspects and decorators
 │   │   ├── inbound/
 │   │   │   ├── endpoint/rest/               # REST controllers/adapters in impl/ packages, DTO mappers, exception handling
-│   │   │   ├── job/scheduled/
-│   │   │   │   ├── outbox/                  # Outbox polling scheduler and impl/
-│   │   │   │   └── inbox/                   # Inbox polling scheduler and impl/
+│   │   │   ├── job/scheduled/               # Inbox and Outbox polling schedulers
 │   │   │   └── messaging/kafka/             # Kafka stream functions, consumer implementations and mappers
 │   │   ├── inbox/                           # Inbox persistence and processing service
 │   │   ├── outbox/                          # Outbox processing service and message mappers
@@ -73,13 +71,14 @@ Hexagonal-BE/
 │   │   │   ├── database/
 │   │   │   │   ├── postgresql/              # User persistence (JPA / PostgreSQL)
 │   │   │   │   └── mongodb/                 # Outbox and Inbox event storage (MongoDB)
+│   │   │   │   └── redis/                   # Redis datastore, Spring Cache and scheduler locks
 │   │   │   └── event/rabbitmq/              # RabbitMQ publisher adapter (Spring Cloud Stream)
 │   │   └── transaction/                     # Read/write transaction boundaries
 │   └── boot/                                # Spring Boot composition root and runtime configuration
 ├── e2e/
 │   └── karate/                              # End-to-end API tests (Karate)
 └── deployment/
-    └── docker/                              # Docker Compose and init scripts (PostgreSQL, MongoDB, Kafka)
+    └── docker/                              # Docker Compose and init scripts (PostgreSQL, MongoDB, Redis, Kafka)
 ```
 
 Each Maven module uses `src/main/java` for production code and `src/test/java` for tests, organized into `unit`, `integration`, `architecture`, and `databuilder` directories. Integration tests use the `*TestIT` naming convention and run with the `integration-tests` profile.
@@ -123,6 +122,7 @@ flowchart TB
         REPO_PORT["Repository ports"]
         CONFIG_PORT["Configuration ports"]
         TX_PORT["Transaction boundaries"]
+        SCHEDULER_LOCK_PORT["SchedulerLockPort"]
         PROCESS_PORT["InboxProcess · OutboxProcess"]
         EVENT_PORT["Typed EventPublisher ports"]
     end
@@ -132,13 +132,15 @@ flowchart TB
         subgraph OUTBOUND_ADAPTERS["Outbound adapters"]
             direction LR
             DATABASE_ADAPTER["Database adapter"]
-            CONFIG["Configuration adapters"]
+            CONFIG["Configuration adapters<br/>read configuration values"]
+            REDIS_LOCK_ADAPTER["SchedulerLockShedLockAdapterImpl"]
             EVENT["RabbitMQ event publishers"]
         end
         subgraph EXTERNAL_CONNECTORS["External connectors"]
             direction LR
             POSTGRES_CONNECTION["PostgreSQL connection"]
             MONGO_CONNECTION["MongoDB connection"]
+            REDIS_CONNECTION["Redis connection"]
             PRODUCER["UserEventsProducerImpl<br/>AFTER_COMMIT · StreamBridge"]
         end
     end
@@ -153,6 +155,7 @@ flowchart TB
         subgraph CROSS_CUTTING["Cross-cutting infrastructure"]
             direction LR
             TX["Spring transaction boundaries"]
+            CACHE["Spring Cache"]
         end
     end
 
@@ -162,7 +165,9 @@ flowchart TB
         KAFKA_BROKER([Kafka])
         POSTGRES[(PostgreSQL)]
         MONGO[(MongoDB)]
+        REDIS[(Redis)]
         RABBIT[(RabbitMQ)]
+        CONFIG_FILE[(application-configuration.yml)]
     end
 
     CLIENT --> REST
@@ -175,6 +180,7 @@ flowchart TB
     KAFKA_ADAPTER --> UC
     SCHED --> INBOX_ADAPTER
     SCHED --> OUTBOX_ADAPTER
+    SCHED --> SCHEDULER_LOCK_PORT
     INBOX_ADAPTER --> UC
     OUTBOX_ADAPTER --> UC
     UC --> PROCESS_PORT
@@ -189,14 +195,19 @@ flowchart TB
     SERVICES --> CONFIG_PORT
     SERVICES --> EVENT_PORT
     REPO_PORT --> DATABASE_ADAPTER
+    SCHEDULER_LOCK_PORT --> REDIS_LOCK_ADAPTER
     CONFIG_PORT --> CONFIG
+    CONFIG_FILE --> CONFIG
     TX_PORT --> TX
+    REDIS_LOCK_ADAPTER --> REDIS_CONNECTION
+    CACHE --> REDIS_CONNECTION
     EVENT_PORT --> EVENT
     EVENT --> PRODUCER
     DATABASE_ADAPTER --> POSTGRES_CONNECTION
     DATABASE_ADAPTER --> MONGO_CONNECTION
     POSTGRES_CONNECTION -- "connects to" --> POSTGRES
     MONGO_CONNECTION -- "connects to" --> MONGO
+    REDIS_CONNECTION -- "connects to" --> REDIS
     PRODUCER -- "publishes to" --> RABBIT
     PRODUCER -. "on publish failure: persist for retry" .-> REPO_PORT
 
@@ -211,12 +222,12 @@ flowchart TB
     classDef domain fill:#ede9fe,stroke:#8b5cf6,color:#312e81
     classDef infrastructure fill:#ffedd5,stroke:#f97316,color:#7c2d12
     classDef boot fill:#e2e8f0,stroke:#475569,color:#0f172a
-    class CLIENT,KAFKA_BROKER,POSTGRES,MONGO,RABBIT external
+    class CLIENT,KAFKA_BROKER,POSTGRES,MONGO,REDIS,RABBIT external
     class REST,KAFKA,SCHED inbound
     class EMAIL_ADAPTER,USER_ADAPTER,KAFKA_ADAPTER,INBOX_ADAPTER,OUTBOX_ADAPTER inbound
     class UC,SERVICES application
-    class MODEL,REPO_PORT,CONFIG_PORT,TX_PORT,PROCESS_PORT,EVENT_PORT domain
-    class INBOX,OUTBOX,DATABASE_ADAPTER,CONFIG,EVENT,PRODUCER,POSTGRES_CONNECTION,MONGO_CONNECTION,TX infrastructure
+    class MODEL,REPO_PORT,CONFIG_PORT,TX_PORT,SCHEDULER_LOCK_PORT,PROCESS_PORT,EVENT_PORT domain
+    class INBOX,OUTBOX,DATABASE_ADAPTER,CONFIG,REDIS_LOCK_ADAPTER,EVENT,PRODUCER,POSTGRES_CONNECTION,MONGO_CONNECTION,REDIS_CONNECTION,TX,CACHE infrastructure
     class BOOT_APP boot
 ```
 
@@ -235,7 +246,7 @@ cd deployment/docker
 docker compose up -d
 ```
 
-This starts **PostgreSQL** (port 5432), **MongoDB** (port 27017), **RabbitMQ** (ports 5672 / 15672), **Kafka** (port 9092), and Kafka UI (port 8090). The `kafka-init` service creates the `user` topic (3 partitions). PostgreSQL schema, seed data, indexes, and functions are loaded from `deployment/docker/postgres/`, and MongoDB initialization runs from `deployment/docker/mongo/`.
+This starts **PostgreSQL** (port 5432), **MongoDB** (port 27017), **Redis** (port 6379), **RabbitMQ** (ports 5672 / 15672), **Kafka** (port 9092), and Kafka UI (port 8090). The `kafka-init` service creates the `user` topic (3 partitions). PostgreSQL schema, seed data, indexes, and functions are loaded from `deployment/docker/postgres/`, and MongoDB initialization runs from `deployment/docker/mongo/`.
 
 ### 2. Build & Run
 ```bash
@@ -304,9 +315,9 @@ Provides cross-cutting execution behavior for application use-case handlers.
 #### Inbound — Scheduled Jobs (`code/infrastructure/inbound/job/scheduled`)
 Manages scheduled tasks that poll and process persisted events.
 
-**Modules:**
-- **Outbox** (`outbox/`): polls pending Outbox events with configurable retry policies
-- **Inbox** (`inbox/`): polls pending Inbox records and dispatches them to the application
+**Components:**
+- **Outbox**: polls pending Outbox events with configurable retry policies
+- **Inbox**: polls pending Inbox records and dispatches them to the application
 - `InboxSchedulerImpl` and `OutboxSchedulerImpl` configure Spring scheduling and delegate to the concrete `InboxSchedulerAdapterImpl` and `OutboxSchedulerAdapterImpl`, which invoke the retry use cases
 
 #### Inbound — REST (`code/infrastructure/inbound/endpoint/rest`)
@@ -334,6 +345,9 @@ Implements persistence with PostgreSQL and MongoDB through modular adapters.
 **Content:**
 - Data access abstractions for domain persistence
 - Database-specific adapters and configurations
+
+#### Outbound — Redis Database (`code/infrastructure/outbound/database/redis`)
+Provides Redis as a key-value datastore, including Spring Cache support through `@EnableCaching` and ShedLock-based distributed scheduler locks under the `lock/` package. Schedulers provide the lock name and duration through the shared lock port; Inbox and Outbox lock durations are configured independently under `scheduler.inbox.lock-at-most-for` and `scheduler.outbox.lock-at-most-for` in `application-configuration.yml`.
 
 #### Outbox (`code/infrastructure/outbox`)
 Publishes persisted outbox events to external messaging systems.
@@ -435,7 +449,9 @@ Karate tests are in `e2e/karate` and can run in 3 modes using `executionMode`:
 - **smoke**: runs only smoke-tagged tests (currently full E2E flow)
 - **features**: runs feature tests excluding smoke-tagged ones
 
-Feature folders: `users/`, `emails/`, and `outbox/` under `e2e/karate/src/test/resources/features/`.
+Feature folders: `users/`, `emails/`, `outbox/`, and `schedulers/` under `e2e/karate/src/test/resources/features/`.
+
+The Outbox Redis-lock feature expects a short polling interval so the event is published within the Karate wait after the lock is released. The E2E workflow sets `SCHEDULER_OUTBOX_POLLING_INTERVAL` to `PT2S` when starting the application.
 
 ```bash
 # Default (all)
@@ -446,6 +462,7 @@ mvn -f e2e/karate/pom.xml clean test -DexecutionMode=smoke
 
 # Feature suite excluding smoke
 mvn -f e2e/karate/pom.xml clean test -DexecutionMode=features
+
 ```
 
 Optional: override the API base URL if needed:
@@ -484,7 +501,8 @@ Application configuration is organized by concerns:
 - **Kafka consumer**: `code/infrastructure/inbound/messaging/kafka/src/main/resources/application-messaging-kafka.yml` - Kafka consumer configuration
 - **Database**: `code/infrastructure/outbound/database/postgresql/src/main/resources/application-postgresql.yml` - PostgreSQL persistence
 - **Database**: `code/infrastructure/outbound/database/mongodb/src/main/resources/application-mongodb.yml` - MongoDB persistence (Outbox and Inbox events)
+- **Redis**: `code/infrastructure/outbound/database/redis/src/main/resources/application-redis.yml` - Redis connection and cache TTL
 - **Message**: `code/infrastructure/outbound/event/rabbitmq/src/main/resources/application-rabbitmq.yml` - RabbitMQ / Spring Cloud Stream bindings
-- **Configuration**: `code/infrastructure/outbound/configuration/src/main/resources/application-configuration.yml` - Email block rules and scheduler policies
+- **Configuration**: `code/infrastructure/outbound/configuration/src/main/resources/application-configuration.yml` - Email block rules, scheduler policies and ShedLock TTL
 
 **Built as a practical Hexagonal Architecture example in Java.**
