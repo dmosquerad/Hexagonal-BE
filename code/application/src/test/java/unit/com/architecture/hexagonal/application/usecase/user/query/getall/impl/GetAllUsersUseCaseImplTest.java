@@ -16,9 +16,9 @@ import com.architecture.hexagonal.domain.model.vo.pagination.PaginationResultVo;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationVo;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBoundary;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -33,7 +33,13 @@ class GetAllUsersUseCaseImplTest {
 
   @Spy private TransactionReadBoundary transactionBoundary = new SpyTransactionReadBoundary();
 
-  @InjectMocks private GetAllUsersUseCaseImpl getAllUsersUseCaseImpl;
+  private GetAllUsersUseCaseImpl getAllUsersUseCaseImpl;
+
+  @BeforeEach
+  void setUp() {
+    getAllUsersUseCaseImpl =
+        new GetAllUsersUseCaseImpl(transactionBoundary, emailServiceImpl, userServiceImpl);
+  }
 
   @Test
   void applyShouldNotFetchBlockedRulesWhenBlockEmailIsNull() {

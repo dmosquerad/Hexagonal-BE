@@ -15,10 +15,10 @@ import com.architecture.hexagonal.infrastructure.outbound.database.mongodb.mappe
 import com.architecture.hexagonal.infrastructure.outbound.database.mongodb.repository.outbox.OutboxReadMongodbRepository;
 import java.util.List;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -27,14 +27,20 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class OutboxReadMongodbAdapterImplTest {
 
-  @InjectMocks
-  private OutboxRepositoryReadMongodbAdapterImpl outboxRepositoryReadMongodbAdapterImpl;
-
   @Mock private OutboxReadMongodbRepository outboxReadMongodbRepository;
 
   @Spy
   private OutboxDoFromMongodbMapper outboxDoFromMongodbMapper =
       Mappers.getMapper(OutboxDoFromMongodbMapper.class);
+
+  private OutboxRepositoryReadMongodbAdapterImpl outboxRepositoryReadMongodbAdapterImpl;
+
+  @BeforeEach
+  void setUp() {
+    outboxRepositoryReadMongodbAdapterImpl =
+        new OutboxRepositoryReadMongodbAdapterImpl(
+            outboxReadMongodbRepository, outboxDoFromMongodbMapper);
+  }
 
   @Test
   void findPendingEventsShouldReturnPendingEventsOrderedByCreatedAtWhenPendingEventsExist() {

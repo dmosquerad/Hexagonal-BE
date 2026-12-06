@@ -10,10 +10,10 @@ import com.architecture.hexagonal.infrastructure.outbound.database.postgresql.te
 import java.util.Optional;
 import java.util.UUID;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -22,15 +22,21 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class UserPostgresqlWriteAdapterImplTest {
 
-  @InjectMocks UserPostgresqlWriteAdapterImpl userPostgresqlWriteAdapterImpl;
-
-  @Mock UserPostgresqlWriteRepository userPostgresqlWriteRepository;
+  @Mock private UserPostgresqlWriteRepository userPostgresqlWriteRepository;
 
   @Spy
-  UserFromPostgresqlMapper userFromPostgresqlMapper =
+  private UserFromPostgresqlMapper userFromPostgresqlMapper =
       Mappers.getMapper(UserFromPostgresqlMapper.class);
 
-  @Spy UserDaoMapper userDaoMapper = Mappers.getMapper(UserDaoMapper.class);
+  @Spy private UserDaoMapper userDaoMapper = Mappers.getMapper(UserDaoMapper.class);
+  private UserPostgresqlWriteAdapterImpl userPostgresqlWriteAdapterImpl;
+
+  @BeforeEach
+  void setUp() {
+    userPostgresqlWriteAdapterImpl =
+        new UserPostgresqlWriteAdapterImpl(
+            userPostgresqlWriteRepository, userFromPostgresqlMapper, userDaoMapper);
+  }
 
   @Test
   void saveUserShouldPersistUserWhenUserIsValid() {

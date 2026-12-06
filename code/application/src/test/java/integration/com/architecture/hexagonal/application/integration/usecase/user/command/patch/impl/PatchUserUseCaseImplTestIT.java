@@ -16,14 +16,13 @@ import com.architecture.hexagonal.domain.model.event.user.UserDeletedEvent;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.user.User;
-import com.architecture.hexagonal.domain.model.vo.email.EmailVo;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.assertj.core.api.AssertionsForClassTypes;
 import org.mockito.AdditionalAnswers;
 import org.mockito.ArgumentMatchers;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -38,19 +37,15 @@ class PatchUserUseCaseImplTestIT {
   @Mock private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
   @Mock private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
   @Mock private EmailConfigurationPort emailConfigurationPort;
-  @Mock private UserServiceImpl userServiceImplMock;
-  @Mock private EmailServiceImpl emailServiceImplMock;
 
   @Spy private SpyTransactionWriteBoundary transactionWriteBoundary =
       new SpyTransactionWriteBoundary();
 
-  @InjectMocks private EmailServiceImpl emailServiceImpl;
-  @InjectMocks private PatchUserUseCaseImpl patchUserUseCaseImpl;
+  private PatchUserUseCaseImpl patchUserUseCaseImpl;
 
-  @Test
-  void patchUserUseCaseShouldReturnPatchedUserWhenCommandIsExecuted() {
-    final PatchUserCommand command =
-        PatchUserInputTestDataBuilder.builder().build().patchUserInput();
+  @BeforeEach
+  void setUp() {
+    final EmailServiceImpl emailServiceImpl = new EmailServiceImpl(emailConfigurationPort);
     final UserServiceImpl userServiceImpl =
         new UserServiceImpl(
             userRepositoryReadPort,
@@ -58,17 +53,16 @@ class PatchUserUseCaseImplTestIT {
             userCreatedEventPublisher,
             userDeletedEventPublisher,
             userUpdatedEventPublisher);
+    patchUserUseCaseImpl =
+        new PatchUserUseCaseImpl(transactionWriteBoundary, emailServiceImpl, userServiceImpl);
+  }
+
+  @Test
+  void patchUserUseCaseShouldReturnPatchedUserWhenCommandIsExecuted() {
+    final PatchUserCommand command =
+        PatchUserInputTestDataBuilder.builder().build().patchUserInput();
     Mockito.when(emailConfigurationPort.getBlockedRules())
         .thenReturn(EmailBlockRulesVoTestDataBuilder.builder().build().emailBlockRulesVo());
-    Mockito.when(
-            emailServiceImplMock.isEmailBlocked(
-                ArgumentMatchers.any(EmailVo.class)))
-        .thenAnswer(
-            AdditionalAnswers.answer(
-                (EmailVo email) -> emailServiceImpl.isEmailBlocked(email)));
-    Mockito.when(userServiceImplMock.patchUser(ArgumentMatchers.any(User.class)))
-        .thenAnswer(
-            AdditionalAnswers.answer((User user) -> userServiceImpl.patchUser(user)));
     Mockito.when(userRepositoryWritePort.saveUser(ArgumentMatchers.any(User.class)))
         .thenAnswer(AdditionalAnswers.returnsFirstArg());
     final User existingUser =
@@ -85,9 +79,7 @@ class PatchUserUseCaseImplTestIT {
     Mockito.verify(transactionWriteBoundary).execute(ArgumentMatchers.any());
     AssertionsForClassTypes.assertThat(result.name()).isEqualTo(command.name());
     AssertionsForClassTypes.assertThat(result.email().getEmail()).isEqualTo(command.email());
-    Mockito.verify(emailServiceImplMock)
-        .isEmailBlocked(ArgumentMatchers.any(EmailVo.class));
-    Mockito.verify(userServiceImplMock).patchUser(ArgumentMatchers.any(User.class));
+    Mockito.verify(emailConfigurationPort).getBlockedRules();
     Mockito.verify(userRepositoryReadPort).findUserById(command.userId());
     Mockito.verify(userRepositoryWritePort).saveUser(ArgumentMatchers.any(User.class));
     Mockito.verify(userUpdatedEventPublisher)

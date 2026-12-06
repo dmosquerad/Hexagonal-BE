@@ -10,9 +10,9 @@ import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databui
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databuilder.message.UserDeletedPayloadTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databuilder.message.UserUpdatedPayloadTestDataBuilder;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -20,9 +20,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class UserKafkaConsumerImplTest {
 
-  @InjectMocks private UserKafkaConsumerImpl userKafkaConsumerImpl;
-
   @Mock private UserKafkaConsumerAdapterImpl userKafkaConsumerAdapterImpl;
+  private UserKafkaConsumerImpl userKafkaConsumerImpl;
+
+  @BeforeEach
+  void setUp() {
+    userKafkaConsumerImpl = new UserKafkaConsumerImpl(userKafkaConsumerAdapterImpl);
+  }
 
   @Test
   void listenUserCreatedShouldDelegateToAdapter() {

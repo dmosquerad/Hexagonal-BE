@@ -16,13 +16,11 @@ import com.architecture.hexagonal.domain.model.event.user.UserUpdatedEvent;
 import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.user.User;
-import com.architecture.hexagonal.domain.model.vo.email.EmailVo;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.assertj.core.api.AssertionsForClassTypes;
-import org.mockito.AdditionalAnswers;
 import org.mockito.ArgumentMatchers;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -37,20 +35,15 @@ class CreateUserUseCaseImplTestIT {
   @Mock private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
   @Mock private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
   @Mock private EmailConfigurationPort emailConfigurationPort;
-  @Mock private UserServiceImpl userServiceImplMock;
-  @Mock private EmailServiceImpl emailServiceImplMock;
 
   @Spy private SpyTransactionWriteBoundary transactionWriteBoundary =
       new SpyTransactionWriteBoundary();
 
-  @InjectMocks private EmailServiceImpl emailServiceImpl;
-  @InjectMocks private CreateUserUseCaseImpl createUserUseCaseImpl;
+  private CreateUserUseCaseImpl createUserUseCaseImpl;
 
-  @Test
-  void createUserUseCaseShouldReturnCreatedUserWhenCommandIsExecuted() {
-    final CreateUserCommand command =
-        CreateUserInputTestDataBuilder.builder().build().createUserInput();
-    final User user = UserTestDataBuilder.builder().build().user();
+  @BeforeEach
+  void setUp() {
+    final EmailServiceImpl emailServiceImpl = new EmailServiceImpl(emailConfigurationPort);
     final UserServiceImpl userServiceImpl =
         new UserServiceImpl(
             userRepositoryReadPort,
@@ -58,24 +51,24 @@ class CreateUserUseCaseImplTestIT {
             userCreatedEventPublisher,
             userDeletedEventPublisher,
             userUpdatedEventPublisher);
+    createUserUseCaseImpl =
+        new CreateUserUseCaseImpl(transactionWriteBoundary, emailServiceImpl, userServiceImpl);
+  }
+
+  @Test
+  void createUserUseCaseShouldReturnCreatedUserWhenCommandIsExecuted() {
+    final CreateUserCommand command =
+        CreateUserInputTestDataBuilder.builder().build().createUserInput();
+    final User user = UserTestDataBuilder.builder().build().user();
 
     Mockito.when(emailConfigurationPort.getBlockedRules())
         .thenReturn(EmailBlockRulesVoTestDataBuilder.builder().build().emailBlockRulesVo());
-    Mockito.when(emailServiceImplMock.isEmailBlocked(ArgumentMatchers.any(EmailVo.class)))
-        .thenAnswer(
-            AdditionalAnswers.answer(
-                (EmailVo email) -> emailServiceImpl.isEmailBlocked(email)));
     Mockito.when(userRepositoryWritePort.saveUser(ArgumentMatchers.any(User.class)))
         .thenReturn(user);
-    Mockito.when(userServiceImplMock.createUser(ArgumentMatchers.any(User.class)))
-        .thenAnswer(
-            AdditionalAnswers.answer((User candidate) -> userServiceImpl.createUser(candidate)));
     final User result = createUserUseCaseImpl.execute(command);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(user);
     Mockito.verify(transactionWriteBoundary).execute(ArgumentMatchers.any());
-    Mockito.verify(emailServiceImplMock).isEmailBlocked(ArgumentMatchers.any(EmailVo.class));
-    Mockito.verify(userServiceImplMock).createUser(ArgumentMatchers.any(User.class));
     Mockito.verify(userRepositoryWritePort).saveUser(ArgumentMatchers.any(User.class));
     Mockito.verify(userCreatedEventPublisher)
         .publish(ArgumentMatchers.any(UserCreatedEvent.class));

@@ -5,10 +5,10 @@ import com.architecture.hexagonal.infrastructure.outbound.database.mongodb.data.
 import com.architecture.hexagonal.infrastructure.outbound.database.mongodb.databuilder.data.inbox.InboxDaoTestDataBuilder;
 import org.assertj.core.api.Assertions;
 import org.bson.Document;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -24,13 +24,18 @@ import org.springframework.data.mongodb.core.query.Update;
 @ExtendWith(MockitoExtension.class)
 class InboxWriteMongodbRepositoryImplTest {
 
-  @InjectMocks private InboxWriteMongodbRepositoryImpl inboxWriteMongodbRepositoryImpl;
-
   @Mock private MongoTemplate mongoTemplate;
   @Mock private ExecutableUpdate executableUpdate;
   @Mock private UpdateWithQuery updateWithQuery;
   @Mock private TerminatingUpdate terminatingUpdate;
   @Mock private TerminatingFindAndModify terminatingFindAndModify;
+
+  private InboxWriteMongodbRepositoryImpl inboxWriteMongodbRepositoryImpl;
+
+  @BeforeEach
+  void setUp() {
+    inboxWriteMongodbRepositoryImpl = new InboxWriteMongodbRepositoryImpl(mongoTemplate);
+  }
 
   @Test
   void claimPendingForProcessingShouldUpdateAndReturnClaimedInbox() {

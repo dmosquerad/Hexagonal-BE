@@ -17,11 +17,11 @@ import com.architecture.hexagonal.domain.model.vo.payload.PayloadVo;
 import com.architecture.hexagonal.domain.model.vo.payload.StatusVo;
 import java.util.function.Supplier;
 import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.AdditionalAnswers;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -34,13 +34,23 @@ class PersistInboxUseCaseImplTestIT {
   @Mock private InboxRepositoryWritePort inboxRepositoryWritePort;
   @Mock private InboxProcess inboxProcess;
   @Mock private SchedulerConfigurationPort schedulerConfigurationPort;
-  @Mock private InboxServiceImpl inboxServiceImplMock;
 
   @Spy private SpyTransactionWriteBoundary transactionWriteBoundary =
       new SpyTransactionWriteBoundary();
 
-  @InjectMocks private InboxServiceImpl inboxServiceImpl;
-  @InjectMocks private PersistInboxUseCaseImpl persistInboxUseCaseImpl;
+  private PersistInboxUseCaseImpl persistInboxUseCaseImpl;
+
+  @BeforeEach
+  void setUp() {
+    final InboxServiceImpl inboxServiceImpl =
+        new InboxServiceImpl(
+            inboxRepositoryReadPort,
+            inboxRepositoryWritePort,
+            inboxProcess,
+            schedulerConfigurationPort);
+    persistInboxUseCaseImpl =
+        new PersistInboxUseCaseImpl(transactionWriteBoundary, inboxServiceImpl);
+  }
 
   @Test
   void applyShouldSaveInboxWithinWriteTransaction() {
@@ -65,20 +75,16 @@ class PersistInboxUseCaseImplTestIT {
             .build();
     Mockito.when(inboxRepositoryWritePort.save(Mockito.any(Inbox.class)))
         .thenAnswer(AdditionalAnswers.returnsFirstArg());
-    Mockito.when(inboxServiceImplMock.save(Mockito.any(Inbox.class)))
-        .thenAnswer(
-            AdditionalAnswers.answer((Inbox candidate) -> inboxServiceImpl.save(candidate)));
 
     final Inbox result = persistInboxUseCaseImpl.execute(command);
 
     final ArgumentCaptor<Inbox> inboxCaptor = ArgumentCaptor.forClass(Inbox.class);
-    Mockito.verify(inboxServiceImplMock).save(inboxCaptor.capture());
+    Mockito.verify(inboxRepositoryWritePort).save(inboxCaptor.capture());
     final Inbox savedInbox = inboxCaptor.getValue();
     Assertions.assertThat(result).isSameAs(savedInbox);
     Assertions.assertThat(savedInbox)
         .usingRecursiveComparison()
         .isEqualTo(expectedInbox);
     Mockito.verify(transactionWriteBoundary).execute(Mockito.<Supplier<Inbox>>any());
-    Mockito.verify(inboxRepositoryWritePort).save(savedInbox);
   }
 }

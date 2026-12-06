@@ -10,9 +10,9 @@ import jakarta.validation.Validator;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -21,7 +21,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class HandlerExecutionDecoratorTest {
 
   @Mock private Validator validator;
-  @InjectMocks private HandlerExecutionDecorator handlerExecutionDecorator;
+  private HandlerExecutionDecorator handlerExecutionDecorator;
+
+  @BeforeEach
+  void setUp() {
+    handlerExecutionDecorator = new HandlerExecutionDecorator(validator);
+  }
 
   @Test
   void decorateShouldValidateMessageBeforeExecutingUseCase() {

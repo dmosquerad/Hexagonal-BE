@@ -8,9 +8,9 @@ import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBoundary;
 import java.util.List;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -23,7 +23,12 @@ class RetryInboxUseCaseImplTest {
 
   @Spy private TransactionReadBoundary transactionReadBoundary = new SpyTransactionReadBoundary();
 
-  @InjectMocks private RetryInboxUseCaseImpl retryInboxUseCaseImpl;
+  private RetryInboxUseCaseImpl retryInboxUseCaseImpl;
+
+  @BeforeEach
+  void setUp() {
+    retryInboxUseCaseImpl = new RetryInboxUseCaseImpl(transactionReadBoundary, inboxServiceImpl);
+  }
 
   @Test
   void getShouldProcessPendingEventsForUserAggregateType() {

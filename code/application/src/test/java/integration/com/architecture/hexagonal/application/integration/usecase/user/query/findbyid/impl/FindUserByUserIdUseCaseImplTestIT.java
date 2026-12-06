@@ -2,25 +2,23 @@ package com.architecture.hexagonal.application.integration.usecase.user.query.fi
 
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionReadBoundary;
 import com.architecture.hexagonal.application.databuilder.model.query.user.FindUserByUserIdInputTestDataBuilder;
-import com.architecture.hexagonal.application.usecase.user.query.findbyid.impl.FindUserByUserIdUseCaseImpl;
-import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryReadPort;
-import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryWritePort;
-import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
-import com.architecture.hexagonal.application.model.query.user.FindUserByUserIdQuery;
+import com.architecture.hexagonal.application.usecase.user.query.findbyid.impl.FindUserByUserIdUseCaseImpl;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.domain.model.event.user.UserCreatedEvent;
 import com.architecture.hexagonal.domain.model.event.user.UserDeletedEvent;
 import com.architecture.hexagonal.domain.model.event.user.UserUpdatedEvent;
+import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
+import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryReadPort;
+import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryWritePort;
+import com.architecture.hexagonal.application.model.query.user.FindUserByUserIdQuery;
 import java.util.Optional;
-import java.util.UUID;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.assertj.core.api.AssertionsForClassTypes;
-import org.mockito.AdditionalAnswers;
 import org.mockito.ArgumentMatchers;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -34,13 +32,24 @@ class FindUserByUserIdUseCaseImplTestIT {
   @Mock private EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
   @Mock private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
   @Mock private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
-  @Mock private UserServiceImpl userServiceImplMock;
 
   @Spy private SpyTransactionReadBoundary transactionReadBoundary =
       new SpyTransactionReadBoundary();
 
-  @InjectMocks private UserServiceImpl userServiceImpl;
-  @InjectMocks private FindUserByUserIdUseCaseImpl findUserByUserIdUseCaseImpl;
+  private FindUserByUserIdUseCaseImpl findUserByUserIdUseCaseImpl;
+
+  @BeforeEach
+  void setUp() {
+    final UserServiceImpl userServiceImpl =
+        new UserServiceImpl(
+            userRepositoryReadPort,
+            userRepositoryWritePort,
+            userCreatedEventPublisher,
+            userDeletedEventPublisher,
+            userUpdatedEventPublisher);
+    findUserByUserIdUseCaseImpl =
+        new FindUserByUserIdUseCaseImpl(transactionReadBoundary, userServiceImpl);
+  }
 
   @Test
   void findUserByUserIdUseCaseShouldReturnUserWhenQueryIsExecuted() {
@@ -51,16 +60,11 @@ class FindUserByUserIdUseCaseImplTestIT {
 
     Mockito.when(userRepositoryReadPort.findUserById(query.userId()))
         .thenReturn(Optional.of(user));
-    Mockito.when(userServiceImplMock.findUserById(query.userId()))
-        .thenAnswer(
-            AdditionalAnswers.answer(
-                (UUID userId) -> userServiceImpl.findUserById(userId)));
 
     final User result = findUserByUserIdUseCaseImpl.query(query);
 
-    AssertionsForClassTypes.assertThat(result).isSameAs(user);
+    Assertions.assertThat(result).isSameAs(user);
     Mockito.verify(transactionReadBoundary).execute(ArgumentMatchers.any());
-    Mockito.verify(userServiceImplMock).findUserById(query.userId());
     Mockito.verify(userRepositoryReadPort).findUserById(query.userId());
   }
 }

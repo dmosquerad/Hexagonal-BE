@@ -14,12 +14,11 @@ import com.architecture.hexagonal.domain.model.event.user.UserUpdatedEvent;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.user.User;
 import java.util.Optional;
-import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.assertj.core.api.AssertionsForClassTypes;
 import org.mockito.ArgumentMatchers;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -33,19 +32,14 @@ class DeleteUserUseCaseImplTestIT {
   @Mock private EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
   @Mock private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
   @Mock private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
-  @Mock private UserServiceImpl userServiceImplMock;
 
   @Spy private SpyTransactionWriteBoundary transactionWriteBoundary =
       new SpyTransactionWriteBoundary();
 
-  @InjectMocks private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
+  private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
 
-  @Test
-  void deleteUserUseCaseShouldReturnDeletedUserWhenCommandIsExecuted() {
-    final DeleteUserCommand command =
-        DeleteUserInputTestDataBuilder.builder().build().deleteUserInput();
-    final User user =
-        UserTestDataBuilder.builder().userId(command.userId()).build().user();
+  @BeforeEach
+  void setUp() {
     final UserServiceImpl userServiceImpl =
         new UserServiceImpl(
             userRepositoryReadPort,
@@ -53,19 +47,23 @@ class DeleteUserUseCaseImplTestIT {
             userCreatedEventPublisher,
             userDeletedEventPublisher,
             userUpdatedEventPublisher);
+    deleteUserUseCaseImpl = new DeleteUserUseCaseImpl(transactionWriteBoundary, userServiceImpl);
+  }
+
+  @Test
+  void deleteUserUseCaseShouldReturnDeletedUserWhenCommandIsExecuted() {
+    final DeleteUserCommand command =
+        DeleteUserInputTestDataBuilder.builder().build().deleteUserInput();
+    final User user =
+        UserTestDataBuilder.builder().userId(command.userId()).build().user();
 
     Mockito.when(userRepositoryWritePort.deleteUser(command.userId()))
         .thenReturn(Optional.of(user));
-    Mockito.when(userServiceImplMock.deleteUser(command.userId()))
-        .thenAnswer(
-            org.mockito.AdditionalAnswers.answer(
-                (UUID userId) -> userServiceImpl.deleteUser(userId)));
 
     final User result = deleteUserUseCaseImpl.execute(command);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(user);
     Mockito.verify(transactionWriteBoundary).execute(ArgumentMatchers.any());
-    Mockito.verify(userServiceImplMock).deleteUser(command.userId());
     Mockito.verify(userRepositoryWritePort).deleteUser(command.userId());
     Mockito.verify(userDeletedEventPublisher)
         .publish(ArgumentMatchers.any(UserDeletedEvent.class));

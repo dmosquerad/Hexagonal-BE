@@ -40,11 +40,11 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Collections;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentMatchers;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -54,20 +54,18 @@ import org.springframework.http.HttpStatus;
 @ExtendWith(MockitoExtension.class)
 class UserControllerAdapterImplTest {
 
-  @InjectMocks UserControllerAdapterImpl userControllerAdapterImpl;
+  @Mock private CreateUserUseCaseImpl createUserUseCaseImpl;
+  @Mock private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
+  @Mock private UpdateUserUseCaseImpl updateUserUseCaseImpl;
+  @Mock private PatchUserUseCaseImpl patchUserUseCaseImpl;
+  @Mock private FindUserByUserIdUseCaseImpl findUserByUserIdUseCaseImpl;
+  @Mock private UserExistsUseCaseImpl userExistsUseCaseImpl;
+  @Mock private GetAllUsersUseCaseImpl getAllUsersUseCaseImpl;
 
-  @Mock CreateUserUseCaseImpl createUserUseCaseImpl;
-  @Mock DeleteUserUseCaseImpl deleteUserUseCaseImpl;
-  @Mock UpdateUserUseCaseImpl updateUserUseCaseImpl;
-  @Mock PatchUserUseCaseImpl patchUserUseCaseImpl;
-  @Mock FindUserByUserIdUseCaseImpl findUserByUserIdUseCaseImpl;
-  @Mock UserExistsUseCaseImpl userExistsUseCaseImpl;
-  @Mock GetAllUsersUseCaseImpl getAllUsersUseCaseImpl;
+  @Mock private UserResponseDtoMapper userResponseDtoMapper;
+  @Mock private UsersResponseDtoMapper usersResponseDtoMapper;
 
-  @Mock UserResponseDtoMapper userResponseDtoMapper;
-  @Mock UsersResponseDtoMapper usersResponseDtoMapper;
-
-  @Spy Clock clock = TestTime.FIXED_CLOCK;
+  @Spy private Clock clock = TestTime.FIXED_CLOCK;
 
   @Spy
   CreateUserCommandDtoMapper createUserCommandDtoMapper =
@@ -96,6 +94,31 @@ class UserControllerAdapterImplTest {
   @Spy
   GetAllUserQueryDtoMapper getAllUserQueryDtoMapper =
       Mappers.getMapper(GetAllUserQueryDtoMapper.class);
+
+  private UserControllerAdapterImpl userControllerAdapterImpl;
+
+  @BeforeEach
+  void setUp() {
+    userControllerAdapterImpl =
+        new UserControllerAdapterImpl(
+            createUserUseCaseImpl,
+            deleteUserUseCaseImpl,
+            updateUserUseCaseImpl,
+            patchUserUseCaseImpl,
+            findUserByUserIdUseCaseImpl,
+            userExistsUseCaseImpl,
+            getAllUsersUseCaseImpl,
+            createUserCommandDtoMapper,
+            deleteUserCommandDtoMapper,
+            updateUserCommandDtoMapper,
+            patchUserCommandDtoMapper,
+            findUserByUserIdQueryDtoMapper,
+            userExistsQueryDtoMapper,
+            getAllUserQueryDtoMapper,
+            userResponseDtoMapper,
+            usersResponseDtoMapper,
+            clock);
+  }
 
   @Test
   void getAllUsersShouldReturnOkWhenUsersExist() {

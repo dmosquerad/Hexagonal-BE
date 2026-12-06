@@ -17,10 +17,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -33,13 +33,19 @@ import org.springframework.data.jpa.domain.Specification;
 @ExtendWith(MockitoExtension.class)
 class UserPostgresqlReadAdapterImplTest {
 
-  @InjectMocks UserPostgresqlReadAdapterImpl userPostgresqlReadAdapterImpl;
-
-  @Mock UserPostgresqlReadRepository userPostgresqlReadRepository;
+  @Mock private UserPostgresqlReadRepository userPostgresqlReadRepository;
 
   @Spy
-  UserFromPostgresqlMapper userFromPostgresqlMapper =
+  private UserFromPostgresqlMapper userFromPostgresqlMapper =
       Mappers.getMapper(UserFromPostgresqlMapper.class);
+
+  private UserPostgresqlReadAdapterImpl userPostgresqlReadAdapterImpl;
+
+  @BeforeEach
+  void setUp() {
+    userPostgresqlReadAdapterImpl =
+        new UserPostgresqlReadAdapterImpl(userPostgresqlReadRepository, userFromPostgresqlMapper);
+  }
 
   @Test
   void findUserByIdShouldReturnUserWhenUserExists() {

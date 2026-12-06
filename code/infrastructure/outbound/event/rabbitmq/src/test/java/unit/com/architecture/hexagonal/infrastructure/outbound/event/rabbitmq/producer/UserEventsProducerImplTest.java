@@ -12,11 +12,11 @@ import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databui
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databuilder.message.UserUpdatedTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.user.PayloadMapper;
 import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -27,11 +27,17 @@ import org.springframework.messaging.Message;
 @ExtendWith(MockitoExtension.class)
 class UserEventsProducerImplTest {
 
-  @InjectMocks private UserEventsProducerImpl userEventsProducerImpl;
-
   @Mock private StreamBridge streamBridge;
   @Spy private PayloadMapper payloadMapper = Mappers.getMapper(PayloadMapper.class);
   @Mock private OutboxRepositoryWritePort outboxRepositoryWritePort;
+
+  private UserEventsProducerImpl userEventsProducerImpl;
+
+  @BeforeEach
+  void setUp() {
+    userEventsProducerImpl =
+        new UserEventsProducerImpl(streamBridge, payloadMapper, outboxRepositoryWritePort);
+  }
 
   @Test
   void publishUserCreatedShouldSendOnBindingDeclaredByContract() {

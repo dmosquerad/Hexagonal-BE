@@ -14,9 +14,9 @@ import com.architecture.hexagonal.domain.model.vo.email.EmailVo;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
 import java.util.function.Supplier;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -31,7 +31,13 @@ class UpdateUserUseCaseImplTest {
 
   @Spy private TransactionWriteBoundary transactionBoundary = new SpyTransactionWriteBoundary();
 
-  @InjectMocks private UpdateUserUseCaseImpl updateUserUseCaseImpl;
+  private UpdateUserUseCaseImpl updateUserUseCaseImpl;
+
+  @BeforeEach
+  void setUp() {
+    updateUserUseCaseImpl =
+        new UpdateUserUseCaseImpl(transactionBoundary, emailServiceImpl, userServiceImpl);
+  }
 
   @Test
   void applyShouldReturnUpdatedUserWhenCommandIsExecuted() {

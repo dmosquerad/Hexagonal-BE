@@ -6,9 +6,9 @@ import com.architecture.hexagonal.application.model.query.user.UserExistsQuery;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBoundary;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -21,7 +21,12 @@ class UserExistsUseCaseImplTest {
 
   @Spy private TransactionReadBoundary transactionBoundary = new SpyTransactionReadBoundary();
 
-  @InjectMocks private UserExistsUseCaseImpl userExistsUseCaseImpl;
+  private UserExistsUseCaseImpl userExistsUseCaseImpl;
+
+  @BeforeEach
+  void setUp() {
+    userExistsUseCaseImpl = new UserExistsUseCaseImpl(transactionBoundary, userServiceImpl);
+  }
 
   @Test
   void applyShouldReturnNullWhenQueryIsExecuted() {

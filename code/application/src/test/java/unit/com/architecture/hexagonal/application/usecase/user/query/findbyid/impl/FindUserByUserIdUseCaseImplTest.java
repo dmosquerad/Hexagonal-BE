@@ -8,9 +8,9 @@ import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestD
 import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBoundary;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -23,7 +23,13 @@ class FindUserByUserIdUseCaseImplTest {
 
   @Spy private TransactionReadBoundary transactionBoundary = new SpyTransactionReadBoundary();
 
-  @InjectMocks private FindUserByUserIdUseCaseImpl findUserByUserIdUseCaseImpl;
+  private FindUserByUserIdUseCaseImpl findUserByUserIdUseCaseImpl;
+
+  @BeforeEach
+  void setUp() {
+    findUserByUserIdUseCaseImpl =
+        new FindUserByUserIdUseCaseImpl(transactionBoundary, userServiceImpl);
+  }
 
   @Test
   void applyShouldReturnUserWhenQueryIsExecuted() {

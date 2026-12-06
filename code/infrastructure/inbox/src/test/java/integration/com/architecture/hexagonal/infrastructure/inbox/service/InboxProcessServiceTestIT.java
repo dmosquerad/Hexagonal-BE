@@ -19,10 +19,10 @@ import com.architecture.hexagonal.infrastructure.inbox.mapper.UpdateUserCommandF
 import com.architecture.hexagonal.infrastructure.inbox.message.InboxMessage;
 import java.util.UUID;
 import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -31,8 +31,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 
 @ExtendWith(MockitoExtension.class)
 class InboxProcessServiceTestIT {
-
-  @InjectMocks private InboxProcessService inboxProcessService;
 
   @Mock private CreateUserUseCaseImpl createUserUseCaseImpl;
   @Mock private UpdateUserUseCaseImpl updateUserUseCaseImpl;
@@ -49,6 +47,20 @@ class InboxProcessServiceTestIT {
   @Spy
   private DeleteUserCommandFromInboxMapper deleteUserCommandFromInboxMapper =
       Mappers.getMapper(DeleteUserCommandFromInboxMapper.class);
+
+  private InboxProcessService inboxProcessService;
+
+  @BeforeEach
+  void setUp() {
+    inboxProcessService =
+        new InboxProcessService(
+            createUserUseCaseImpl,
+            updateUserUseCaseImpl,
+            deleteUserUseCaseImpl,
+            createUserCommandFromInboxMapper,
+            updateUserCommandFromInboxMapper,
+            deleteUserCommandFromInboxMapper);
+  }
 
   @Test
   void processShouldDispatchCreateCommandFromStoredPayload() {

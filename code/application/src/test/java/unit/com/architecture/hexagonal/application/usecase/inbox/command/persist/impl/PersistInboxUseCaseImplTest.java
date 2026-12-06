@@ -8,11 +8,11 @@ import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
 import java.util.function.Supplier;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.AdditionalAnswers;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -26,7 +26,13 @@ class PersistInboxUseCaseImplTest {
   @Spy
   private TransactionWriteBoundary transactionWriteBoundary = new SpyTransactionWriteBoundary();
 
-  @InjectMocks private PersistInboxUseCaseImpl persistInboxUseCaseImpl;
+  private PersistInboxUseCaseImpl persistInboxUseCaseImpl;
+
+  @BeforeEach
+  void setUp() {
+    persistInboxUseCaseImpl =
+        new PersistInboxUseCaseImpl(transactionWriteBoundary, inboxServiceImpl);
+  }
 
   @Test
   void applyShouldSaveInboxIfAbsentWithinWriteBoundary() {

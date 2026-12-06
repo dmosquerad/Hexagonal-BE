@@ -6,9 +6,9 @@ import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRu
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBoundary;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -21,7 +21,13 @@ class GetBlockedRulesUseCaseImplTest {
 
   @Spy private TransactionReadBoundary transactionBoundary = new SpyTransactionReadBoundary();
 
-  @InjectMocks private GetBlockedRulesUseCaseImpl getBlockedRulesUseCaseImpl;
+  private GetBlockedRulesUseCaseImpl getBlockedRulesUseCaseImpl;
+
+  @BeforeEach
+  void setUp() {
+    getBlockedRulesUseCaseImpl =
+        new GetBlockedRulesUseCaseImpl(transactionBoundary, emailServiceImpl);
+  }
 
   @Test
   void getShouldReturnBlockedRules() {

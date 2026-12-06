@@ -6,10 +6,10 @@ import com.architecture.hexagonal.domain.port.out.configuration.SchedulerConfigu
 import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.inbox.adapter.impl.InboxSchedulerAdapterImpl;
 import java.time.Duration;
 import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -18,10 +18,16 @@ import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 @ExtendWith(MockitoExtension.class)
 class InboxSchedulerImplTest {
 
-  @InjectMocks private InboxSchedulerImpl inboxSchedulerImpl;
   @Mock private InboxSchedulerAdapterImpl inboxSchedulerAdapterImpl;
   @Mock private SchedulerConfigurationPort schedulerConfigurationPort;
   @Mock private ScheduledTaskRegistrar scheduledTaskRegistrar;
+  private InboxSchedulerImpl inboxSchedulerImpl;
+
+  @BeforeEach
+  void setUp() {
+    inboxSchedulerImpl =
+        new InboxSchedulerImpl(schedulerConfigurationPort, inboxSchedulerAdapterImpl);
+  }
 
   @Test
   void configureTasksShouldRegisterProcessWithConfiguredInterval() {
