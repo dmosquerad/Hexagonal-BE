@@ -3,9 +3,9 @@ package com.architecture.hexagonal.infrastructure.inbox.service;
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.application.model.command.user.UpdateUserCommand;
-import com.architecture.hexagonal.application.usecase.user.command.create.CreateUserUseCase;
-import com.architecture.hexagonal.application.usecase.user.command.delete.DeleteUserUseCase;
-import com.architecture.hexagonal.application.usecase.user.command.update.UpdateUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.user.command.delete.impl.DeleteUserUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.user.command.update.impl.UpdateUserUseCaseImpl;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCreatedData;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedData;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedData;
@@ -35,9 +35,9 @@ class InboxProcessServiceTest {
 
   @Spy @InjectMocks private InboxProcessService inboxProcessService;
 
-  @Mock private CreateUserUseCase createUserUseCase;
-  @Mock private UpdateUserUseCase updateUserUseCase;
-  @Mock private DeleteUserUseCase deleteUserUseCase;
+  @Mock private CreateUserUseCaseImpl createUserUseCaseImpl;
+  @Mock private UpdateUserUseCaseImpl updateUserUseCaseImpl;
+  @Mock private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
 
   @Spy
   private final CreateUserCommandFromInboxMapper createUserCommandFromInboxMapper =
@@ -69,7 +69,7 @@ class InboxProcessServiceTest {
 
     final ArgumentCaptor<CreateUserCommand> commandCaptor =
         ArgumentCaptor.forClass(CreateUserCommand.class);
-    Mockito.verify(createUserUseCase).execute(commandCaptor.capture());
+    Mockito.verify(createUserUseCaseImpl).execute(commandCaptor.capture());
     final CreateUserCommand expected =
         CreateUserCommand.builder()
             .name(createdData.getName())
@@ -98,7 +98,7 @@ class InboxProcessServiceTest {
 
     final ArgumentCaptor<UpdateUserCommand> commandCaptor =
         ArgumentCaptor.forClass(UpdateUserCommand.class);
-    Mockito.verify(updateUserUseCase).execute(commandCaptor.capture());
+    Mockito.verify(updateUserUseCaseImpl).execute(commandCaptor.capture());
     final UpdateUserCommand expected =
         UpdateUserCommand.builder()
             .userId(userId)
@@ -126,7 +126,7 @@ class InboxProcessServiceTest {
 
     final ArgumentCaptor<DeleteUserCommand> commandCaptor =
         ArgumentCaptor.forClass(DeleteUserCommand.class);
-    Mockito.verify(deleteUserUseCase).execute(commandCaptor.capture());
+    Mockito.verify(deleteUserUseCaseImpl).execute(commandCaptor.capture());
     final DeleteUserCommand expected = DeleteUserCommand.builder().userId(userId).build();
     Assertions.assertThat(commandCaptor.getValue()).usingRecursiveComparison().isEqualTo(expected);
   }
@@ -165,7 +165,8 @@ class InboxProcessServiceTest {
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining(InboxMessage.UNSUPPORTED_AGGREGATE_TYPE);
 
-    Mockito.verifyNoInteractions(createUserUseCase, updateUserUseCase, deleteUserUseCase);
+    Mockito.verifyNoInteractions(
+        createUserUseCaseImpl, updateUserUseCaseImpl, deleteUserUseCaseImpl);
   }
 
   @Test
@@ -181,6 +182,7 @@ class InboxProcessServiceTest {
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining(InboxMessage.UNSUPPORTED_USER_ACTION);
 
-    Mockito.verifyNoInteractions(createUserUseCase, updateUserUseCase, deleteUserUseCase);
+    Mockito.verifyNoInteractions(
+        createUserUseCaseImpl, updateUserUseCaseImpl, deleteUserUseCaseImpl);
   }
 }

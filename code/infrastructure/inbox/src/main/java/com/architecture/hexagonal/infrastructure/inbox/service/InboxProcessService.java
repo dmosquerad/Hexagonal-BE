@@ -3,9 +3,9 @@ package com.architecture.hexagonal.infrastructure.inbox.service;
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.application.model.command.user.UpdateUserCommand;
-import com.architecture.hexagonal.application.usecase.user.command.create.CreateUserUseCase;
-import com.architecture.hexagonal.application.usecase.user.command.delete.DeleteUserUseCase;
-import com.architecture.hexagonal.application.usecase.user.command.update.UpdateUserUseCase;
+import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.user.command.delete.impl.DeleteUserUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.user.command.update.impl.UpdateUserUseCaseImpl;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCreatedData;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedData;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedData;
@@ -33,9 +33,9 @@ import org.springframework.util.CollectionUtils;
 @RequiredArgsConstructor
 public class InboxProcessService implements InboxProcess {
 
-  private final CreateUserUseCase createUserUseCase;
-  private final UpdateUserUseCase updateUserUseCase;
-  private final DeleteUserUseCase deleteUserUseCase;
+  private final CreateUserUseCaseImpl createUserUseCaseImpl;
+  private final UpdateUserUseCaseImpl updateUserUseCaseImpl;
+  private final DeleteUserUseCaseImpl deleteUserUseCaseImpl;
   private final CreateUserCommandFromInboxMapper createUserCommandFromInboxMapper;
   private final UpdateUserCommandFromInboxMapper updateUserCommandFromInboxMapper;
   private final DeleteUserCommandFromInboxMapper deleteUserCommandFromInboxMapper;
@@ -82,7 +82,7 @@ public class InboxProcessService implements InboxProcess {
               if (inbox.payload().data() instanceof UserCreatedData userCreatedData) {
                 final CreateUserCommand command =
                     createUserCommandFromInboxMapper.toCreateUserCommand(userCreatedData);
-                createUserUseCase.execute(command);
+                createUserUseCaseImpl.execute(command);
               }
             },
         ActionType.UserActionType.USER_UPDATED.getActionType(),
@@ -90,7 +90,7 @@ public class InboxProcessService implements InboxProcess {
               if (inbox.payload().data() instanceof UserUpdatedData userUpdatedData) {
                 final UpdateUserCommand command =
                     updateUserCommandFromInboxMapper.toUpdateUserCommand(userUpdatedData);
-                updateUserUseCase.execute(command);
+                updateUserUseCaseImpl.execute(command);
               }
             },
         ActionType.UserActionType.USER_DELETED.getActionType(),
@@ -98,7 +98,7 @@ public class InboxProcessService implements InboxProcess {
               if (inbox.payload().data() instanceof UserDeletedData userDeletedData) {
                 final DeleteUserCommand command =
                     deleteUserCommandFromInboxMapper.toDeleteUserCommand(userDeletedData);
-                deleteUserUseCase.execute(command);
+                deleteUserUseCaseImpl.execute(command);
               }
             });
   }

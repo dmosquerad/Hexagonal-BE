@@ -1,7 +1,7 @@
 package com.architecture.hexagonal.application.usecase.inbox.command.retry.impl;
 
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionReadBoundary;
-import com.architecture.hexagonal.application.service.inbox.InboxService;
+import com.architecture.hexagonal.application.service.inbox.impl.InboxServiceImpl;
 import com.architecture.hexagonal.domain.databuilder.model.entity.inbox.InboxTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
@@ -19,7 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class RetryInboxUseCaseImplTest {
 
-  @Mock private InboxService inboxService;
+  @Mock private InboxServiceImpl inboxServiceImpl;
 
   @Spy private TransactionReadBoundary transactionReadBoundary = new SpyTransactionReadBoundary();
 
@@ -28,15 +28,15 @@ class RetryInboxUseCaseImplTest {
   @Test
   void getShouldProcessPendingEventsForUserAggregateType() {
     final Inbox inbox = InboxTestDataBuilder.builder().build().inbox();
-    Mockito.when(inboxService.findPending(Mockito.any(AggregateTypeVo.class)))
+    Mockito.when(inboxServiceImpl.findPending(Mockito.any(AggregateTypeVo.class)))
         .thenReturn(List.of(inbox));
 
     final Void result = retryInboxUseCaseImpl.execute();
 
     AssertionsForClassTypes.assertThat(result).isNull();
 
-    Mockito.verify(inboxService).findPending(AggregateTypeVo.USER);
+    Mockito.verify(inboxServiceImpl).findPending(AggregateTypeVo.USER);
     Mockito.verify(transactionReadBoundary).execute(Mockito.any());
-    Mockito.verify(inboxService).process(inbox);
+    Mockito.verify(inboxServiceImpl).process(inbox);
   }
 }

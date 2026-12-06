@@ -1,6 +1,5 @@
 package com.architecture.hexagonal.application.service.email.impl;
 
-import com.architecture.hexagonal.application.service.email.EmailService;
 import com.architecture.hexagonal.domain.annotation.ApplicationService;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import com.architecture.hexagonal.domain.model.vo.email.EmailVo;
@@ -11,15 +10,13 @@ import lombok.RequiredArgsConstructor;
 
 @ApplicationService
 @RequiredArgsConstructor
-public class EmailServiceImpl implements EmailService {
+public class EmailServiceImpl {
   private final EmailConfigurationPort emailConfigurationPort;
 
-  @Override
   public EmailBlockRulesVo getBlockedRules() {
     return emailConfigurationPort.getBlockedRules();
   }
 
-  @Override
   public boolean isEmailBlocked(final @NonNull EmailVo email) {
     return EmailBlockPolicy.isBlocked(email, emailConfigurationPort.getBlockedRules());
   }

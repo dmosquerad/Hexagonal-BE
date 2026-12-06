@@ -21,7 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class InboxRepositoryReadMongodbAdapterImplTest {
 
-  @InjectMocks private InboxRepositoryReadMongodbAdapterImpl adapter;
+  @InjectMocks private InboxRepositoryReadMongodbAdapterImpl inboxRepositoryReadMongodbAdapterImpl;
 
   @Mock private InboxReadMongodbRepository repository;
 
@@ -39,7 +39,8 @@ class InboxRepositoryReadMongodbAdapterImplTest {
         .thenReturn(List.of(inboxDao));
 
     final List<Inbox> result =
-        adapter.findByStatusAndAggregateType(StatusVo.PENDING, inbox.aggregateType());
+        inboxRepositoryReadMongodbAdapterImpl.findByStatusAndAggregateType(
+            StatusVo.PENDING, inbox.aggregateType());
 
     Assertions.assertThat(result).usingRecursiveComparison().isEqualTo(List.of(inbox));
     Mockito.verify(repository)

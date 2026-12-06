@@ -27,7 +27,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class OutboxReadMongodbAdapterImplTest {
 
-  @InjectMocks private OutboxRepositoryReadMongodbAdapterImpl outboxReadMongodbAdapterImpl;
+  @InjectMocks
+  private OutboxRepositoryReadMongodbAdapterImpl outboxRepositoryReadMongodbAdapterImpl;
 
   @Mock private OutboxReadMongodbRepository outboxReadMongodbRepository;
 
@@ -59,7 +60,8 @@ class OutboxReadMongodbAdapterImplTest {
         .thenReturn(List.of(outboxDao));
 
     final List<Outbox> result =
-        outboxReadMongodbAdapterImpl.findByStatusAndAggregateType(outboxStatusAndAggregateCriteria);
+        outboxRepositoryReadMongodbAdapterImpl.findByStatusAndAggregateType(
+            outboxStatusAndAggregateCriteria);
 
     AssertionsForClassTypes.assertThat(result)
         .usingRecursiveComparison()

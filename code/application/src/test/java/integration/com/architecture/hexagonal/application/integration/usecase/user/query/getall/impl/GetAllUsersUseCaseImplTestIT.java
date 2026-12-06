@@ -6,9 +6,7 @@ import com.architecture.hexagonal.application.usecase.user.query.getall.impl.Get
 import com.architecture.hexagonal.domain.port.out.configuration.EmailConfigurationPort;
 import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryReadPort;
 import com.architecture.hexagonal.domain.model.criteria.user.UserEmailCriteria;
-import com.architecture.hexagonal.application.service.email.EmailService;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
-import com.architecture.hexagonal.application.service.user.UserService;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.domain.databuilder.model.vo.pagination.PaginationResultVoTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
@@ -33,15 +31,15 @@ class GetAllUsersUseCaseImplTestIT {
 
   @Mock private UserRepositoryReadPort userRepositoryReadPort;
   @Mock private EmailConfigurationPort emailConfigurationPort;
-  @Mock private EmailService emailService;
-  @Mock private UserService userService;
+  @Mock private EmailServiceImpl emailServiceImplMock;
+  @Mock private UserServiceImpl userServiceImplMock;
 
   @Spy private SpyTransactionReadBoundary transactionReadBoundary =
       new SpyTransactionReadBoundary();
 
   @InjectMocks private EmailServiceImpl emailServiceImpl;
   @InjectMocks private UserServiceImpl userServiceImpl;
-  @InjectMocks private GetAllUsersUseCaseImpl getAllUsersUseCase;
+  @InjectMocks private GetAllUsersUseCaseImpl getAllUsersUseCaseImpl;
 
   @Test
   void getUsersFilteredUseCaseShouldLoadRulesAndReturnUsersWhenBlockEmailIsProvided() {
@@ -62,10 +60,10 @@ class GetAllUsersUseCaseImplTestIT {
             .paginationResult();
 
     Mockito.when(emailConfigurationPort.getBlockedRules()).thenReturn(blockedRules);
-    Mockito.when(emailService.getBlockedRules())
+    Mockito.when(emailServiceImplMock.getBlockedRules())
         .thenAnswer(invocation -> emailServiceImpl.getBlockedRules());
     Mockito.when(
-            userService.getAllUsers(
+            userServiceImplMock.getAllUsers(
                 ArgumentMatchers.any(UserEmailCriteria.class),
                 ArgumentMatchers.any(PaginationVo.class)))
         .thenAnswer(
@@ -78,13 +76,13 @@ class GetAllUsersUseCaseImplTestIT {
                 ArgumentMatchers.any(PaginationVo.class)))
         .thenReturn(expectedResult);
 
-    final PaginationResultVo<User> result = getAllUsersUseCase.query(query);
+    final PaginationResultVo<User> result = getAllUsersUseCaseImpl.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(expectedResult);
     Mockito.verify(transactionReadBoundary, Mockito.times(2)).execute(ArgumentMatchers.any());
     Mockito.verify(emailConfigurationPort).getBlockedRules();
-    Mockito.verify(emailService).getBlockedRules();
-    Mockito.verify(userService)
+    Mockito.verify(emailServiceImplMock).getBlockedRules();
+    Mockito.verify(userServiceImplMock)
         .getAllUsers(
             ArgumentMatchers.any(UserEmailCriteria.class),
             ArgumentMatchers.any(PaginationVo.class));
@@ -108,20 +106,20 @@ class GetAllUsersUseCaseImplTestIT {
             .build()
             .paginationResult();
 
-    Mockito.when(userService.getAllUsers(ArgumentMatchers.any(UserEmailCriteria.class)))
+    Mockito.when(userServiceImplMock.getAllUsers(ArgumentMatchers.any(UserEmailCriteria.class)))
         .thenAnswer(
             AdditionalAnswers.answer(
                 (UserEmailCriteria criteria) -> userServiceImpl.getAllUsers(criteria)));
     Mockito.when(userRepositoryReadPort.getAllUsers(ArgumentMatchers.any(UserEmailCriteria.class)))
         .thenReturn(expectedResult);
 
-    final PaginationResultVo<User> result = getAllUsersUseCase.query(query);
+    final PaginationResultVo<User> result = getAllUsersUseCaseImpl.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(expectedResult);
     Mockito.verify(transactionReadBoundary).execute(ArgumentMatchers.any());
     Mockito.verify(emailConfigurationPort, Mockito.never()).getBlockedRules();
-    Mockito.verify(emailService, Mockito.never()).getBlockedRules();
-    Mockito.verify(userService).getAllUsers(ArgumentMatchers.any(UserEmailCriteria.class));
+    Mockito.verify(emailServiceImplMock, Mockito.never()).getBlockedRules();
+    Mockito.verify(userServiceImplMock).getAllUsers(ArgumentMatchers.any(UserEmailCriteria.class));
     Mockito.verify(userRepositoryReadPort)
         .getAllUsers(ArgumentMatchers.any(UserEmailCriteria.class));
   }

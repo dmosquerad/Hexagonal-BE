@@ -8,7 +8,6 @@ import com.architecture.hexagonal.domain.port.out.repository.outbox.OutboxReposi
 import com.architecture.hexagonal.domain.port.out.repository.outbox.OutboxRepositoryWritePort;
 import com.architecture.hexagonal.domain.port.out.outbox.OutboxProcess;
 import com.architecture.hexagonal.domain.model.criteria.outbox.OutboxStatusAndAggregateCriteria;
-import com.architecture.hexagonal.application.service.outbox.OutboxService;
 import com.architecture.hexagonal.application.service.outbox.impl.OutboxServiceImpl;
 import com.architecture.hexagonal.domain.databuilder.model.entity.outbox.OutboxTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.outbox.SchedulerOutboxConfigurationVoTestDataBuilder;
@@ -43,14 +42,14 @@ class RetryOutboxUseCaseImplTestIT {
   @Mock private OutboxRepositoryWritePort outboxRepositoryWritePort;
   @Mock private OutboxProcess outboxProcess;
   @Mock private SchedulerConfigurationPort schedulerConfigurationPort;
-  @Mock private OutboxService outboxService;
+  @Mock private OutboxServiceImpl outboxServiceImplMock;
 
   @Spy private SpyTransactionReadBoundary transactionReadBoundary =
       new SpyTransactionReadBoundary();
   @Spy private SpyTransactionWriteBoundary transactionWriteBoundary =
       new SpyTransactionWriteBoundary();
   @InjectMocks private OutboxServiceImpl outboxServiceImpl;
-  @InjectMocks private RetryOutboxUseCaseImpl retryOutboxEventsUseCase;
+  @InjectMocks private RetryOutboxUseCaseImpl retryOutboxUseCaseImpl;
 
   private MockedStatic<Instant> instantMock;
 
@@ -85,13 +84,13 @@ class RetryOutboxUseCaseImplTestIT {
                 ArgumentMatchers.any(Outbox.class)))
         .thenAnswer(AdditionalAnswers.returnsFirstArg());
     Mockito.when(
-            outboxService.find(
+            outboxServiceImplMock.find(
                 ArgumentMatchers.any(OutboxStatusAndAggregateCriteria.class)))
         .thenAnswer(
             AdditionalAnswers.answer(
                 (OutboxStatusAndAggregateCriteria criteria) ->
                     outboxServiceImpl.find(criteria)));
-    Mockito.when(outboxService.process(ArgumentMatchers.any(Outbox.class)))
+    Mockito.when(outboxServiceImplMock.process(ArgumentMatchers.any(Outbox.class)))
         .thenAnswer(AdditionalAnswers.answer((Outbox event) -> outboxServiceImpl.process(event)));
     Mockito.when(
             outboxRepositoryWritePort.claimPendingForProcessing(
@@ -107,7 +106,7 @@ class RetryOutboxUseCaseImplTestIT {
                         : List.of()));
 
     instantMock.when(Instant::now).thenReturn(TestTime.FIXED_INSTANT);
-    retryOutboxEventsUseCase.execute();
+    retryOutboxUseCaseImpl.execute();
 
     Mockito.verify(
             transactionReadBoundary,
@@ -115,9 +114,9 @@ class RetryOutboxUseCaseImplTestIT {
         .execute(ArgumentMatchers.any());
     Mockito.verify(transactionWriteBoundary)
         .executeWithoutResult(ArgumentMatchers.any(Runnable.class));
-    Mockito.verify(outboxService)
+    Mockito.verify(outboxServiceImplMock)
         .find(ArgumentMatchers.any(OutboxStatusAndAggregateCriteria.class));
-    Mockito.verify(outboxService).process(ArgumentMatchers.any(Outbox.class));
+    Mockito.verify(outboxServiceImplMock).process(ArgumentMatchers.any(Outbox.class));
     Mockito.verify(
             outboxRepositoryReadPort,
             Mockito.times(AggregateTypeVo.values().length))
@@ -127,7 +126,7 @@ class RetryOutboxUseCaseImplTestIT {
     Mockito.verify(outboxRepositoryWritePort).claimPendingForProcessing(processingOutbox);
     Mockito.verify(outboxRepositoryWritePort)
         .upsertByEventIdentity(publishedOutbox);
-    Mockito.verify(outboxService).process(outbox);
+    Mockito.verify(outboxServiceImplMock).process(outbox);
   }
 
   @Test
@@ -146,13 +145,13 @@ class RetryOutboxUseCaseImplTestIT {
                 ArgumentMatchers.any(Outbox.class)))
         .thenAnswer(AdditionalAnswers.returnsFirstArg());
     Mockito.when(
-            outboxService.find(
+            outboxServiceImplMock.find(
                 ArgumentMatchers.any(OutboxStatusAndAggregateCriteria.class)))
         .thenAnswer(
             AdditionalAnswers.answer(
                 (OutboxStatusAndAggregateCriteria criteria) ->
                     outboxServiceImpl.find(criteria)));
-    Mockito.when(outboxService.process(ArgumentMatchers.any(Outbox.class)))
+    Mockito.when(outboxServiceImplMock.process(ArgumentMatchers.any(Outbox.class)))
         .thenAnswer(AdditionalAnswers.answer((Outbox event) -> outboxServiceImpl.process(event)));
     Mockito.when(
             outboxRepositoryReadPort.findByStatusAndAggregateType(ArgumentMatchers.any()))
@@ -173,7 +172,7 @@ class RetryOutboxUseCaseImplTestIT {
                         : Optional.empty()));
 
     instantMock.when(Instant::now).thenReturn(TestTime.FIXED_INSTANT);
-    retryOutboxEventsUseCase.execute();
+    retryOutboxUseCaseImpl.execute();
 
     Mockito.verify(
             transactionReadBoundary,
@@ -181,9 +180,9 @@ class RetryOutboxUseCaseImplTestIT {
         .execute(ArgumentMatchers.any());
     Mockito.verify(transactionWriteBoundary, Mockito.times(2))
         .executeWithoutResult(ArgumentMatchers.any(Runnable.class));
-    Mockito.verify(outboxService)
+    Mockito.verify(outboxServiceImplMock)
         .find(ArgumentMatchers.any(OutboxStatusAndAggregateCriteria.class));
-    Mockito.verify(outboxService, Mockito.times(2)).process(outbox);
+    Mockito.verify(outboxServiceImplMock, Mockito.times(2)).process(outbox);
     Mockito.verify(outboxProcess)
         .process(ArgumentMatchers.argThat(candidate -> candidate.status() == StatusVo.PROCESSING));
     Mockito.verify(outboxRepositoryWritePort, Mockito.times(2))

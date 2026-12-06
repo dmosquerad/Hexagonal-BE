@@ -6,7 +6,6 @@ import com.architecture.hexagonal.application.usecase.user.command.delete.impl.D
 import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryReadPort;
 import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryWritePort;
 import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
-import com.architecture.hexagonal.application.service.user.UserService;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.domain.model.event.user.UserDeletedEvent;
@@ -34,12 +33,12 @@ class DeleteUserUseCaseImplTestIT {
   @Mock private EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
   @Mock private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
   @Mock private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
-  @Mock private UserService userService;
+  @Mock private UserServiceImpl userServiceImplMock;
 
   @Spy private SpyTransactionWriteBoundary transactionWriteBoundary =
       new SpyTransactionWriteBoundary();
 
-  @InjectMocks private DeleteUserUseCaseImpl deleteUserUseCase;
+  @InjectMocks private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
 
   @Test
   void deleteUserUseCaseShouldReturnDeletedUserWhenCommandIsExecuted() {
@@ -57,16 +56,16 @@ class DeleteUserUseCaseImplTestIT {
 
     Mockito.when(userRepositoryWritePort.deleteUser(command.userId()))
         .thenReturn(Optional.of(user));
-    Mockito.when(userService.deleteUser(command.userId()))
+    Mockito.when(userServiceImplMock.deleteUser(command.userId()))
         .thenAnswer(
             org.mockito.AdditionalAnswers.answer(
                 (UUID userId) -> userServiceImpl.deleteUser(userId)));
 
-    final User result = deleteUserUseCase.execute(command);
+    final User result = deleteUserUseCaseImpl.execute(command);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(user);
     Mockito.verify(transactionWriteBoundary).execute(ArgumentMatchers.any());
-    Mockito.verify(userService).deleteUser(command.userId());
+    Mockito.verify(userServiceImplMock).deleteUser(command.userId());
     Mockito.verify(userRepositoryWritePort).deleteUser(command.userId());
     Mockito.verify(userDeletedEventPublisher)
         .publish(ArgumentMatchers.any(UserDeletedEvent.class));

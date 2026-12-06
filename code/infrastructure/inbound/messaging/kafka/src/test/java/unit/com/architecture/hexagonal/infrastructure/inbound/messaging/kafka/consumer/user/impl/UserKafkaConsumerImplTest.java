@@ -5,7 +5,7 @@ import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCre
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.naming.router.UserMessageConsumerBinding;
-import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.adapter.user.UserKafkaConsumerAdapter;
+import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.adapter.user.impl.UserKafkaConsumerAdapterImpl;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databuilder.message.UserCreatedPayloadTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databuilder.message.UserDeletedPayloadTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databuilder.message.UserUpdatedPayloadTestDataBuilder;
@@ -20,9 +20,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class UserKafkaConsumerImplTest {
 
-  @InjectMocks private UserKafkaConsumerImpl userKafkaConsumer;
+  @InjectMocks private UserKafkaConsumerImpl userKafkaConsumerImpl;
 
-  @Mock private UserKafkaConsumerAdapter userKafkaConsumerAdapter;
+  @Mock private UserKafkaConsumerAdapterImpl userKafkaConsumerAdapterImpl;
 
   @Test
   void listenUserCreatedShouldDelegateToAdapter() {
@@ -31,10 +31,10 @@ class UserKafkaConsumerImplTest {
     final String eventType = UserMessageConsumerBinding.USER_CREATE_EVENT.getBindingName();
     final UUID eventId = UUID.randomUUID();
 
-    userKafkaConsumer.listenUserCreated(
+    userKafkaConsumerImpl.listenUserCreated(
         payload, UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS, eventType, eventId, "1");
 
-    Mockito.verify(userKafkaConsumerAdapter).listenUserCreated(payload);
+    Mockito.verify(userKafkaConsumerAdapterImpl).listenUserCreated(payload);
   }
 
   @Test
@@ -45,7 +45,7 @@ class UserKafkaConsumerImplTest {
     final UUID eventId = UUID.randomUUID();
     final UUID receivedKey = payload.getData_().getUserId();
 
-    userKafkaConsumer.listenUserUpdated(
+    userKafkaConsumerImpl.listenUserUpdated(
         payload,
         UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
         receivedKey,
@@ -53,7 +53,7 @@ class UserKafkaConsumerImplTest {
         eventId,
         "1");
 
-    Mockito.verify(userKafkaConsumerAdapter).listenUserUpdated(payload);
+    Mockito.verify(userKafkaConsumerAdapterImpl).listenUserUpdated(payload);
   }
 
   @Test
@@ -64,7 +64,7 @@ class UserKafkaConsumerImplTest {
     final UUID eventId = UUID.randomUUID();
     final UUID receivedKey = payload.getData_().getUserId();
 
-    userKafkaConsumer.listenUserDeleted(
+    userKafkaConsumerImpl.listenUserDeleted(
         payload,
         UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
         receivedKey,
@@ -72,6 +72,6 @@ class UserKafkaConsumerImplTest {
         eventId,
         "1");
 
-    Mockito.verify(userKafkaConsumerAdapter).listenUserDeleted(payload);
+    Mockito.verify(userKafkaConsumerAdapterImpl).listenUserDeleted(payload);
   }
 }

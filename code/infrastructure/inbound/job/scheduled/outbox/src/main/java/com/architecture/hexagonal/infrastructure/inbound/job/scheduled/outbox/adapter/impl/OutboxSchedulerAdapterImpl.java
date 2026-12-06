@@ -1,18 +1,16 @@
 package com.architecture.hexagonal.infrastructure.inbound.job.scheduled.outbox.adapter.impl;
 
-import com.architecture.hexagonal.application.usecase.outbox.command.retry.RetryOutboxUseCase;
-import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.outbox.adapter.OutboxSchedulerAdapter;
+import com.architecture.hexagonal.application.usecase.outbox.command.retry.impl.RetryOutboxUseCaseImpl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class OutboxSchedulerAdapterImpl implements OutboxSchedulerAdapter {
+public class OutboxSchedulerAdapterImpl {
 
-  private final RetryOutboxUseCase retryOutboxUseCase;
+  private final RetryOutboxUseCaseImpl retryOutboxUseCaseImpl;
 
-  @Override
   public void scheduleRetry() {
-    retryOutboxUseCase.execute();
+    retryOutboxUseCaseImpl.execute();
   }
 }

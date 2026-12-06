@@ -1,7 +1,7 @@
 package com.architecture.hexagonal.application.usecase.outbox.command.retry.impl;
 
-import com.architecture.hexagonal.application.service.outbox.OutboxService;
-import com.architecture.hexagonal.application.usecase.outbox.command.retry.RetryOutboxUseCase;
+import com.architecture.hexagonal.application.port.in.command.CommandBus;
+import com.architecture.hexagonal.application.service.outbox.impl.OutboxServiceImpl;
 import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
 import com.architecture.hexagonal.domain.model.criteria.outbox.OutboxStatusAndAggregateCriteria;
 import com.architecture.hexagonal.domain.model.entity.outbox.Outbox;
@@ -14,10 +14,10 @@ import lombok.RequiredArgsConstructor;
 
 @ApplicationUseCase
 @RequiredArgsConstructor
-public class RetryOutboxUseCaseImpl implements RetryOutboxUseCase {
+public class RetryOutboxUseCaseImpl implements CommandBus.WithoutInput<Void> {
   private final TransactionReadBoundary transactionReadBoundary;
   private final TransactionWriteBoundary transactionWriteBoundary;
-  private final OutboxService outboxService;
+  private final OutboxServiceImpl outboxServiceImpl;
 
   @Override
   public Void execute() {
@@ -28,10 +28,10 @@ public class RetryOutboxUseCaseImpl implements RetryOutboxUseCase {
               .status(StatusVo.PENDING)
               .build();
       final List<Outbox> pendingEvents =
-          transactionReadBoundary.execute(() -> outboxService.find(criteria));
+          transactionReadBoundary.execute(() -> outboxServiceImpl.find(criteria));
 
       for (final Outbox outbox : pendingEvents) {
-        transactionWriteBoundary.executeWithoutResult(() -> outboxService.process(outbox));
+        transactionWriteBoundary.executeWithoutResult(() -> outboxServiceImpl.process(outbox));
       }
     }
     return null;

@@ -6,7 +6,6 @@ import com.architecture.hexagonal.application.usecase.user.query.findbyid.impl.F
 import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryReadPort;
 import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryWritePort;
 import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
-import com.architecture.hexagonal.application.service.user.UserService;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.application.model.query.user.FindUserByUserIdQuery;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
@@ -35,13 +34,13 @@ class FindUserByUserIdUseCaseImplTestIT {
   @Mock private EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
   @Mock private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
   @Mock private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
-  @Mock private UserService userService;
+  @Mock private UserServiceImpl userServiceImplMock;
 
   @Spy private SpyTransactionReadBoundary transactionReadBoundary =
       new SpyTransactionReadBoundary();
 
   @InjectMocks private UserServiceImpl userServiceImpl;
-  @InjectMocks private FindUserByUserIdUseCaseImpl findUserByUserIdUseCase;
+  @InjectMocks private FindUserByUserIdUseCaseImpl findUserByUserIdUseCaseImpl;
 
   @Test
   void findUserByUserIdUseCaseShouldReturnUserWhenQueryIsExecuted() {
@@ -52,16 +51,16 @@ class FindUserByUserIdUseCaseImplTestIT {
 
     Mockito.when(userRepositoryReadPort.findUserById(query.userId()))
         .thenReturn(Optional.of(user));
-    Mockito.when(userService.findUserById(query.userId()))
+    Mockito.when(userServiceImplMock.findUserById(query.userId()))
         .thenAnswer(
             AdditionalAnswers.answer(
                 (UUID userId) -> userServiceImpl.findUserById(userId)));
 
-    final User result = findUserByUserIdUseCase.query(query);
+    final User result = findUserByUserIdUseCaseImpl.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(user);
     Mockito.verify(transactionReadBoundary).execute(ArgumentMatchers.any());
-    Mockito.verify(userService).findUserById(query.userId());
+    Mockito.verify(userServiceImplMock).findUserById(query.userId());
     Mockito.verify(userRepositoryReadPort).findUserById(query.userId());
   }
 }

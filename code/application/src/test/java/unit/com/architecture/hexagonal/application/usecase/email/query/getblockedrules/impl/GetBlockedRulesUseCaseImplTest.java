@@ -1,7 +1,7 @@
 package com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl;
 
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionReadBoundary;
-import com.architecture.hexagonal.application.service.email.EmailService;
+import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
 import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBoundary;
@@ -17,22 +17,22 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class GetBlockedRulesUseCaseImplTest {
 
-  @Mock private EmailService emailService;
+  @Mock private EmailServiceImpl emailServiceImpl;
 
   @Spy private TransactionReadBoundary transactionBoundary = new SpyTransactionReadBoundary();
 
-  @InjectMocks private GetBlockedRulesUseCaseImpl useCase;
+  @InjectMocks private GetBlockedRulesUseCaseImpl getBlockedRulesUseCaseImpl;
 
   @Test
   void getShouldReturnBlockedRules() {
     final EmailBlockRulesVo blockedRules =
         EmailBlockRulesVoTestDataBuilder.builder().build().emailBlockRulesVo();
-    Mockito.when(emailService.getBlockedRules()).thenReturn(blockedRules);
+    Mockito.when(emailServiceImpl.getBlockedRules()).thenReturn(blockedRules);
 
-    final EmailBlockRulesVo result = useCase.query();
+    final EmailBlockRulesVo result = getBlockedRulesUseCaseImpl.query();
 
     AssertionsForClassTypes.assertThat(result).isSameAs(blockedRules);
-    Mockito.verify(emailService).getBlockedRules();
+    Mockito.verify(emailServiceImpl).getBlockedRules();
     Mockito.verify(transactionBoundary).execute(Mockito.any());
   }
 }

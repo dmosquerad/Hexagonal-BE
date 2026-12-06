@@ -3,10 +3,10 @@ package com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.application.model.command.user.UpdateUserCommand;
-import com.architecture.hexagonal.application.usecase.inbox.command.persist.PersistInboxUseCase;
-import com.architecture.hexagonal.application.usecase.user.command.create.CreateUserUseCase;
-import com.architecture.hexagonal.application.usecase.user.command.delete.DeleteUserUseCase;
-import com.architecture.hexagonal.application.usecase.user.command.update.UpdateUserUseCase;
+import com.architecture.hexagonal.application.usecase.inbox.command.persist.impl.PersistInboxUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.user.command.delete.impl.DeleteUserUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.user.command.update.impl.UpdateUserUseCaseImpl;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.header.HeaderName;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCreatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedPayload;
@@ -37,12 +37,12 @@ class UserKafkaStreamConfigTestIT {
 
   @Autowired private InputDestination inputDestination;
 
-  @MockitoSpyBean private UserKafkaConsumerAdapterImpl userKafkaConsumerAdapter;
+  @MockitoSpyBean private UserKafkaConsumerAdapterImpl userKafkaConsumerAdapterImpl;
 
-  @MockitoBean private CreateUserUseCase createUserUseCase;
-  @MockitoBean private UpdateUserUseCase updateUserUseCase;
-  @MockitoBean private DeleteUserUseCase deleteUserUseCase;
-  @MockitoBean private PersistInboxUseCase persistInboxUseCase;
+  @MockitoBean private CreateUserUseCaseImpl createUserUseCaseImpl;
+  @MockitoBean private UpdateUserUseCaseImpl updateUserUseCaseImpl;
+  @MockitoBean private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
+  @MockitoBean private PersistInboxUseCaseImpl persistInboxUseCaseImpl;
 
   @Test
   void createEventShouldBeDispatchedToCreateUserCommand() {
@@ -58,7 +58,7 @@ class UserKafkaStreamConfigTestIT {
 
     final ArgumentCaptor<CreateUserCommand> commandCaptor =
         ArgumentCaptor.forClass(CreateUserCommand.class);
-    Mockito.verify(createUserUseCase).execute(commandCaptor.capture());
+    Mockito.verify(createUserUseCaseImpl).execute(commandCaptor.capture());
     Assertions.assertThat(commandCaptor.getValue().email())
         .isEqualTo(message.getData_().getEmail());
   }
@@ -77,7 +77,7 @@ class UserKafkaStreamConfigTestIT {
 
     final ArgumentCaptor<UpdateUserCommand> commandCaptor =
         ArgumentCaptor.forClass(UpdateUserCommand.class);
-    Mockito.verify(updateUserUseCase).execute(commandCaptor.capture());
+    Mockito.verify(updateUserUseCaseImpl).execute(commandCaptor.capture());
     Assertions.assertThat(commandCaptor.getValue().userId())
         .isEqualTo(message.getData_().getUserId());
   }
@@ -96,7 +96,7 @@ class UserKafkaStreamConfigTestIT {
 
     final ArgumentCaptor<DeleteUserCommand> commandCaptor =
         ArgumentCaptor.forClass(DeleteUserCommand.class);
-    Mockito.verify(deleteUserUseCase).execute(commandCaptor.capture());
+    Mockito.verify(deleteUserUseCaseImpl).execute(commandCaptor.capture());
     Assertions.assertThat(commandCaptor.getValue().userId())
         .isEqualTo(message.getData_().getUserId());
   }

@@ -1,6 +1,6 @@
 package com.architecture.hexagonal.infrastructure.inbound.job.scheduled.inbox.adapter.impl;
 
-import com.architecture.hexagonal.application.usecase.inbox.command.retry.RetryInboxUseCase;
+import com.architecture.hexagonal.application.usecase.inbox.command.retry.impl.RetryInboxUseCaseImpl;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -11,14 +11,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class InboxSchedulerAdapterImplTest {
 
-  @InjectMocks private InboxSchedulerAdapterImpl inboxSchedulerAdapter;
+  @InjectMocks private InboxSchedulerAdapterImpl inboxSchedulerAdapterImpl;
 
-  @Mock private RetryInboxUseCase retryInboxUseCase;
+  @Mock private RetryInboxUseCaseImpl retryInboxUseCaseImpl;
 
   @Test
   void scheduleProcessShouldExecuteInboxRetryUseCase() {
-    inboxSchedulerAdapter.scheduleProcess();
+    inboxSchedulerAdapterImpl.scheduleProcess();
 
-    Mockito.verify(retryInboxUseCase).execute();
+    Mockito.verify(retryInboxUseCaseImpl).execute();
   }
 }

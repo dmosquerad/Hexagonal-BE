@@ -2,8 +2,8 @@ package com.architecture.hexagonal.application.usecase.inbox.command.persist.imp
 
 import com.architecture.hexagonal.application.mapper.date.DateVoMapper;
 import com.architecture.hexagonal.application.model.command.inbox.RegisterInboxCommand;
-import com.architecture.hexagonal.application.service.inbox.InboxService;
-import com.architecture.hexagonal.application.usecase.inbox.command.persist.PersistInboxUseCase;
+import com.architecture.hexagonal.application.port.in.command.CommandBus;
+import com.architecture.hexagonal.application.service.inbox.impl.InboxServiceImpl;
 import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
@@ -16,9 +16,9 @@ import lombok.RequiredArgsConstructor;
 
 @ApplicationUseCase
 @RequiredArgsConstructor
-public class PersistInboxUseCaseImpl implements PersistInboxUseCase {
+public class PersistInboxUseCaseImpl implements CommandBus<RegisterInboxCommand, Inbox> {
   private final TransactionWriteBoundary transactionWriteBoundary;
-  private final InboxService inboxService;
+  private final InboxServiceImpl inboxServiceImpl;
 
   @Override
   public Inbox execute(final @NonNull RegisterInboxCommand command) {
@@ -42,6 +42,6 @@ public class PersistInboxUseCaseImpl implements PersistInboxUseCase {
             .createdAt(DateVoMapper.INSTANCE.toDateVo(command.createdAt()))
             .build();
 
-    return transactionWriteBoundary.execute(() -> inboxService.save(inbox));
+    return transactionWriteBoundary.execute(() -> inboxServiceImpl.save(inbox));
   }
 }

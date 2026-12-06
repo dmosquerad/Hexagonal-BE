@@ -3,7 +3,7 @@ package com.architecture.hexagonal.infrastructure.inbound.job.scheduled.outbox.e
 import com.architecture.hexagonal.domain.databuilder.model.vo.outbox.SchedulerOutboxConfigurationVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.vo.outbox.SchedulerOutboxConfigurationVo;
 import com.architecture.hexagonal.domain.port.out.configuration.SchedulerConfigurationPort;
-import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.outbox.adapter.OutboxSchedulerAdapter;
+import com.architecture.hexagonal.infrastructure.inbound.job.scheduled.outbox.adapter.impl.OutboxSchedulerAdapterImpl;
 import java.time.Duration;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -18,8 +18,8 @@ import org.springframework.scheduling.config.ScheduledTaskRegistrar;
 @ExtendWith(MockitoExtension.class)
 class OutboxSchedulerImplTest {
 
-  @Mock private OutboxSchedulerAdapter outboxSchedulerAdapter;
-  @InjectMocks private OutboxSchedulerImpl outboxRetrySchedulerImpl;
+  @Mock private OutboxSchedulerAdapterImpl outboxSchedulerAdapterImpl;
+  @InjectMocks private OutboxSchedulerImpl outboxSchedulerImpl;
   @Mock private SchedulerConfigurationPort schedulerConfigurationPort;
   @Mock private ScheduledTaskRegistrar scheduledTaskRegistrar;
 
@@ -32,7 +32,7 @@ class OutboxSchedulerImplTest {
             .schedulerOutboxConfigurationVo();
     Mockito.when(schedulerConfigurationPort.getOutboxScheduler()).thenReturn(schedulerConfig);
 
-    outboxRetrySchedulerImpl.configureTasks(scheduledTaskRegistrar);
+    outboxSchedulerImpl.configureTasks(scheduledTaskRegistrar);
 
     final ArgumentCaptor<Runnable> retryCaptor = ArgumentCaptor.forClass(Runnable.class);
     final ArgumentCaptor<Duration> intervalCaptor = ArgumentCaptor.forClass(Duration.class);
@@ -42,13 +42,13 @@ class OutboxSchedulerImplTest {
     Mockito.verify(schedulerConfigurationPort).getOutboxScheduler();
 
     retryCaptor.getValue().run();
-    Mockito.verify(outboxSchedulerAdapter).scheduleRetry();
+    Mockito.verify(outboxSchedulerAdapterImpl).scheduleRetry();
   }
 
   @Test
   void scheduleRetryShouldSendRetryOutboxCommand() {
-    outboxRetrySchedulerImpl.scheduleRetry();
+    outboxSchedulerImpl.scheduleRetry();
 
-    Mockito.verify(outboxSchedulerAdapter).scheduleRetry();
+    Mockito.verify(outboxSchedulerAdapterImpl).scheduleRetry();
   }
 }

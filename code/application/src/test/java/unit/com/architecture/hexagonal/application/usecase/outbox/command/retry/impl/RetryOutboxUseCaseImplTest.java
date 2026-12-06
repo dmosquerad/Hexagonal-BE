@@ -2,7 +2,7 @@ package com.architecture.hexagonal.application.usecase.outbox.command.retry.impl
 
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionReadBoundary;
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionWriteBoundary;
-import com.architecture.hexagonal.application.service.outbox.OutboxService;
+import com.architecture.hexagonal.application.service.outbox.impl.OutboxServiceImpl;
 import com.architecture.hexagonal.domain.databuilder.model.entity.outbox.OutboxTestDataBuilder;
 import com.architecture.hexagonal.domain.model.criteria.outbox.OutboxStatusAndAggregateCriteria;
 import com.architecture.hexagonal.domain.model.entity.outbox.Outbox;
@@ -22,29 +22,29 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class RetryOutboxUseCaseImplTest {
 
-  @Mock private OutboxService outboxService;
+  @Mock private OutboxServiceImpl outboxServiceImpl;
 
   @Spy private TransactionReadBoundary transactionReadBoundary = new SpyTransactionReadBoundary();
 
   @Spy
   private TransactionWriteBoundary transactionWriteBoundary = new SpyTransactionWriteBoundary();
 
-  @InjectMocks private RetryOutboxUseCaseImpl useCase;
+  @InjectMocks private RetryOutboxUseCaseImpl retryOutboxUseCaseImpl;
 
   @Test
   void getShouldProcessPendingEventsForEachAggregateType() {
     final int aggregateTypes = AggregateTypeVo.values().length;
     final Outbox outbox = OutboxTestDataBuilder.builder().build().outbox();
-    Mockito.when(outboxService.find(Mockito.any(OutboxStatusAndAggregateCriteria.class)))
+    Mockito.when(outboxServiceImpl.find(Mockito.any(OutboxStatusAndAggregateCriteria.class)))
         .thenReturn(List.of(outbox));
 
-    final Void result = useCase.execute();
+    final Void result = retryOutboxUseCaseImpl.execute();
 
     AssertionsForClassTypes.assertThat(result).isNull();
-    Mockito.verify(outboxService, Mockito.times(aggregateTypes))
+    Mockito.verify(outboxServiceImpl, Mockito.times(aggregateTypes))
         .find(Mockito.any(OutboxStatusAndAggregateCriteria.class));
     Mockito.verify(transactionReadBoundary, Mockito.times(aggregateTypes)).execute(Mockito.any());
-    Mockito.verify(outboxService, Mockito.times(aggregateTypes)).process(outbox);
+    Mockito.verify(outboxServiceImpl, Mockito.times(aggregateTypes)).process(outbox);
     Mockito.verify(transactionWriteBoundary, Mockito.times(aggregateTypes))
         .executeWithoutResult(Mockito.any(Runnable.class));
   }
