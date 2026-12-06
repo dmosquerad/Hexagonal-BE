@@ -4,8 +4,8 @@ import com.architecture.hexagonal.domain.model.event.user.UserDeletedEvent;
 import com.architecture.hexagonal.domain.model.vo.payload.MessageHeaderVo;
 import com.architecture.hexagonal.domain.model.vo.time.factory.DateVoFactory;
 import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
-import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.config.RabbitMqClockConfig;
-import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.user.UserDeletedEventMessageMapper;
+import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.config.RabbitMqClockConfig.RabbitMqBeanNaming;
+import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.user.UserEventMessageMapper;
 import java.time.Clock;
 import java.util.UUID;
 import lombok.NonNull;
@@ -19,9 +19,9 @@ import org.springframework.stereotype.Component;
 public class UserDeletedEventPublisher implements EventPublisher<UserDeletedEvent> {
 
   private final ApplicationEventPublisher applicationEventPublisher;
-  private final UserDeletedEventMessageMapper userDeletedEventMessageMapper;
+  private final UserEventMessageMapper userEventMessageMapper;
 
-  @Qualifier(RabbitMqClockConfig.RABBIT_MQ_CLOCK)
+  @Qualifier(RabbitMqBeanNaming.RABBIT_MQ_CLOCK)
   private final Clock clock;
 
   @Override
@@ -32,6 +32,6 @@ public class UserDeletedEventPublisher implements EventPublisher<UserDeletedEven
             .messageId(UUID.randomUUID())
             .build();
     applicationEventPublisher.publishEvent(
-        userDeletedEventMessageMapper.toUserDeleted(userDeletedEvent, messageHeaderVo));
+        userEventMessageMapper.toUserDeleted(userDeletedEvent, messageHeaderVo));
   }
 }

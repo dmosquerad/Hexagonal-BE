@@ -8,7 +8,7 @@ import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databuilder.message.MessageHeaderTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databuilder.message.UserCreatedTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databuilder.message.UserDataTestDataBuilder;
-import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.user.UserCreatedEventMessageMapper;
+import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.user.UserEventMessageMapper;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.function.Consumer;
@@ -29,9 +29,7 @@ class UserCreatedEventPublisherTest {
 
   @Mock private ApplicationEventPublisher publisher;
 
-  @Spy
-  private UserCreatedEventMessageMapper mapper =
-      Mappers.getMapper(UserCreatedEventMessageMapper.class);
+  @Spy private UserEventMessageMapper mapper = Mappers.getMapper(UserEventMessageMapper.class);
 
   @Spy private Clock clock = TestTime.FIXED_CLOCK;
 

@@ -35,7 +35,6 @@ import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuild
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UserUpdateDtoTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UsersResponseDtoTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.*;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.FindUserByUserIdQueryDtoMapper;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Collections;
@@ -63,37 +62,11 @@ class UserControllerAdapterImplTest {
   @Mock private GetAllUsersUseCaseImpl getAllUsersUseCaseImpl;
 
   @Mock private UserResponseDtoMapper userResponseDtoMapper;
-  @Mock private UsersResponseDtoMapper usersResponseDtoMapper;
 
   @Spy private Clock clock = TestTime.FIXED_CLOCK;
 
   @Spy
-  CreateUserCommandDtoMapper createUserCommandDtoMapper =
-      Mappers.getMapper(CreateUserCommandDtoMapper.class);
-
-  @Spy
-  DeleteUserCommandDtoMapper deleteUserCommandDtoMapper =
-      Mappers.getMapper(DeleteUserCommandDtoMapper.class);
-
-  @Spy
-  UpdateUserCommandDtoMapper updateUserCommandDtoMapper =
-      Mappers.getMapper(UpdateUserCommandDtoMapper.class);
-
-  @Spy
-  PatchUserCommandDtoMapper patchUserCommandDtoMapper =
-      Mappers.getMapper(PatchUserCommandDtoMapper.class);
-
-  @Spy
-  FindUserByUserIdQueryDtoMapper findUserByUserIdQueryDtoMapper =
-      Mappers.getMapper(FindUserByUserIdQueryDtoMapper.class);
-
-  @Spy
-  UserExistsQueryDtoMapper userExistsQueryDtoMapper =
-      Mappers.getMapper(UserExistsQueryDtoMapper.class);
-
-  @Spy
-  GetAllUserQueryDtoMapper getAllUserQueryDtoMapper =
-      Mappers.getMapper(GetAllUserQueryDtoMapper.class);
+  private UserRequestDtoMapper userRequestDtoMapper = Mappers.getMapper(UserRequestDtoMapper.class);
 
   private UserControllerAdapterImpl userControllerAdapterImpl;
 
@@ -108,15 +81,8 @@ class UserControllerAdapterImplTest {
             findUserByUserIdUseCaseImpl,
             userExistsUseCaseImpl,
             getAllUsersUseCaseImpl,
-            createUserCommandDtoMapper,
-            deleteUserCommandDtoMapper,
-            updateUserCommandDtoMapper,
-            patchUserCommandDtoMapper,
-            findUserByUserIdQueryDtoMapper,
-            userExistsQueryDtoMapper,
-            getAllUserQueryDtoMapper,
+            userRequestDtoMapper,
             userResponseDtoMapper,
-            usersResponseDtoMapper,
             clock);
   }
 
@@ -151,7 +117,7 @@ class UserControllerAdapterImplTest {
             .totalPages(totalPages));
     final UsersResponseDto responseExpected = expectedBody;
     Mockito.when(
-            usersResponseDtoMapper.toUsersResponseDto(
+            userResponseDtoMapper.toUsersResponseDto(
                 Mockito.any(), Mockito.any(OffsetDateTime.class)))
         .thenReturn(responseExpected);
 
@@ -162,13 +128,13 @@ class UserControllerAdapterImplTest {
         .usingRecursiveComparison()
         .isEqualTo(responseExpected);
 
-    Mockito.verify(getAllUserQueryDtoMapper)
+    Mockito.verify(userRequestDtoMapper)
         .toGetAllUserQuery(
             host,
             blockEmail,
             PaginationVoTestDataBuilder.builder().page(page).size(size).build().paginationVo());
     Mockito.verify(getAllUsersUseCaseImpl).query(Mockito.any(GetUsersFilteredQuery.class));
-    Mockito.verify(usersResponseDtoMapper)
+    Mockito.verify(userResponseDtoMapper)
         .toUsersResponseDto(
             Mockito.<PaginationResultVo<User>>any(),
             Mockito.eq(OffsetDateTime.now(TestTime.FIXED_CLOCK)));
@@ -196,7 +162,7 @@ class UserControllerAdapterImplTest {
         .usingRecursiveComparison()
         .isEqualTo(responseExpected);
 
-    Mockito.verify(createUserCommandDtoMapper).toCreateUserCommand(createUserDto);
+    Mockito.verify(userRequestDtoMapper).toCreateUserCommand(createUserDto);
     Mockito.verify(createUserUseCaseImpl).execute(Mockito.any(CreateUserCommand.class));
     Mockito.verify(userResponseDtoMapper)
         .toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
@@ -217,7 +183,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(createUserCommandDtoMapper).toCreateUserCommand(createUserDto);
+    Mockito.verify(userRequestDtoMapper).toCreateUserCommand(createUserDto);
     Mockito.verify(createUserUseCaseImpl).execute(Mockito.any(CreateUserCommand.class));
   }
 
@@ -235,7 +201,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(DomainException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(createUserCommandDtoMapper).toCreateUserCommand(createUserDto);
+    Mockito.verify(userRequestDtoMapper).toCreateUserCommand(createUserDto);
     Mockito.verify(createUserUseCaseImpl).execute(Mockito.any(CreateUserCommand.class));
   }
 
@@ -253,7 +219,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(RuntimeException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(createUserCommandDtoMapper).toCreateUserCommand(createUserDto);
+    Mockito.verify(userRequestDtoMapper).toCreateUserCommand(createUserDto);
     Mockito.verify(createUserUseCaseImpl).execute(Mockito.any(CreateUserCommand.class));
   }
 
@@ -276,7 +242,7 @@ class UserControllerAdapterImplTest {
         .usingRecursiveComparison()
         .isEqualTo(responseExpected);
 
-    Mockito.verify(findUserByUserIdQueryDtoMapper).toFindUserByUserIdQuery(user.getId());
+    Mockito.verify(userRequestDtoMapper).toFindUserByUserIdQuery(user.getId());
     Mockito.verify(findUserByUserIdUseCaseImpl).query(Mockito.any(FindUserByUserIdQuery.class));
     Mockito.verify(userResponseDtoMapper)
         .toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
@@ -296,7 +262,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(DomainException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(findUserByUserIdQueryDtoMapper).toFindUserByUserIdQuery(user.getId());
+    Mockito.verify(userRequestDtoMapper).toFindUserByUserIdQuery(user.getId());
     Mockito.verify(findUserByUserIdUseCaseImpl).query(Mockito.any(FindUserByUserIdQuery.class));
   }
 
@@ -313,7 +279,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(ResourceNotFoundException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(findUserByUserIdQueryDtoMapper).toFindUserByUserIdQuery(user.getId());
+    Mockito.verify(userRequestDtoMapper).toFindUserByUserIdQuery(user.getId());
     Mockito.verify(findUserByUserIdUseCaseImpl).query(Mockito.any(FindUserByUserIdQuery.class));
   }
 
@@ -330,7 +296,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(RuntimeException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(findUserByUserIdQueryDtoMapper).toFindUserByUserIdQuery(user.getId());
+    Mockito.verify(userRequestDtoMapper).toFindUserByUserIdQuery(user.getId());
     Mockito.verify(findUserByUserIdUseCaseImpl).query(Mockito.any(FindUserByUserIdQuery.class));
   }
 
@@ -353,7 +319,7 @@ class UserControllerAdapterImplTest {
         .usingRecursiveComparison()
         .isEqualTo(responseExpected);
 
-    Mockito.verify(deleteUserCommandDtoMapper).toDeleteUserCommand(user.getId());
+    Mockito.verify(userRequestDtoMapper).toDeleteUserCommand(user.getId());
     Mockito.verify(deleteUserUseCaseImpl).execute(Mockito.any(DeleteUserCommand.class));
     Mockito.verify(userResponseDtoMapper)
         .toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
@@ -373,7 +339,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(DomainException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(deleteUserCommandDtoMapper).toDeleteUserCommand(user.getId());
+    Mockito.verify(userRequestDtoMapper).toDeleteUserCommand(user.getId());
     Mockito.verify(deleteUserUseCaseImpl).execute(Mockito.any(DeleteUserCommand.class));
   }
 
@@ -390,7 +356,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(RuntimeException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(deleteUserCommandDtoMapper).toDeleteUserCommand(user.getId());
+    Mockito.verify(userRequestDtoMapper).toDeleteUserCommand(user.getId());
     Mockito.verify(deleteUserUseCaseImpl).execute(Mockito.any(DeleteUserCommand.class));
   }
 
@@ -415,7 +381,7 @@ class UserControllerAdapterImplTest {
         .usingRecursiveComparison()
         .isEqualTo(responseExpected);
 
-    Mockito.verify(updateUserCommandDtoMapper)
+    Mockito.verify(userRequestDtoMapper)
         .toUpdateUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(updateUserUseCaseImpl).execute(Mockito.any(UpdateUserCommand.class));
     Mockito.verify(userResponseDtoMapper)
@@ -438,7 +404,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(updateUserCommandDtoMapper)
+    Mockito.verify(userRequestDtoMapper)
         .toUpdateUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(updateUserUseCaseImpl).execute(Mockito.any(UpdateUserCommand.class));
   }
@@ -458,7 +424,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(DomainException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(updateUserCommandDtoMapper)
+    Mockito.verify(userRequestDtoMapper)
         .toUpdateUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(updateUserUseCaseImpl).execute(Mockito.any(UpdateUserCommand.class));
   }
@@ -478,7 +444,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(RuntimeException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(updateUserCommandDtoMapper)
+    Mockito.verify(userRequestDtoMapper)
         .toUpdateUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(updateUserUseCaseImpl).execute(Mockito.any(UpdateUserCommand.class));
   }
@@ -498,7 +464,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(ResourceNotFoundException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(updateUserCommandDtoMapper)
+    Mockito.verify(userRequestDtoMapper)
         .toUpdateUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(updateUserUseCaseImpl).execute(Mockito.any(UpdateUserCommand.class));
   }
@@ -527,7 +493,7 @@ class UserControllerAdapterImplTest {
         .usingRecursiveComparison()
         .isEqualTo(responseExpected);
 
-    Mockito.verify(patchUserCommandDtoMapper)
+    Mockito.verify(userRequestDtoMapper)
         .toPatchUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(patchUserUseCaseImpl).execute(Mockito.any(PatchUserCommand.class));
     Mockito.verify(userResponseDtoMapper)
@@ -550,7 +516,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(ResourceNotFoundException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(patchUserCommandDtoMapper)
+    Mockito.verify(userRequestDtoMapper)
         .toPatchUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(patchUserUseCaseImpl).execute(Mockito.any(PatchUserCommand.class));
   }
@@ -570,7 +536,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(patchUserCommandDtoMapper)
+    Mockito.verify(userRequestDtoMapper)
         .toPatchUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(patchUserUseCaseImpl).execute(Mockito.any(PatchUserCommand.class));
   }
@@ -590,7 +556,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(DomainException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(patchUserCommandDtoMapper)
+    Mockito.verify(userRequestDtoMapper)
         .toPatchUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(patchUserUseCaseImpl).execute(Mockito.any(PatchUserCommand.class));
   }
@@ -610,7 +576,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(RuntimeException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(patchUserCommandDtoMapper)
+    Mockito.verify(userRequestDtoMapper)
         .toPatchUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(patchUserUseCaseImpl).execute(Mockito.any(PatchUserCommand.class));
   }
@@ -623,7 +589,7 @@ class UserControllerAdapterImplTest {
             () -> userControllerAdapterImpl.headUserByUuid(user.getId()))
         .doesNotThrowAnyException();
 
-    Mockito.verify(userExistsQueryDtoMapper).toUserExistsQuery(user.getId());
+    Mockito.verify(userRequestDtoMapper).toUserExistsQuery(user.getId());
     Mockito.verify(userExistsUseCaseImpl).query(Mockito.any(UserExistsQuery.class));
   }
 
@@ -640,7 +606,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(ResourceNotFoundException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(userExistsQueryDtoMapper).toUserExistsQuery(user.getId());
+    Mockito.verify(userRequestDtoMapper).toUserExistsQuery(user.getId());
     Mockito.verify(userExistsUseCaseImpl).query(Mockito.any(UserExistsQuery.class));
   }
 
@@ -657,7 +623,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(DomainException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(userExistsQueryDtoMapper).toUserExistsQuery(user.getId());
+    Mockito.verify(userRequestDtoMapper).toUserExistsQuery(user.getId());
     Mockito.verify(userExistsUseCaseImpl).query(Mockito.any(UserExistsQuery.class));
   }
 
@@ -674,7 +640,7 @@ class UserControllerAdapterImplTest {
         .isInstanceOf(RuntimeException.class)
         .hasMessage(errorMessage);
 
-    Mockito.verify(userExistsQueryDtoMapper).toUserExistsQuery(user.getId());
+    Mockito.verify(userRequestDtoMapper).toUserExistsQuery(user.getId());
     Mockito.verify(userExistsUseCaseImpl).query(Mockito.any(UserExistsQuery.class));
   }
 
@@ -706,7 +672,7 @@ class UserControllerAdapterImplTest {
             .totalPages(totalPages));
     final UsersResponseDto responseExpected = expectedBody;
     Mockito.when(
-            usersResponseDtoMapper.toUsersResponseDto(
+            userResponseDtoMapper.toUsersResponseDto(
                 Mockito.any(), Mockito.any(OffsetDateTime.class)))
         .thenReturn(responseExpected);
 
@@ -716,13 +682,13 @@ class UserControllerAdapterImplTest {
         .usingRecursiveComparison()
         .isEqualTo(responseExpected);
 
-    Mockito.verify(getAllUserQueryDtoMapper)
+    Mockito.verify(userRequestDtoMapper)
         .toGetAllUserQuery(
             null,
             null,
             PaginationVoTestDataBuilder.builder().page(page).size(size).build().paginationVo());
     Mockito.verify(getAllUsersUseCaseImpl).query(Mockito.any(GetUsersFilteredQuery.class));
-    Mockito.verify(usersResponseDtoMapper)
+    Mockito.verify(userResponseDtoMapper)
         .toUsersResponseDto(
             Mockito.<PaginationResultVo<User>>any(),
             Mockito.eq(OffsetDateTime.now(TestTime.FIXED_CLOCK)));

@@ -3,7 +3,7 @@ package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.exceptio
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.ResponseErrorDto;
 import com.architecture.hexagonal.domain.exception.DomainException;
 import com.architecture.hexagonal.domain.exception.ResourceNotFoundException;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig.RestBeanNaming;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -25,7 +25,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RequiredArgsConstructor
 public class RestControllerExceptionHandler extends ResponseEntityExceptionHandler {
 
-  @Qualifier(RestClockConfig.REST_CLOCK)
+  @Qualifier(RestBeanNaming.REST_CLOCK)
   private final Clock clock;
 
   @Override

@@ -1,7 +1,7 @@
 package com.architecture.hexagonal.boot.integration.config;
 
-import com.architecture.hexagonal.boot.config.ApplicationServiceComponentScanConfiguration;
-import com.architecture.hexagonal.boot.config.ApplicationUseCaseComponentScanConfiguration;
+import com.architecture.hexagonal.boot.application.config.ApplicationServiceComponentScanConfiguration;
+import com.architecture.hexagonal.boot.application.config.ApplicationUseCaseComponentScanConfiguration;
 import com.architecture.hexagonal.domain.port.out.configuration.EmailConfigurationPort;
 import com.architecture.hexagonal.domain.port.out.inbox.InboxProcess;
 import com.architecture.hexagonal.domain.port.out.repository.inbox.InboxRepositoryReadPort;

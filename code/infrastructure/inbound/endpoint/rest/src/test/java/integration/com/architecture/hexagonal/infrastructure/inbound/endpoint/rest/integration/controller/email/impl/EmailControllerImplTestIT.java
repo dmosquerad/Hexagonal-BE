@@ -13,7 +13,7 @@ import com.architecture.hexagonal.application.usecase.user.query.findbyid.impl.F
 import com.architecture.hexagonal.application.usecase.user.query.getall.impl.GetAllUsersUseCaseImpl;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.EmailBlockRulesResponseDto;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.TestApplication;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig.RestBeanNaming;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller.email.impl.EmailControllerImpl;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.mail.impl.EmailControllerAdapterImpl;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.integration.resources.email.EmailResponseResource;
@@ -74,7 +74,7 @@ class EmailControllerImplTestIT {
   EmailBlockRulesDtoMapper emailBlockRulesDtoMapper;
 
   @MockitoSpyBean
-  @Qualifier(RestClockConfig.REST_CLOCK)
+  @Qualifier(RestBeanNaming.REST_CLOCK)
   Clock clock;
 
   @Test
