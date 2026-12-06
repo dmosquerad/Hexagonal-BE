@@ -2,24 +2,22 @@ package com.architecture.hexagonal.application.integration.usecase.user.query.ex
 
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionReadBoundary;
 import com.architecture.hexagonal.application.databuilder.model.query.user.UserExistsInputTestDataBuilder;
-import com.architecture.hexagonal.application.usecase.user.query.exists.impl.UserExistsUseCaseImpl;
-import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryReadPort;
-import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryWritePort;
-import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
-import com.architecture.hexagonal.application.model.query.user.UserExistsQuery;
+import com.architecture.hexagonal.application.usecase.user.query.exists.impl.UserExistsUseCaseImpl;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
 import com.architecture.hexagonal.domain.model.event.user.UserCreatedEvent;
 import com.architecture.hexagonal.domain.model.event.user.UserDeletedEvent;
 import com.architecture.hexagonal.domain.model.event.user.UserUpdatedEvent;
+import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
+import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryReadPort;
+import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryWritePort;
+import com.architecture.hexagonal.application.model.query.user.UserExistsQuery;
 import java.util.Optional;
-import java.util.UUID;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.assertj.core.api.AssertionsForClassTypes;
-import org.mockito.AdditionalAnswers;
 import org.mockito.ArgumentMatchers;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -33,13 +31,23 @@ class UserExistsUseCaseImplTestIT {
   @Mock private EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
   @Mock private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
   @Mock private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
-  @Mock private UserServiceImpl userServiceImplMock;
 
   @Spy private SpyTransactionReadBoundary transactionReadBoundary =
       new SpyTransactionReadBoundary();
 
-  @InjectMocks private UserServiceImpl userServiceImpl;
-  @InjectMocks private UserExistsUseCaseImpl userExistsUseCaseImpl;
+  private UserExistsUseCaseImpl userExistsUseCaseImpl;
+
+  @BeforeEach
+  void setUp() {
+    final UserServiceImpl userServiceImpl =
+        new UserServiceImpl(
+            userRepositoryReadPort,
+            userRepositoryWritePort,
+            userCreatedEventPublisher,
+            userDeletedEventPublisher,
+            userUpdatedEventPublisher);
+    userExistsUseCaseImpl = new UserExistsUseCaseImpl(transactionReadBoundary, userServiceImpl);
+  }
 
   @Test
   void userExistsUseCaseShouldExecuteQueryWhenQueryIsExecuted() {
@@ -49,17 +57,11 @@ class UserExistsUseCaseImplTestIT {
         .thenReturn(
             Optional.of(
                 UserTestDataBuilder.builder().userId(query.userId()).build().user()));
-    Mockito.doAnswer(
-            AdditionalAnswers.answerVoid(
-                (UUID userId) -> userServiceImpl.existsUser(userId)))
-        .when(userServiceImplMock)
-        .existsUser(query.userId());
 
     final Void result = userExistsUseCaseImpl.query(query);
 
-    AssertionsForClassTypes.assertThat(result).isNull();
+    Assertions.assertThat(result).isNull();
     Mockito.verify(transactionReadBoundary).execute(ArgumentMatchers.any());
-    Mockito.verify(userServiceImplMock).existsUser(query.userId());
     Mockito.verify(userRepositoryReadPort).findUserById(query.userId());
   }
 }

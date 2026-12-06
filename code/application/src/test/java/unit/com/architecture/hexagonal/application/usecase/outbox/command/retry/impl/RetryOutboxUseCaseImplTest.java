@@ -11,9 +11,9 @@ import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBou
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
 import java.util.List;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -29,7 +29,14 @@ class RetryOutboxUseCaseImplTest {
   @Spy
   private TransactionWriteBoundary transactionWriteBoundary = new SpyTransactionWriteBoundary();
 
-  @InjectMocks private RetryOutboxUseCaseImpl retryOutboxUseCaseImpl;
+  private RetryOutboxUseCaseImpl retryOutboxUseCaseImpl;
+
+  @BeforeEach
+  void setUp() {
+    retryOutboxUseCaseImpl =
+        new RetryOutboxUseCaseImpl(
+            transactionReadBoundary, transactionWriteBoundary, outboxServiceImpl);
+  }
 
   @Test
   void getShouldProcessPendingEventsForEachAggregateType() {

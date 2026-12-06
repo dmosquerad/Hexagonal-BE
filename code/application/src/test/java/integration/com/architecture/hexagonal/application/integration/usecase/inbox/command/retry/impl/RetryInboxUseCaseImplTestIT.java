@@ -24,7 +24,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.AdditionalAnswers;
 import org.mockito.ArgumentMatchers;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
@@ -37,18 +36,23 @@ class RetryInboxUseCaseImplTestIT {
   @Mock private InboxRepositoryWritePort inboxRepositoryWritePort;
   @Mock private InboxProcess inboxProcess;
   @Mock private SchedulerConfigurationPort schedulerConfigurationPort;
-  @Mock private InboxServiceImpl inboxServiceImplMock;
 
   @Spy private SpyTransactionReadBoundary transactionReadBoundary = new SpyTransactionReadBoundary();
 
-  @InjectMocks private InboxServiceImpl inboxServiceImpl;
-  @InjectMocks private RetryInboxUseCaseImpl retryInboxUseCaseImpl;
+  private RetryInboxUseCaseImpl retryInboxUseCaseImpl;
 
   private MockedStatic<Instant> instantMock;
 
   @BeforeEach
   void setUp() {
     instantMock = Mockito.mockStatic(Instant.class, Mockito.CALLS_REAL_METHODS);
+    final InboxServiceImpl inboxServiceImpl =
+        new InboxServiceImpl(
+            inboxRepositoryReadPort,
+            inboxRepositoryWritePort,
+            inboxProcess,
+            schedulerConfigurationPort);
+    retryInboxUseCaseImpl = new RetryInboxUseCaseImpl(transactionReadBoundary, inboxServiceImpl);
   }
 
   @AfterEach
@@ -86,19 +90,11 @@ class RetryInboxUseCaseImplTestIT {
     Mockito.when(
             inboxRepositoryWritePort.upsertByMessageIdentity(ArgumentMatchers.any(Inbox.class)))
         .thenAnswer(AdditionalAnswers.returnsFirstArg());
-    Mockito.when(inboxServiceImplMock.findPending(ArgumentMatchers.any(AggregateTypeVo.class)))
-        .thenAnswer(
-            AdditionalAnswers.answer(
-                (AggregateTypeVo aggregateType) -> inboxServiceImpl.findPending(aggregateType)));
-    Mockito.when(inboxServiceImplMock.process(ArgumentMatchers.any(Inbox.class)))
-        .thenAnswer(AdditionalAnswers.answer((Inbox event) -> inboxServiceImpl.process(event)));
 
     instantMock.when(Instant::now).thenReturn(TestTime.FIXED_INSTANT);
     AssertionsForClassTypes.assertThat(retryInboxUseCaseImpl.execute()).isNull();
     Mockito.verify(transactionReadBoundary, Mockito.times(AggregateTypeVo.values().length))
         .execute(ArgumentMatchers.any());
-    Mockito.verify(inboxServiceImplMock).findPending(ArgumentMatchers.any(AggregateTypeVo.class));
-    Mockito.verify(inboxServiceImplMock).process(inbox);
     Mockito.verify(inboxRepositoryReadPort, Mockito.times(AggregateTypeVo.values().length))
         .findByStatusAndAggregateType(
             ArgumentMatchers.eq(StatusVo.PENDING),

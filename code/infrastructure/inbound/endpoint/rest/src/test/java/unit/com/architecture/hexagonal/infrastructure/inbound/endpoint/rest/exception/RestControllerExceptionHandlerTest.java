@@ -8,9 +8,9 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Set;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mockito;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -23,9 +23,13 @@ import org.springframework.http.ResponseEntity;
 @ExtendWith(MockitoExtension.class)
 class RestControllerExceptionHandlerTest {
 
-  @InjectMocks RestControllerExceptionHandler restControllerExceptionHandler;
+  @Spy private Clock clock = TestTime.FIXED_CLOCK;
+  private RestControllerExceptionHandler restControllerExceptionHandler;
 
-  @Spy Clock clock = TestTime.FIXED_CLOCK;
+  @BeforeEach
+  void setUp() {
+    restControllerExceptionHandler = new RestControllerExceptionHandler(clock);
+  }
 
   @Test
   void createResponseEntityShouldReturnResponseEntityWhenProblemDetailProvided() {

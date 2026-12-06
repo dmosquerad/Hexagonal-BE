@@ -1,10 +1,10 @@
 package com.architecture.hexagonal.infrastructure.transaction.impl;
 
 import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -15,11 +15,16 @@ import org.springframework.transaction.TransactionStatus;
 @ExtendWith(MockitoExtension.class)
 class SpringTransactionReadBoundaryTest {
 
-  @InjectMocks private SpringTransactionReadBoundary transactionBoundary;
-
   @Mock private PlatformTransactionManager platformTransactionManager;
 
   @Mock private TransactionStatus transactionStatus;
+
+  private SpringTransactionReadBoundary transactionBoundary;
+
+  @BeforeEach
+  void setUp() {
+    transactionBoundary = new SpringTransactionReadBoundary(platformTransactionManager);
+  }
 
   @Test
   void executeShouldUseReadOnlyTransaction() {

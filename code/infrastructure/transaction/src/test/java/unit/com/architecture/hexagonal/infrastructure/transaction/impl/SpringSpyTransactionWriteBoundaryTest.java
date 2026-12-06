@@ -2,6 +2,7 @@ package com.architecture.hexagonal.infrastructure.transaction.impl;
 
 import java.util.concurrent.atomic.AtomicInteger;
 import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
@@ -13,11 +14,16 @@ import org.springframework.transaction.TransactionStatus;
 @ExtendWith(MockitoExtension.class)
 class SpringSpyTransactionWriteBoundaryTest {
 
-  @InjectMocks private SpringTransactionWriteBoundary transactionBoundary;
-
   @Mock private PlatformTransactionManager platformTransactionManager;
 
   @Mock private TransactionStatus transactionStatus;
+
+  private SpringTransactionWriteBoundary transactionBoundary;
+
+  @BeforeEach
+  void setUp() {
+    transactionBoundary = new SpringTransactionWriteBoundary(platformTransactionManager);
+  }
 
   @Test
   void executeShouldReturnResultInWritableTransaction() {

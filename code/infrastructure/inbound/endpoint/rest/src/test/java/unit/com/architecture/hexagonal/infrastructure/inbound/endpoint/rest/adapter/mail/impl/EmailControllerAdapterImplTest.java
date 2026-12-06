@@ -13,9 +13,9 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Set;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -24,13 +24,19 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class EmailControllerAdapterImplTest {
 
-  @InjectMocks EmailControllerAdapterImpl emailControllerAdapterImpl;
+  @Mock private GetBlockedRulesUseCaseImpl getBlockedRulesUseCaseImpl;
 
-  @Mock GetBlockedRulesUseCaseImpl getBlockedRulesUseCaseImpl;
+  @Mock private EmailBlockRulesResponseDtoMapper emailBlockRulesResponseDtoMapper;
 
-  @Mock EmailBlockRulesResponseDtoMapper emailBlockRulesResponseDtoMapper;
+  @Spy private Clock clock = TestTime.FIXED_CLOCK;
+  private EmailControllerAdapterImpl emailControllerAdapterImpl;
 
-  @Spy Clock clock = TestTime.FIXED_CLOCK;
+  @BeforeEach
+  void setUp() {
+    emailControllerAdapterImpl =
+        new EmailControllerAdapterImpl(
+            getBlockedRulesUseCaseImpl, emailBlockRulesResponseDtoMapper, clock);
+  }
 
   @Test
   void getBlockedRulesShouldReturnOkBlockRulesResponseWhenBlockedRulesExist() {

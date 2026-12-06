@@ -12,10 +12,10 @@ import com.architecture.hexagonal.infrastructure.outbound.database.mongodb.mappe
 import com.architecture.hexagonal.infrastructure.outbound.database.mongodb.mapper.outbox.OutboxDoFromMongodbMapper;
 import com.architecture.hexagonal.infrastructure.outbound.database.mongodb.repository.outbox.OutboxWriteMongodbRepository;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -24,15 +24,21 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class OutboxWriteMongodbAdapterImplTest {
 
-  @InjectMocks OutboxRepositoryWriteMongodbAdapterImpl outboxRepositoryWriteMongodbAdapterImpl;
-
-  @Mock OutboxWriteMongodbRepository outboxWriteMongodbRepository;
+  @Mock private OutboxWriteMongodbRepository outboxWriteMongodbRepository;
 
   @Spy
-  OutboxDoFromMongodbMapper outboxDoFromMongodbMapper =
+  private OutboxDoFromMongodbMapper outboxDoFromMongodbMapper =
       Mappers.getMapper(OutboxDoFromMongodbMapper.class);
 
-  @Spy OutboxDaoMapper outboxDaoMapper = Mappers.getMapper(OutboxDaoMapper.class);
+  @Spy private OutboxDaoMapper outboxDaoMapper = Mappers.getMapper(OutboxDaoMapper.class);
+  private OutboxRepositoryWriteMongodbAdapterImpl outboxRepositoryWriteMongodbAdapterImpl;
+
+  @BeforeEach
+  void setUp() {
+    outboxRepositoryWriteMongodbAdapterImpl =
+        new OutboxRepositoryWriteMongodbAdapterImpl(
+            outboxWriteMongodbRepository, outboxDoFromMongodbMapper, outboxDaoMapper);
+  }
 
   @Test
   void saveShouldPersistOutboxEventWhenEventIsValid() {

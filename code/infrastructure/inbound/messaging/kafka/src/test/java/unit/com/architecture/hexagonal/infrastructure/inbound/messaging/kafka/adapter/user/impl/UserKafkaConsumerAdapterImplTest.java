@@ -26,11 +26,11 @@ import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -38,8 +38,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class UserKafkaConsumerAdapterImplTest {
-
-  @InjectMocks private UserKafkaConsumerAdapterImpl userKafkaConsumerAdapterImpl;
 
   @Mock private CreateUserUseCaseImpl createUserUseCaseImpl;
   @Mock private UpdateUserUseCaseImpl updateUserUseCaseImpl;
@@ -63,6 +61,23 @@ class UserKafkaConsumerAdapterImplTest {
       Mappers.getMapper(RegisterInboxCommandMapper.class);
 
   @Spy private Clock clock = TestTime.FIXED_CLOCK;
+
+  private UserKafkaConsumerAdapterImpl userKafkaConsumerAdapterImpl;
+
+  @BeforeEach
+  void setUp() {
+    userKafkaConsumerAdapterImpl =
+        new UserKafkaConsumerAdapterImpl(
+            createUserUseCaseImpl,
+            updateUserUseCaseImpl,
+            deleteUserUseCaseImpl,
+            persistInboxUseCaseImpl,
+            createUserCommandMapper,
+            updateUserCommandMapper,
+            deleteUserCommandMapper,
+            registerInboxCommandMapper,
+            clock);
+  }
 
   @Test
   void consumeUserCreatedShouldExecuteCommandWithoutSavingInboxOnSuccess() {

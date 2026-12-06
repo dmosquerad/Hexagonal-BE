@@ -22,7 +22,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.AdditionalAnswers;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
@@ -35,13 +34,19 @@ class InboxServiceImplTest {
   @Mock private InboxProcess inboxProcess;
   @Mock private SchedulerConfigurationPort schedulerConfigurationPort;
 
-  @InjectMocks private InboxServiceImpl inboxServiceImpl;
+  private InboxServiceImpl inboxServiceImpl;
 
   private MockedStatic<Instant> instantMock;
 
   @BeforeEach
   void setUp() {
     instantMock = Mockito.mockStatic(Instant.class, Mockito.CALLS_REAL_METHODS);
+    inboxServiceImpl =
+        new InboxServiceImpl(
+            inboxRepositoryReadPort,
+            inboxRepositoryWritePort,
+            inboxProcess,
+            schedulerConfigurationPort);
   }
 
   @AfterEach

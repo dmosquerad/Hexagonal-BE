@@ -16,10 +16,10 @@ import com.architecture.hexagonal.infrastructure.outbox.mapper.user.UserUpdatedF
 import com.architecture.hexagonal.infrastructure.outbox.message.OutboxMessage;
 import java.util.Map;
 import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -28,8 +28,6 @@ import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
 class OutboxProcessServiceTest {
-
-  @Spy @InjectMocks private OutboxProcessService outboxProcessService;
 
   @Mock private ApplicationEventPublisher applicationEventPublisher;
 
@@ -44,6 +42,19 @@ class OutboxProcessServiceTest {
   @Spy
   private final UserDeletedFromOutboxMapper userDeletedFromOutboxMapper =
       Mappers.getMapper(UserDeletedFromOutboxMapper.class);
+
+  private OutboxProcessService outboxProcessService;
+
+  @BeforeEach
+  void setUp() {
+    outboxProcessService =
+        Mockito.spy(
+            new OutboxProcessService(
+                applicationEventPublisher,
+                userCreatedFromOutboxMapper,
+                userUpdatedFromOutboxMapper,
+                userDeletedFromOutboxMapper));
+  }
 
   @Test
   void processShouldPublishCreatedEvent() {

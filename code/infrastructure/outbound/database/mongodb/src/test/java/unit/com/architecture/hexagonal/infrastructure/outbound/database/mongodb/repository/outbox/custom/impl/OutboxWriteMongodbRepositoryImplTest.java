@@ -4,9 +4,9 @@ import com.architecture.hexagonal.domain.model.vo.payload.StatusVo;
 import com.architecture.hexagonal.infrastructure.outbound.database.mongodb.data.outbox.OutboxDao;
 import com.architecture.hexagonal.infrastructure.outbound.database.mongodb.databuilder.data.outbox.OutboxDaoTestDataBuilder;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -22,8 +22,6 @@ import org.springframework.data.mongodb.core.query.Update;
 @ExtendWith(MockitoExtension.class)
 class OutboxWriteMongodbRepositoryImplTest {
 
-  @InjectMocks private OutboxWriteMongodbRepositoryImpl outboxWriteMongodbRepositoryImpl;
-
   @Mock private MongoTemplate mongoTemplate;
 
   @Mock private ExecutableUpdate executableUpdate;
@@ -33,6 +31,13 @@ class OutboxWriteMongodbRepositoryImplTest {
   @Mock private TerminatingUpdate terminatingUpdate;
 
   @Mock private TerminatingFindAndModify terminatingFindAndModify;
+
+  private OutboxWriteMongodbRepositoryImpl outboxWriteMongodbRepositoryImpl;
+
+  @BeforeEach
+  void setUp() {
+    outboxWriteMongodbRepositoryImpl = new OutboxWriteMongodbRepositoryImpl(mongoTemplate);
+  }
 
   @Test
   void upsertByEventIdentityShouldUpdateStatusAndUpsertWhenDocumentExists() {

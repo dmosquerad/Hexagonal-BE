@@ -6,9 +6,9 @@ import com.architecture.hexagonal.domain.model.vo.email.factory.EmailVoFactory;
 import com.architecture.hexagonal.domain.port.out.configuration.EmailConfigurationPort;
 import java.util.Set;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -16,9 +16,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class EmailServiceImplTest {
 
-  @InjectMocks EmailServiceImpl emailServiceImpl;
+  @Mock private EmailConfigurationPort emailConfigurationPort;
+  private EmailServiceImpl emailServiceImpl;
 
-  @Mock EmailConfigurationPort emailConfigurationPort;
+  @BeforeEach
+  void setUp() {
+    emailServiceImpl = new EmailServiceImpl(emailConfigurationPort);
+  }
 
   @Test
   void executeShouldReturnBlockedRulesWhenConfigurationIsAvailable() {

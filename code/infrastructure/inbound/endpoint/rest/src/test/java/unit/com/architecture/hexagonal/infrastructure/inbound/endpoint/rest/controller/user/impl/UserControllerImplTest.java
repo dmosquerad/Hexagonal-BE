@@ -8,9 +8,9 @@ import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.user.impl.UserControllerAdapterImpl;
 import java.util.UUID;
 import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -19,9 +19,13 @@ import org.springframework.http.ResponseEntity;
 @ExtendWith(MockitoExtension.class)
 class UserControllerImplTest {
 
-  @InjectMocks private UserControllerImpl userControllerImpl;
-
   @Mock private UserControllerAdapterImpl userControllerAdapterImpl;
+  private UserControllerImpl userControllerImpl;
+
+  @BeforeEach
+  void setUp() {
+    userControllerImpl = new UserControllerImpl(userControllerAdapterImpl);
+  }
 
   @Test
   void getAllUsersShouldReturnAdapterResponse() {

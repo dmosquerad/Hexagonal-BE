@@ -5,9 +5,9 @@ import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import com.architecture.hexagonal.infrastructure.outbound.configuration.config.EmailBlockConfig;
 import java.util.Set;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -15,9 +15,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class EmailConfigurationAdapterImplTest {
 
-  @InjectMocks EmailConfigurationAdapterImpl emailConfigurationAdapterImpl;
+  @Mock private EmailBlockConfig emailBlockConfig;
+  private EmailConfigurationAdapterImpl emailConfigurationAdapterImpl;
 
-  @Mock EmailBlockConfig emailBlockConfig;
+  @BeforeEach
+  void setUp() {
+    emailConfigurationAdapterImpl = new EmailConfigurationAdapterImpl(emailBlockConfig);
+  }
 
   @Test
   void getBlockedRulesShouldReturnBlockRulesVoWhenConfigIsProvided() {

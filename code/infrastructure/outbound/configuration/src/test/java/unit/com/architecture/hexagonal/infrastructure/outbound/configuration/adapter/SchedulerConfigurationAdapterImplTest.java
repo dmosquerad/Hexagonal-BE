@@ -8,9 +8,9 @@ import com.architecture.hexagonal.infrastructure.outbound.configuration.config.S
 import com.architecture.hexagonal.infrastructure.outbound.configuration.config.SchedulerOutboxConfig;
 import java.time.Duration;
 import org.assertj.core.api.AssertionsForClassTypes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -18,11 +18,15 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class SchedulerConfigurationAdapterImplTest {
 
-  @InjectMocks SchedulerConfigurationAdapterImpl schedulerConfigurationAdapterImpl;
+  @Mock private SchedulerOutboxConfig schedulerOutboxConfig;
+  @Mock private SchedulerInboxConfig schedulerInboxConfig;
+  private SchedulerConfigurationAdapterImpl schedulerConfigurationAdapterImpl;
 
-  @Mock SchedulerOutboxConfig schedulerOutboxConfig;
-
-  @Mock SchedulerInboxConfig schedulerInboxConfig;
+  @BeforeEach
+  void setUp() {
+    schedulerConfigurationAdapterImpl =
+        new SchedulerConfigurationAdapterImpl(schedulerOutboxConfig, schedulerInboxConfig);
+  }
 
   @Test
   void getOutboxSchedulerShouldReturnConfigurationWhenConfigIsProvided() {

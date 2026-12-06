@@ -11,11 +11,11 @@ import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -25,8 +25,6 @@ import org.springframework.context.ApplicationEventPublisher;
 @ExtendWith(MockitoExtension.class)
 class UserUpdatedEventPublisherTest {
 
-  @InjectMocks private UserUpdatedEventPublisher userUpdatedEventHandler;
-
   @Mock private ApplicationEventPublisher publisher;
 
   @Spy
@@ -34,6 +32,13 @@ class UserUpdatedEventPublisherTest {
       Mappers.getMapper(UserUpdatedEventMessageMapper.class);
 
   @Spy private Clock clock = TestTime.FIXED_CLOCK;
+
+  private UserUpdatedEventPublisher userUpdatedEventHandler;
+
+  @BeforeEach
+  void setUp() {
+    userUpdatedEventHandler = new UserUpdatedEventPublisher(publisher, mapper, clock);
+  }
 
   @Test
   void updatedHandlerShouldPublishUserUpdatedMessage() {
