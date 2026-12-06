@@ -2,7 +2,7 @@ package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.u
 
 import com.architecture.hexagonal.application.model.query.user.GetUsersFilteredQuery;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationVo;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.mapstruct.MapstructConfig;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.config.MapstructConfig;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 

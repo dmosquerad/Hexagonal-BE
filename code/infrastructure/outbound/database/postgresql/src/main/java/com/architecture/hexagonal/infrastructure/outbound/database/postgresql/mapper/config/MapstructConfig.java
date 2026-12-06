@@ -1,4 +1,4 @@
-package com.architecture.hexagonal.infrastructure.outbox.config.mapstruct;
+package com.architecture.hexagonal.infrastructure.outbound.database.postgresql.mapper.config;
 
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.MapperConfig;

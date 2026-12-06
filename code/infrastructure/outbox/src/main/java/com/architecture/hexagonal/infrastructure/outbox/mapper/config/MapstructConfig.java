@@ -1,4 +1,4 @@
-package com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config;
+package com.architecture.hexagonal.infrastructure.outbox.mapper.config;
 
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.MapperConfig;

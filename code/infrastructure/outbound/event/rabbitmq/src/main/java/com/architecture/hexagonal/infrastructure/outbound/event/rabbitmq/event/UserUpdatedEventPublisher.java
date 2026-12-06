@@ -4,7 +4,7 @@ import com.architecture.hexagonal.domain.model.event.user.UserUpdatedEvent;
 import com.architecture.hexagonal.domain.model.vo.payload.MessageHeaderVo;
 import com.architecture.hexagonal.domain.model.vo.time.factory.DateVoFactory;
 import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
-import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.config.RabbitMqClockConfig;
+import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.config.RabbitMqClockConfig.RabbitMqBeanNaming;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.user.UserUpdatedEventMessageMapper;
 import java.time.Clock;
 import java.util.UUID;
@@ -21,7 +21,7 @@ public class UserUpdatedEventPublisher implements EventPublisher<UserUpdatedEven
   private final ApplicationEventPublisher applicationEventPublisher;
   private final UserUpdatedEventMessageMapper userUpdatedEventMessageMapper;
 
-  @Qualifier(RabbitMqClockConfig.RABBIT_MQ_CLOCK)
+  @Qualifier(RabbitMqBeanNaming.RABBIT_MQ_CLOCK)
   private final Clock clock;
 
   @Override

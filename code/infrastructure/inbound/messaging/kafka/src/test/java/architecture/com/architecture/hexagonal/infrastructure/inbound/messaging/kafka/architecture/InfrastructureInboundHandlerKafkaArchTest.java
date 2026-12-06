@@ -20,4 +20,5 @@ class InfrastructureInboundHandlerKafkaArchTest {
           .should()
           .resideInAPackage("..infrastructure.inbound.messaging.kafka.consumer..")
           .because("Kafka consumers must be grouped under the consumer package");
+
 }

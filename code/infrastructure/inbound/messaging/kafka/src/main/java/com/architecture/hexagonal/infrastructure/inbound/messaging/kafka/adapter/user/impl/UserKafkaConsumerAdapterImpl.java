@@ -11,7 +11,7 @@ import com.architecture.hexagonal.application.usecase.user.command.update.impl.U
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCreatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedPayload;
-import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config.KafkaClockConfig;
+import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config.KafkaClockConfig.KafkaBeanNaming;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.CreateUserCommandMapper;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.DeleteUserCommandMapper;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.RegisterInboxCommandMapper;
@@ -36,7 +36,7 @@ public class UserKafkaConsumerAdapterImpl {
   private final DeleteUserCommandMapper deleteUserCommandMapper;
   private final RegisterInboxCommandMapper registerInboxCommandMapper;
 
-  @Qualifier(KafkaClockConfig.KAFKA_CLOCK)
+  @Qualifier(KafkaBeanNaming.KAFKA_CLOCK)
   private final Clock clock;
 
   public void listenUserCreated(final UserCreatedPayload message) {

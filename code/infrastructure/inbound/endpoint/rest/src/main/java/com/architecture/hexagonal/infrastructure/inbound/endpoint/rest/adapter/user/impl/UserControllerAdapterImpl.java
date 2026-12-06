@@ -20,7 +20,7 @@ import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserUpdateDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UsersResponseDto;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationVo;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig.RestBeanNaming;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.*;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.FindUserByUserIdQueryDtoMapper;
 import java.time.Clock;
@@ -66,7 +66,7 @@ public class UserControllerAdapterImpl {
 
   private final UsersResponseDtoMapper usersResponseDtoMapper;
 
-  @Qualifier(RestClockConfig.REST_CLOCK)
+  @Qualifier(RestBeanNaming.REST_CLOCK)
   private final Clock clock;
 
   public UsersResponseDto getAllUsers(

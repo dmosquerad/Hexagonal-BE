@@ -1,4 +1,4 @@
-package com.architecture.hexagonal.boot.config;
+package com.architecture.hexagonal.boot.application.config;
 
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
 import com.architecture.hexagonal.application.service.inbox.impl.InboxServiceImpl;

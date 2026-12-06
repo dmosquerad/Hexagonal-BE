@@ -21,7 +21,7 @@ import com.architecture.hexagonal.application.usecase.user.query.getall.impl.Get
 import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl.GetBlockedRulesUseCaseImpl;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller.user.impl.UserControllerImpl;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.user.impl.UserControllerAdapterImpl;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig.RestBeanNaming;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.integration.resources.user.UserRequestResource;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.*;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
@@ -135,7 +135,7 @@ class UserControllerImplTestIT {
   GetAllUserQueryDtoMapper getAllUserQueryDtoMapper;
 
   @MockitoSpyBean
-  @Qualifier(RestClockConfig.REST_CLOCK)
+  @Qualifier(RestBeanNaming.REST_CLOCK)
   Clock clock;
 
   @Test
