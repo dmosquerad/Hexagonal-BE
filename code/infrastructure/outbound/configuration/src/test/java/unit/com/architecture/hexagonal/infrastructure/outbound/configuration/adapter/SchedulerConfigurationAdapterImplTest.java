@@ -36,6 +36,7 @@ class SchedulerConfigurationAdapterImplTest {
             .schedulerOutboxConfigurationVo();
 
     Mockito.when(schedulerOutboxConfig.getPollingInterval()).thenReturn(Duration.ofMinutes(1));
+    Mockito.when(schedulerOutboxConfig.getLockAtMostFor()).thenReturn(Duration.ofMinutes(10));
     Mockito.when(schedulerOutboxConfig.getMaxRetries()).thenReturn(5);
 
     final SchedulerOutboxConfigurationVo result =
@@ -44,6 +45,7 @@ class SchedulerConfigurationAdapterImplTest {
     AssertionsForClassTypes.assertThat(result).usingRecursiveComparison().isEqualTo(expected);
 
     Mockito.verify(schedulerOutboxConfig).getPollingInterval();
+    Mockito.verify(schedulerOutboxConfig).getLockAtMostFor();
     Mockito.verify(schedulerOutboxConfig).getMaxRetries();
   }
 
@@ -54,6 +56,7 @@ class SchedulerConfigurationAdapterImplTest {
             .build()
             .schedulerInboxConfigurationVo();
     Mockito.when(schedulerInboxConfig.getPollingInterval()).thenReturn(Duration.ofMinutes(1));
+    Mockito.when(schedulerInboxConfig.getLockAtMostFor()).thenReturn(Duration.ofMinutes(10));
     Mockito.when(schedulerInboxConfig.getMaxRetries()).thenReturn(5);
 
     final SchedulerInboxConfigurationVo result =
@@ -62,6 +65,7 @@ class SchedulerConfigurationAdapterImplTest {
     AssertionsForClassTypes.assertThat(result).usingRecursiveComparison().isEqualTo(expected);
 
     Mockito.verify(schedulerInboxConfig).getPollingInterval();
+    Mockito.verify(schedulerInboxConfig).getLockAtMostFor();
     Mockito.verify(schedulerInboxConfig).getMaxRetries();
   }
 }

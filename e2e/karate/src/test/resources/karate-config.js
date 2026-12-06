@@ -29,6 +29,8 @@ function fn() {
   var configuredRabbitMqPass = karate.properties['rabbitMqPass'];
   var configuredMongoUri = karate.properties['mongoUri'];
   var configuredMongoDatabase = karate.properties['mongoDatabase'];
+  var configuredRedisUri = karate.properties['redisUri'];
+  var RedisClient = Java.type('io.lettuce.core.RedisClient');
 
   var rabbitMqUser = configuredRabbitMqUser || 'guest';
   var rabbitMqPass = configuredRabbitMqPass || 'guest';
@@ -41,11 +43,33 @@ function fn() {
   config.put('rabbitMqAuth', 'Basic ' + java.util.Base64.getEncoder().encodeToString(authPlain.getBytes()));
   config.put('mongoUri', configuredMongoUri || 'mongodb://root:example@localhost:27017/?authSource=admin');
   config.put('mongoDatabase', configuredMongoDatabase || 'mydatabase');
+  config.put('redisUri', configuredRedisUri || 'redis://localhost:6379');
+  config.put('redisLockPrefix', 'job-lock:hexagonal-be:');
 
   karate.callSingle('classpath:helpers/users/setup.feature', { baseUrl: config.get('baseUrl') });
   karate.callSingle('classpath:helpers/rabbitmq/setup-queues.feature', { rabbitMqManagementUrl: config.get('rabbitMqManagementUrl'), rabbitMqAuth: config.get('rabbitMqAuth') });
 
   karate.configure('afterScenario', function() {
+    var schedulerLockName = karate.get('schedulerLockName');
+    var schedulerLockToken = karate.get('schedulerLockToken');
+    if (schedulerLockName && schedulerLockToken) {
+      var redisClient = RedisClient.create(config.get('redisUri'));
+      try {
+        var redisConnection = redisClient.connect();
+        try {
+          var lockKey = config.get('redisLockPrefix') + schedulerLockName;
+          var storedLockToken = redisConnection.sync().get(lockKey);
+          if (String(storedLockToken) === String(schedulerLockToken)) {
+            redisConnection.sync().del(lockKey);
+          }
+        } finally {
+          redisConnection.close();
+        }
+      } finally {
+        redisClient.shutdown();
+      }
+    }
+
     var cleanupUserId = karate.get('cleanupUserId');
     if (cleanupUserId) {
       karate.call('classpath:helpers/users/cleanup.feature', {

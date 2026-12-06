@@ -4,4 +4,5 @@ import java.time.Duration;
 import lombok.Builder;
 
 @Builder
-public record SchedulerInboxConfigurationVo(Duration pollingInterval, int maxRetries) {}
+public record SchedulerInboxConfigurationVo(
+    Duration pollingInterval, Duration lockAtMostFor, int maxRetries) {}

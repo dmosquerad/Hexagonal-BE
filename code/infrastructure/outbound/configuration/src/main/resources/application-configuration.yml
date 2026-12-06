@@ -17,6 +17,8 @@ scheduler:
   outbox:
     polling-interval: PT1M
     max-retries: 5
+    lock-at-most-for: PT10M
   inbox:
     polling-interval: PT1M
     max-retries: 5
+    lock-at-most-for: PT10M

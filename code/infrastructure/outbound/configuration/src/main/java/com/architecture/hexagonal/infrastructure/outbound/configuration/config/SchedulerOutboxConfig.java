@@ -8,5 +8,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "scheduler.outbox")
 public class SchedulerOutboxConfig {
   private Duration pollingInterval;
+  private Duration lockAtMostFor;
   private int maxRetries;
 }

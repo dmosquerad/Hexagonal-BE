@@ -37,6 +37,8 @@ jobs:
         run: mvn -B -ntp -f code/pom.xml clean install -DskipTests
 
       - name: Start application
+        env:
+          SCHEDULER_OUTBOX_POLLING_INTERVAL: PT2S
         run: |
           mvn -B -ntp \
             -f code/boot/pom.xml \

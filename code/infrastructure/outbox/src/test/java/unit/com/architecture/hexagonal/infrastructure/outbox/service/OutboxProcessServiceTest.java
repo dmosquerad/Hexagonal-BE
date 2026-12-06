@@ -38,10 +38,7 @@ class OutboxProcessServiceTest {
   @BeforeEach
   void setUp() {
     outboxProcessService =
-        Mockito.spy(
-            new OutboxProcessService(
-                applicationEventPublisher,
-                userFromOutboxMapper));
+        Mockito.spy(new OutboxProcessService(applicationEventPublisher, userFromOutboxMapper));
   }
 
   @Test

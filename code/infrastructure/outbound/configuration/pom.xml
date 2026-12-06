@@ -13,7 +13,7 @@
 
     <dependencies>
         <!-- ============================================ -->
-        <!-- SPRING BOOT -->
+        <!-- SPRINGBOOT -->
         <!-- ============================================ -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

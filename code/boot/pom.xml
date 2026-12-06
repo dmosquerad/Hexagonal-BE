@@ -38,11 +38,7 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>scheduled-outbox</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>${project.groupId}</groupId>
-            <artifactId>scheduled-inbox</artifactId>
+            <artifactId>scheduled</artifactId>
         </dependency>
         <!-- ============================================ -->
         <!-- INFRASTRUCTURE OUTBOUND -->
@@ -50,6 +46,10 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>database-postgresql</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>database-redis</artifactId>
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
