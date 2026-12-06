@@ -4,7 +4,7 @@ import com.architecture.hexagonal.contract.outbound.event.rabbitmq.model.UserCre
 import com.architecture.hexagonal.contract.outbound.event.rabbitmq.model.UserDeleted;
 import com.architecture.hexagonal.contract.outbound.event.rabbitmq.model.UserUpdated;
 import com.architecture.hexagonal.domain.model.vo.payload.PayloadVo;
-import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.config.MapstructConfig;
+import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.config.MapstructConfig;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.converter.DateConverter;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

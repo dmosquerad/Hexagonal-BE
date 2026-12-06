@@ -1,4 +1,4 @@
-package com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config.user;
+package com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.consumer.user.config;
 
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;

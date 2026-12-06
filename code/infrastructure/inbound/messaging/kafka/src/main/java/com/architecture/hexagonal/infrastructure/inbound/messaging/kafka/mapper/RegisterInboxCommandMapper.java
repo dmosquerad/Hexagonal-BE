@@ -6,7 +6,7 @@ import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDel
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedPayload;
 import com.architecture.hexagonal.domain.model.vo.payload.ActionType;
 import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
-import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config.MapstructConfig;
+import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.config.MapstructConfig;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.converter.DateConverter;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;

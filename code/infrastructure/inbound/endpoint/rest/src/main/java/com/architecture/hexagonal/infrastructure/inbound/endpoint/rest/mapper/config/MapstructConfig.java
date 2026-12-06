@@ -1,4 +1,4 @@
-package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.mapstruct;
+package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.config;
 
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.MapperConfig;

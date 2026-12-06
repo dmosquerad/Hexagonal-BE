@@ -2,7 +2,7 @@ package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.u
 
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserResponseDto;
 import com.architecture.hexagonal.domain.model.entity.user.User;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.mapstruct.MapstructConfig;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.config.MapstructConfig;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.converter.HttpStatusConverter;
 import java.time.OffsetDateTime;
 import org.mapstruct.Mapper;

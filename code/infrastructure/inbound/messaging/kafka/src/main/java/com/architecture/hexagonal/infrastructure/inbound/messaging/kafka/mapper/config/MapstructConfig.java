@@ -1,4 +1,4 @@
-package com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.config;
+package com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.config;
 
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.MapperConfig;

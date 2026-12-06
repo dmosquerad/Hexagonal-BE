@@ -1,4 +1,4 @@
-package com.architecture.hexagonal.infrastructure.outbound.database.mongodb.config;
+package com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.config;
 
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.MapperConfig;

@@ -2,7 +2,7 @@ package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.e
 
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.EmailBlockRulesDto;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.mapstruct.MapstructConfig;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.config.MapstructConfig;
 import org.mapstruct.Mapper;
 
 @Mapper(config = MapstructConfig.class)

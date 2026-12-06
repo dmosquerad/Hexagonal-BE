@@ -1,5 +1,6 @@
 package com.architecture.hexagonal.infrastructure.outbound.database.postgresql.config;
 
+import com.architecture.hexagonal.infrastructure.outbound.database.postgresql.config.PostgresqlClockConfig.PostgresqlBeanNaming;
 import java.time.Clock;
 import java.util.TimeZone;
 import org.hibernate.cfg.JdbcSettings;
@@ -13,7 +14,7 @@ public class PostgresConversionConfig {
 
   @Bean
   public HibernatePropertiesCustomizer hibernateTimeZoneCustomizer(
-      @Qualifier(PostgresqlClockConfig.POSTGRESQL_CLOCK) final Clock clock) {
+      @Qualifier(PostgresqlBeanNaming.POSTGRESQL_CLOCK) final Clock clock) {
     return hibernateProperties ->
         hibernateProperties.put(JdbcSettings.JDBC_TIME_ZONE, TimeZone.getTimeZone(clock.getZone()));
   }

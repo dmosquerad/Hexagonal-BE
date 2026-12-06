@@ -1,4 +1,4 @@
-package com.architecture.hexagonal.boot.config;
+package com.architecture.hexagonal.boot.application.config;
 
 import com.architecture.hexagonal.domain.annotation.ApplicationService;
 import lombok.AccessLevel;

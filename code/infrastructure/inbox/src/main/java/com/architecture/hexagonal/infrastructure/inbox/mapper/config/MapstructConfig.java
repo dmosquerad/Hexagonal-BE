@@ -1,4 +1,4 @@
-package com.architecture.hexagonal.infrastructure.inbox.config.mapstruct;
+package com.architecture.hexagonal.infrastructure.inbox.mapper.config;
 
 import org.mapstruct.InjectionStrategy;
 import org.mapstruct.MapperConfig;

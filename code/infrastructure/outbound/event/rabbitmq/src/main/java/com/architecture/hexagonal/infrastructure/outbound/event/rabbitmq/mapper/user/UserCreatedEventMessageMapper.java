@@ -3,7 +3,7 @@ package com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper
 import com.architecture.hexagonal.contract.outbound.event.rabbitmq.model.UserCreated;
 import com.architecture.hexagonal.domain.model.event.user.UserCreatedEvent;
 import com.architecture.hexagonal.domain.model.vo.payload.MessageHeaderVo;
-import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.config.MapstructConfig;
+import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.config.MapstructConfig;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 

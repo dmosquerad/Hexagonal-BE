@@ -10,7 +10,8 @@ import org.springframework.context.annotation.Import;
 @ComponentScan(basePackages = {
     "com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config",
     "com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper",
-    "com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.adapter"
+    "com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.adapter",
+    "com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.consumer.user.config"
 })
 public class TestApplication {
 
