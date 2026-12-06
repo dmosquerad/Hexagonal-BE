@@ -5,7 +5,7 @@ import com.architecture.hexagonal.domain.model.vo.payload.MessageHeaderVo;
 import com.architecture.hexagonal.domain.model.vo.time.factory.DateVoFactory;
 import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.config.RabbitMqClockConfig.RabbitMqBeanNaming;
-import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.user.UserCreatedEventMessageMapper;
+import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.user.UserEventMessageMapper;
 import java.time.Clock;
 import java.util.UUID;
 import lombok.NonNull;
@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 public class UserCreatedEventPublisher implements EventPublisher<UserCreatedEvent> {
 
   private final ApplicationEventPublisher applicationEventPublisher;
-  private final UserCreatedEventMessageMapper userCreatedEventMessageMapper;
+  private final UserEventMessageMapper userEventMessageMapper;
 
   @Qualifier(RabbitMqBeanNaming.RABBIT_MQ_CLOCK)
   private final Clock clock;
@@ -32,6 +32,6 @@ public class UserCreatedEventPublisher implements EventPublisher<UserCreatedEven
             .messageId(UUID.randomUUID())
             .build();
     applicationEventPublisher.publishEvent(
-        userCreatedEventMessageMapper.toUserCreated(userCreatedEvent, messageHeaderVo));
+        userEventMessageMapper.toUserCreated(userCreatedEvent, messageHeaderVo));
   }
 }

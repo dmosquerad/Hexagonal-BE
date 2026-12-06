@@ -1,9 +1,7 @@
 package com.architecture.hexagonal.application.service.user.impl;
 
 import com.architecture.hexagonal.application.logging.ApplicationLogMessage;
-import com.architecture.hexagonal.application.mapper.user.UserCreatedEventMapper;
-import com.architecture.hexagonal.application.mapper.user.UserDeletedEventMapper;
-import com.architecture.hexagonal.application.mapper.user.UserUpdatedEventMapper;
+import com.architecture.hexagonal.application.mapper.user.UserEventMapper;
 import com.architecture.hexagonal.domain.annotation.ApplicationService;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.exception.ResourceNotFoundException;
@@ -38,7 +36,7 @@ public class UserServiceImpl {
 
   public User createUser(final @NonNull User user) {
     final User createdUser = userRepositoryWritePort.saveUser(user);
-    final UserCreatedEvent event = UserCreatedEventMapper.INSTANCE.toUserCreatedEvent(createdUser);
+    final UserCreatedEvent event = UserEventMapper.INSTANCE.toUserCreatedEvent(createdUser);
 
     try {
       userCreatedEventPublisher.publish(event);
@@ -61,7 +59,7 @@ public class UserServiceImpl {
                     new ResourceNotFoundException(
                         ExceptionMessage.NOT_FOUND_DATA_MESSAGE + userUuid,
                         FailureType.NON_RETRYABLE));
-    final UserDeletedEvent event = UserDeletedEventMapper.INSTANCE.toUserDeletedEvent(deletedUser);
+    final UserDeletedEvent event = UserEventMapper.INSTANCE.toUserDeletedEvent(deletedUser);
 
     try {
       userDeletedEventPublisher.publish(event);
@@ -140,7 +138,7 @@ public class UserServiceImpl {
   }
 
   private void publishUserUpdated(final User updatedUser) {
-    final UserUpdatedEvent event = UserUpdatedEventMapper.INSTANCE.toUserUpdatedEvent(updatedUser);
+    final UserUpdatedEvent event = UserEventMapper.INSTANCE.toUserUpdatedEvent(updatedUser);
     try {
       userUpdatedEventPublisher.publish(event);
     } catch (final RuntimeException exception) {

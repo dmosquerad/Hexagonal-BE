@@ -13,9 +13,7 @@ import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.model.vo.payload.ActionType;
 import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
 import com.architecture.hexagonal.domain.port.out.inbox.InboxProcess;
-import com.architecture.hexagonal.infrastructure.inbox.mapper.CreateUserCommandFromInboxMapper;
-import com.architecture.hexagonal.infrastructure.inbox.mapper.DeleteUserCommandFromInboxMapper;
-import com.architecture.hexagonal.infrastructure.inbox.mapper.UpdateUserCommandFromInboxMapper;
+import com.architecture.hexagonal.infrastructure.inbox.mapper.UserCommandFromInboxMapper;
 import com.architecture.hexagonal.infrastructure.inbox.message.InboxMessage;
 import jakarta.annotation.PostConstruct;
 import java.util.Arrays;
@@ -36,9 +34,7 @@ public class InboxProcessService implements InboxProcess {
   private final CreateUserUseCaseImpl createUserUseCaseImpl;
   private final UpdateUserUseCaseImpl updateUserUseCaseImpl;
   private final DeleteUserUseCaseImpl deleteUserUseCaseImpl;
-  private final CreateUserCommandFromInboxMapper createUserCommandFromInboxMapper;
-  private final UpdateUserCommandFromInboxMapper updateUserCommandFromInboxMapper;
-  private final DeleteUserCommandFromInboxMapper deleteUserCommandFromInboxMapper;
+  private final UserCommandFromInboxMapper userCommandFromInboxMapper;
 
   @PostConstruct
   void validateAggregateHandlers() {
@@ -81,7 +77,7 @@ public class InboxProcessService implements InboxProcess {
             inbox -> {
               if (inbox.payload().data() instanceof UserCreatedData userCreatedData) {
                 final CreateUserCommand command =
-                    createUserCommandFromInboxMapper.toCreateUserCommand(userCreatedData);
+                    userCommandFromInboxMapper.toCreateUserCommand(userCreatedData);
                 createUserUseCaseImpl.execute(command);
               }
             },
@@ -89,7 +85,7 @@ public class InboxProcessService implements InboxProcess {
             inbox -> {
               if (inbox.payload().data() instanceof UserUpdatedData userUpdatedData) {
                 final UpdateUserCommand command =
-                    updateUserCommandFromInboxMapper.toUpdateUserCommand(userUpdatedData);
+                    userCommandFromInboxMapper.toUpdateUserCommand(userUpdatedData);
                 updateUserUseCaseImpl.execute(command);
               }
             },
@@ -97,7 +93,7 @@ public class InboxProcessService implements InboxProcess {
             inbox -> {
               if (inbox.payload().data() instanceof UserDeletedData userDeletedData) {
                 final DeleteUserCommand command =
-                    deleteUserCommandFromInboxMapper.toDeleteUserCommand(userDeletedData);
+                    userCommandFromInboxMapper.toDeleteUserCommand(userDeletedData);
                 deleteUserUseCaseImpl.execute(command);
               }
             });
