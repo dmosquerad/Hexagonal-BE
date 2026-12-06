@@ -22,7 +22,6 @@ import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationVo;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig.RestBeanNaming;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.*;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.FindUserByUserIdQueryDtoMapper;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -48,23 +47,8 @@ public class UserControllerAdapterImpl {
 
   private final GetAllUsersUseCaseImpl getAllUsersUseCaseImpl;
 
-  private final CreateUserCommandDtoMapper createUserCommandDtoMapper;
-
-  private final DeleteUserCommandDtoMapper deleteUserCommandDtoMapper;
-
-  private final UpdateUserCommandDtoMapper updateUserCommandDtoMapper;
-
-  private final PatchUserCommandDtoMapper patchUserCommandDtoMapper;
-
-  private final FindUserByUserIdQueryDtoMapper findUserByUserIdQueryDtoMapper;
-
-  private final UserExistsQueryDtoMapper userExistsQueryDtoMapper;
-
-  private final GetAllUserQueryDtoMapper getAllUserQueryDtoMapper;
-
+  private final UserRequestDtoMapper userRequestDtoMapper;
   private final UserResponseDtoMapper userResponseDtoMapper;
-
-  private final UsersResponseDtoMapper usersResponseDtoMapper;
 
   @Qualifier(RestBeanNaming.REST_CLOCK)
   private final Clock clock;
@@ -72,47 +56,46 @@ public class UserControllerAdapterImpl {
   public UsersResponseDto getAllUsers(
       final String host, final Boolean blockEmail, final Integer page, final Integer size) {
     final GetUsersFilteredQuery query =
-        getAllUserQueryDtoMapper.toGetAllUserQuery(
+        userRequestDtoMapper.toGetAllUserQuery(
             host, blockEmail, PaginationVo.builder().page(page).size(size).build());
-    return usersResponseDtoMapper.toUsersResponseDto(
+    return userResponseDtoMapper.toUsersResponseDto(
         getAllUsersUseCaseImpl.query(query), OffsetDateTime.now(clock));
   }
 
   public UserResponseDto createUser(final UserCreateDto userCreateDto) {
-    final CreateUserCommand command = createUserCommandDtoMapper.toCreateUserCommand(userCreateDto);
+    final CreateUserCommand command = userRequestDtoMapper.toCreateUserCommand(userCreateDto);
     return userResponseDtoMapper.toUserResponseDto(
         createUserUseCaseImpl.execute(command), OffsetDateTime.now(clock));
   }
 
   public UserResponseDto getUserByUuid(final UUID userUuid) {
-    final FindUserByUserIdQuery query =
-        findUserByUserIdQueryDtoMapper.toFindUserByUserIdQuery(userUuid);
+    final FindUserByUserIdQuery query = userRequestDtoMapper.toFindUserByUserIdQuery(userUuid);
     return userResponseDtoMapper.toUserResponseDto(
         findUserByUserIdUseCaseImpl.query(query), OffsetDateTime.now(clock));
   }
 
   public UserResponseDto deleteUserByUuid(final UUID userUuid) {
-    final DeleteUserCommand command = deleteUserCommandDtoMapper.toDeleteUserCommand(userUuid);
+    final DeleteUserCommand command = userRequestDtoMapper.toDeleteUserCommand(userUuid);
     return userResponseDtoMapper.toUserResponseDto(
         deleteUserUseCaseImpl.execute(command), OffsetDateTime.now(clock));
   }
 
   public UserResponseDto updateUserByUuid(final UUID userUuid, final UserUpdateDto userUpdateDto) {
     final UpdateUserCommand command =
-        updateUserCommandDtoMapper.toUpdateUserCommand(userUuid, userUpdateDto);
+        userRequestDtoMapper.toUpdateUserCommand(userUuid, userUpdateDto);
     return userResponseDtoMapper.toUserResponseDto(
         updateUserUseCaseImpl.execute(command), OffsetDateTime.now(clock));
   }
 
   public UserResponseDto patchUserByUuid(final UUID userUuid, final UserPatchDto userPatchDto) {
     final PatchUserCommand command =
-        patchUserCommandDtoMapper.toPatchUserCommand(userUuid, userPatchDto);
+        userRequestDtoMapper.toPatchUserCommand(userUuid, userPatchDto);
     return userResponseDtoMapper.toUserResponseDto(
         patchUserUseCaseImpl.execute(command), OffsetDateTime.now(clock));
   }
 
   public void headUserByUuid(final UUID userUuid) {
-    final UserExistsQuery query = userExistsQueryDtoMapper.toUserExistsQuery(userUuid);
+    final UserExistsQuery query = userRequestDtoMapper.toUserExistsQuery(userUuid);
     userExistsUseCaseImpl.query(query);
   }
 }
