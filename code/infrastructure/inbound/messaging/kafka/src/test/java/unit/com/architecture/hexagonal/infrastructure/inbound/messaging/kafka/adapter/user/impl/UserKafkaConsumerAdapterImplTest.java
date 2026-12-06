@@ -19,10 +19,8 @@ import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databui
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databuilder.message.UserCreatedPayloadTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databuilder.message.UserDeletedPayloadTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databuilder.message.UserUpdatedPayloadTestDataBuilder;
-import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.CreateUserCommandMapper;
-import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.DeleteUserCommandMapper;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.RegisterInboxCommandMapper;
-import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.UpdateUserCommandMapper;
+import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.UserCommandMapper;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import org.assertj.core.api.Assertions;
@@ -44,17 +42,7 @@ class UserKafkaConsumerAdapterImplTest {
   @Mock private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
   @Mock private PersistInboxUseCaseImpl persistInboxUseCaseImpl;
 
-  @Spy
-  private CreateUserCommandMapper createUserCommandMapper =
-      Mappers.getMapper(CreateUserCommandMapper.class);
-
-  @Spy
-  private UpdateUserCommandMapper updateUserCommandMapper =
-      Mappers.getMapper(UpdateUserCommandMapper.class);
-
-  @Spy
-  private DeleteUserCommandMapper deleteUserCommandMapper =
-      Mappers.getMapper(DeleteUserCommandMapper.class);
+  @Spy private UserCommandMapper userCommandMapper = Mappers.getMapper(UserCommandMapper.class);
 
   @Spy
   private RegisterInboxCommandMapper registerInboxCommandMapper =
@@ -72,9 +60,7 @@ class UserKafkaConsumerAdapterImplTest {
             updateUserUseCaseImpl,
             deleteUserUseCaseImpl,
             persistInboxUseCaseImpl,
-            createUserCommandMapper,
-            updateUserCommandMapper,
-            deleteUserCommandMapper,
+            userCommandMapper,
             registerInboxCommandMapper,
             clock);
   }

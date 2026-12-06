@@ -9,9 +9,7 @@ import com.architecture.hexagonal.domain.model.entity.outbox.Outbox;
 import com.architecture.hexagonal.domain.model.vo.payload.ActionType;
 import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
 import com.architecture.hexagonal.infrastructure.outbox.config.TestApplication;
-import com.architecture.hexagonal.infrastructure.outbox.mapper.user.UserCreatedFromOutboxMapper;
-import com.architecture.hexagonal.infrastructure.outbox.mapper.user.UserDeletedFromOutboxMapper;
-import com.architecture.hexagonal.infrastructure.outbox.mapper.user.UserUpdatedFromOutboxMapper;
+import com.architecture.hexagonal.infrastructure.outbox.mapper.user.UserFromOutboxMapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,9 +27,7 @@ class OutboxProcessServiceTestIT {
 
   @Autowired @MockitoBean private ApplicationEventPublisher applicationEventPublisher;
 
-  @MockitoSpyBean private UserCreatedFromOutboxMapper userCreatedFromOutboxMapper;
-  @MockitoSpyBean private UserUpdatedFromOutboxMapper userUpdatedFromOutboxMapper;
-  @MockitoSpyBean private UserDeletedFromOutboxMapper userDeletedFromOutboxMapper;
+  @MockitoSpyBean private UserFromOutboxMapper userFromOutboxMapper;
 
   @Test
   void processShouldPublishCreatedEvent() {
@@ -40,7 +36,7 @@ class OutboxProcessServiceTestIT {
 
     outboxProcessService.process(outbox);
 
-    Mockito.verify(userCreatedFromOutboxMapper).toUserCreated(outbox.payload());
+    Mockito.verify(userFromOutboxMapper).toUserCreated(outbox.payload());
     Mockito.verify(applicationEventPublisher).publishEvent(Mockito.any(UserCreated.class));
   }
 
@@ -51,7 +47,7 @@ class OutboxProcessServiceTestIT {
 
     outboxProcessService.process(outbox);
 
-    Mockito.verify(userUpdatedFromOutboxMapper).toUserUpdated(outbox.payload());
+    Mockito.verify(userFromOutboxMapper).toUserUpdated(outbox.payload());
     Mockito.verify(applicationEventPublisher).publishEvent(Mockito.any(UserUpdated.class));
   }
 
@@ -62,7 +58,7 @@ class OutboxProcessServiceTestIT {
 
     outboxProcessService.process(outbox);
 
-    Mockito.verify(userDeletedFromOutboxMapper).toUserDeleted(outbox.payload());
+    Mockito.verify(userFromOutboxMapper).toUserDeleted(outbox.payload());
     Mockito.verify(applicationEventPublisher).publishEvent(Mockito.any(UserDeleted.class));
   }
 

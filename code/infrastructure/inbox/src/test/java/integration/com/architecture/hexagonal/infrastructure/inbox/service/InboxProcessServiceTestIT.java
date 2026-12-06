@@ -13,9 +13,7 @@ import com.architecture.hexagonal.domain.databuilder.model.entity.inbox.InboxTes
 import com.architecture.hexagonal.domain.databuilder.model.vo.payload.PayloadVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.model.vo.payload.ActionType;
-import com.architecture.hexagonal.infrastructure.inbox.mapper.CreateUserCommandFromInboxMapper;
-import com.architecture.hexagonal.infrastructure.inbox.mapper.DeleteUserCommandFromInboxMapper;
-import com.architecture.hexagonal.infrastructure.inbox.mapper.UpdateUserCommandFromInboxMapper;
+import com.architecture.hexagonal.infrastructure.inbox.mapper.UserCommandFromInboxMapper;
 import com.architecture.hexagonal.infrastructure.inbox.message.InboxMessage;
 import java.util.UUID;
 import org.assertj.core.api.Assertions;
@@ -37,16 +35,8 @@ class InboxProcessServiceTestIT {
   @Mock private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
 
   @Spy
-  private CreateUserCommandFromInboxMapper createUserCommandFromInboxMapper =
-      Mappers.getMapper(CreateUserCommandFromInboxMapper.class);
-
-  @Spy
-  private UpdateUserCommandFromInboxMapper updateUserCommandFromInboxMapper =
-      Mappers.getMapper(UpdateUserCommandFromInboxMapper.class);
-
-  @Spy
-  private DeleteUserCommandFromInboxMapper deleteUserCommandFromInboxMapper =
-      Mappers.getMapper(DeleteUserCommandFromInboxMapper.class);
+  private UserCommandFromInboxMapper userCommandFromInboxMapper =
+      Mappers.getMapper(UserCommandFromInboxMapper.class);
 
   private InboxProcessService inboxProcessService;
 
@@ -57,9 +47,7 @@ class InboxProcessServiceTestIT {
             createUserUseCaseImpl,
             updateUserUseCaseImpl,
             deleteUserUseCaseImpl,
-            createUserCommandFromInboxMapper,
-            updateUserCommandFromInboxMapper,
-            deleteUserCommandFromInboxMapper);
+            userCommandFromInboxMapper);
   }
 
   @Test

@@ -110,29 +110,8 @@ class UserControllerImplTestIT {
   @MockitoBean GetAllUsersUseCaseImpl getAllUsersUseCaseImpl;
   @MockitoBean GetBlockedRulesUseCaseImpl getBlockedRulesUseCaseImpl;
 
-  @MockitoSpyBean
-  UserReadDtoMapper userReadDtoMapper;
-
-  @MockitoSpyBean
-  CreateUserCommandDtoMapper createUserCommandDtoMapper;
-
-  @MockitoSpyBean
-  DeleteUserCommandDtoMapper deleteUserCommandDtoMapper;
-
-  @MockitoSpyBean
-  UpdateUserCommandDtoMapper updateUserCommandDtoMapper;
-
-  @MockitoSpyBean
-  PatchUserCommandDtoMapper patchUserCommandDtoMapper;
-
-  @MockitoSpyBean
-  FindUserByUserIdQueryDtoMapper findUserByUserIdQueryDtoMapper;
-
-  @MockitoSpyBean
-  UserExistsQueryDtoMapper userExistsQueryDtoMapper;
-
-  @MockitoSpyBean
-  GetAllUserQueryDtoMapper getAllUserQueryDtoMapper;
+  @MockitoSpyBean UserRequestDtoMapper userRequestDtoMapper;
+  @MockitoSpyBean UserResponseDtoMapper userResponseDtoMapper;
 
   @MockitoSpyBean
   @Qualifier(RestBeanNaming.REST_CLOCK)
@@ -170,9 +149,9 @@ class UserControllerImplTestIT {
             .json(usersResponseDtoJson.write(getAllUsersResponse).getJson()));
 
     Mockito.verify(userControllerImpl).getAllUsers(host, blockEmail, 0, 100);
-    Mockito.verify(getAllUserQueryDtoMapper).toGetAllUserQuery(host, blockEmail, PaginationVoTestDataBuilder.builder().build().paginationVo());
+    Mockito.verify(userRequestDtoMapper).toGetAllUserQuery(host, blockEmail, PaginationVoTestDataBuilder.builder().build().paginationVo());
     Mockito.verify(getAllUsersUseCaseImpl).query(Mockito.any(GetUsersFilteredQuery.class));
-    Mockito.verify(userReadDtoMapper).toUserReadDto(user);
+    Mockito.verify(userResponseDtoMapper).toUserReadDto(user);
   }
 
   @Test
@@ -198,9 +177,9 @@ class UserControllerImplTestIT {
             .json(userResponseDtoJson.write(createUserResponse).getJson()));
 
     Mockito.verify(userControllerImpl).createUser(createUserRequest);
-    Mockito.verify(createUserCommandDtoMapper).toCreateUserCommand(createUserRequest);
+    Mockito.verify(userRequestDtoMapper).toCreateUserCommand(createUserRequest);
     Mockito.verify(createUserUseCaseImpl).execute(Mockito.any(CreateUserCommand.class));
-    Mockito.verify(userReadDtoMapper).toUserReadDto(user);
+    Mockito.verify(userResponseDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
   }
 
@@ -241,7 +220,7 @@ class UserControllerImplTestIT {
         .andExpect(MockMvcResultMatchers.content()
             .json(usersResponseDtoJson.write(expectedBody).getJson()));
     Mockito.verify(userControllerImpl).getAllUsers(null, null, page, size);
-    Mockito.verify(getAllUserQueryDtoMapper).toGetAllUserQuery(
+    Mockito.verify(userRequestDtoMapper).toGetAllUserQuery(
         null, null, PaginationVoTestDataBuilder.builder().page(page).size(size).build().paginationVo());
     Mockito.verify(getAllUsersUseCaseImpl).query(Mockito.any(GetUsersFilteredQuery.class));
   }
@@ -270,9 +249,9 @@ class UserControllerImplTestIT {
             .json(userResponseDtoJson.write(getUserByUuidResponse).getJson()));
 
     Mockito.verify(userControllerImpl).getUserByUuid(user.userId());
-    Mockito.verify(findUserByUserIdQueryDtoMapper).toFindUserByUserIdQuery(user.userId());
+    Mockito.verify(userRequestDtoMapper).toFindUserByUserIdQuery(user.userId());
     Mockito.verify(findUserByUserIdUseCaseImpl).query(Mockito.any(FindUserByUserIdQuery.class));
-    Mockito.verify(userReadDtoMapper).toUserReadDto(user);
+    Mockito.verify(userResponseDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
   }
 
@@ -300,9 +279,9 @@ class UserControllerImplTestIT {
             .json(userResponseDtoJson.write(deleteUserByUuidResponse).getJson()));
 
     Mockito.verify(userControllerImpl).deleteUserByUuid(user.getId());
-    Mockito.verify(deleteUserCommandDtoMapper).toDeleteUserCommand(user.getId());
+    Mockito.verify(userRequestDtoMapper).toDeleteUserCommand(user.getId());
     Mockito.verify(deleteUserUseCaseImpl).execute(Mockito.any(DeleteUserCommand.class));
-    Mockito.verify(userReadDtoMapper).toUserReadDto(user);
+    Mockito.verify(userResponseDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
   }
 
@@ -333,10 +312,10 @@ class UserControllerImplTestIT {
             .json(userResponseDtoJson.write(updateUserByUuidResponse).getJson()));
 
     Mockito.verify(userControllerImpl).updateUserByUuid(user.getId(), updateUserByUuidRequest);
-    Mockito.verify(updateUserCommandDtoMapper)
+    Mockito.verify(userRequestDtoMapper)
         .toUpdateUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(updateUserUseCaseImpl).execute(Mockito.any(UpdateUserCommand.class));
-    Mockito.verify(userReadDtoMapper).toUserReadDto(user);
+    Mockito.verify(userResponseDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
   }
 
@@ -367,10 +346,10 @@ class UserControllerImplTestIT {
             .json(userResponseDtoJson.write(patchUserByUuidResponse).getJson()));
 
     Mockito.verify(userControllerImpl).patchUserByUuid(user.getId(), patchUserByUuidRequest);
-    Mockito.verify(patchUserCommandDtoMapper)
+    Mockito.verify(userRequestDtoMapper)
         .toPatchUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(patchUserUseCaseImpl).execute(Mockito.any(PatchUserCommand.class));
-    Mockito.verify(userReadDtoMapper).toUserReadDto(user);
+    Mockito.verify(userResponseDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
   }
 
@@ -388,7 +367,7 @@ class UserControllerImplTestIT {
         .andExpect(MockMvcResultMatchers.status().isOk())
         .andExpect(MockMvcResultMatchers.content().string(""));
 
-    Mockito.verify(userExistsQueryDtoMapper).toUserExistsQuery(user.getId());
+    Mockito.verify(userRequestDtoMapper).toUserExistsQuery(user.getId());
     Mockito.verify(userExistsUseCaseImpl).query(Mockito.any(UserExistsQuery.class));
   }
 

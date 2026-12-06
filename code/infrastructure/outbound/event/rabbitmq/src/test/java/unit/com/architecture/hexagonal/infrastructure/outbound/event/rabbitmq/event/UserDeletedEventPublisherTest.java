@@ -7,7 +7,7 @@ import com.architecture.hexagonal.domain.model.event.user.UserDeletedEvent;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databuilder.message.MessageHeaderTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databuilder.message.UserDataTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databuilder.message.UserDeletedTestDataBuilder;
-import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.user.UserDeletedEventMessageMapper;
+import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.user.UserEventMessageMapper;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import org.assertj.core.api.Assertions;
@@ -27,9 +27,7 @@ class UserDeletedEventPublisherTest {
 
   @Mock private ApplicationEventPublisher publisher;
 
-  @Spy
-  private UserDeletedEventMessageMapper mapper =
-      Mappers.getMapper(UserDeletedEventMessageMapper.class);
+  @Spy private UserEventMessageMapper mapper = Mappers.getMapper(UserEventMessageMapper.class);
 
   @Spy private Clock clock = TestTime.FIXED_CLOCK;
 

@@ -12,10 +12,8 @@ import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCre
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedPayload;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config.KafkaClockConfig.KafkaBeanNaming;
-import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.CreateUserCommandMapper;
-import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.DeleteUserCommandMapper;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.RegisterInboxCommandMapper;
-import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.UpdateUserCommandMapper;
+import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.UserCommandMapper;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.converter.DateConverter;
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -31,9 +29,7 @@ public class UserKafkaConsumerAdapterImpl {
   private final UpdateUserUseCaseImpl updateUserUseCaseImpl;
   private final DeleteUserUseCaseImpl deleteUserUseCaseImpl;
   private final PersistInboxUseCaseImpl persistInboxUseCaseImpl;
-  private final CreateUserCommandMapper createUserCommandMapper;
-  private final UpdateUserCommandMapper updateUserCommandMapper;
-  private final DeleteUserCommandMapper deleteUserCommandMapper;
+  private final UserCommandMapper userCommandMapper;
   private final RegisterInboxCommandMapper registerInboxCommandMapper;
 
   @Qualifier(KafkaBeanNaming.KAFKA_CLOCK)
@@ -42,7 +38,7 @@ public class UserKafkaConsumerAdapterImpl {
   public void listenUserCreated(final UserCreatedPayload message) {
     final OffsetDateTime currentDateTime = OffsetDateTime.now(clock);
     try {
-      final CreateUserCommand command = createUserCommandMapper.toCreateUserCommand(message);
+      final CreateUserCommand command = userCommandMapper.toCreateUserCommand(message);
       createUserUseCaseImpl.execute(command);
     } catch (final Exception _) {
       final RegisterInboxCommand inboxCommand =
@@ -56,7 +52,7 @@ public class UserKafkaConsumerAdapterImpl {
   public void listenUserUpdated(final UserUpdatedPayload message) {
     final OffsetDateTime currentDateTime = OffsetDateTime.now(clock);
     try {
-      final UpdateUserCommand command = updateUserCommandMapper.toUpdateUserCommand(message);
+      final UpdateUserCommand command = userCommandMapper.toUpdateUserCommand(message);
       updateUserUseCaseImpl.execute(command);
     } catch (final Exception _) {
       final RegisterInboxCommand inboxCommand =
@@ -70,7 +66,7 @@ public class UserKafkaConsumerAdapterImpl {
   public void listenUserDeleted(final UserDeletedPayload message) {
     final OffsetDateTime currentDateTime = OffsetDateTime.now(clock);
     try {
-      final DeleteUserCommand command = deleteUserCommandMapper.toDeleteUserCommand(message);
+      final DeleteUserCommand command = userCommandMapper.toDeleteUserCommand(message);
       deleteUserUseCaseImpl.execute(command);
     } catch (final Exception _) {
       final RegisterInboxCommand inboxCommand =
