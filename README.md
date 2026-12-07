@@ -156,6 +156,7 @@ flowchart TB
             direction LR
             TX["Spring transaction boundaries"]
             CACHE["Spring Cache"]
+            HIBERNATE_CACHE["Hibernate L2 cache<br/>Redisson"]
         end
     end
 
@@ -201,6 +202,8 @@ flowchart TB
     TX_PORT --> TX
     REDIS_LOCK_ADAPTER --> REDIS_CONNECTION
     CACHE --> REDIS_CONNECTION
+    DATABASE_ADAPTER --> HIBERNATE_CACHE
+    HIBERNATE_CACHE --> REDIS_CONNECTION
     EVENT_PORT --> EVENT
     EVENT --> PRODUCER
     DATABASE_ADAPTER --> POSTGRES_CONNECTION
@@ -335,7 +338,7 @@ Implements persistence with PostgreSQL and MongoDB through modular adapters.
 - **PostgreSQL** (`postgresql/`): User data persistence with Spring Data JPA
   - Repository adapters implementing Ports Out
   - MapStruct mappers: `UserFromPostgresqlMapper`, `UserToPostgresqlMapper`
-  - Persistence configuration and data access
+  - Hibernate second-level cache for `UserDao`, backed by Redis through Redisson; query caching remains disabled
 
 - **MongoDB** (`mongodb/`): Outbox and Inbox event storage for reliable message publishing
   - Outbox and Inbox event repositories (read/write)
@@ -347,7 +350,7 @@ Implements persistence with PostgreSQL and MongoDB through modular adapters.
 - Database-specific adapters and configurations
 
 #### Outbound — Redis Database (`code/infrastructure/outbound/database/redis`)
-Provides Redis as a key-value datastore, including Spring Cache support through `@EnableCaching` and ShedLock-based distributed scheduler locks under the `lock/` package. Schedulers provide the lock name and duration through the shared lock port; Inbox and Outbox lock durations are configured independently under `scheduler.inbox.lock-at-most-for` and `scheduler.outbox.lock-at-most-for` in `application-configuration.yml`.
+Provides Redis for Spring Cache and ShedLock-based distributed scheduler locks under the `lock/` package. It also owns the shared `redisson.yaml` connection configuration. Hibernate's second-level cache for `UserDao` remains configured in the PostgreSQL module and uses Redisson as its Hibernate cache provider. PostgreSQL integration tests generate a temporary Redisson configuration for the Redis Testcontainer and register its path through Spring's dynamic properties. Schedulers provide the lock name and duration through the shared lock port; Inbox and Outbox lock durations are configured independently under `scheduler.inbox.lock-at-most-for` and `scheduler.outbox.lock-at-most-for` in `application-configuration.yml`.
 
 #### Outbox (`code/infrastructure/outbox`)
 Publishes persisted outbox events to external messaging systems.
@@ -499,9 +502,10 @@ Application configuration is organized by concerns:
 - **Main**: `code/boot/src/main/resources/application.yml` - Composition layer
 - **REST**: `code/infrastructure/inbound/endpoint/rest/src/main/resources/application-restserver.yml` - API configuration (port `8080`, context path `/api`)
 - **Kafka consumer**: `code/infrastructure/inbound/messaging/kafka/src/main/resources/application-messaging-kafka.yml` - Kafka consumer configuration
-- **Database**: `code/infrastructure/outbound/database/postgresql/src/main/resources/application-postgresql.yml` - PostgreSQL persistence
+- **Database**: `code/infrastructure/outbound/database/postgresql/src/main/resources/application-postgresql.yml` - PostgreSQL persistence and Hibernate second-level cache settings
 - **Database**: `code/infrastructure/outbound/database/mongodb/src/main/resources/application-mongodb.yml` - MongoDB persistence (Outbox and Inbox events)
-- **Redis**: `code/infrastructure/outbound/database/redis/src/main/resources/application-redis.yml` - Redis connection and cache TTL
+- **Redis**: `code/infrastructure/outbound/database/redis/src/main/resources/application-redis.yml` - Redis connection and Spring Cache TTL
+- **Hibernate cache (Redisson)**: `code/infrastructure/outbound/database/redis/src/main/resources/redisson.yaml` - shared Redisson configuration for Hibernate's second-level cache, defaulting to `localhost:6379`; PostgreSQL integration tests use a generated configuration for the Redis Testcontainer
 - **Message**: `code/infrastructure/outbound/event/rabbitmq/src/main/resources/application-rabbitmq.yml` - RabbitMQ / Spring Cloud Stream bindings
 - **Configuration**: `code/infrastructure/outbound/configuration/src/main/resources/application-configuration.yml` - Email block rules, scheduler policies and ShedLock TTL
 
