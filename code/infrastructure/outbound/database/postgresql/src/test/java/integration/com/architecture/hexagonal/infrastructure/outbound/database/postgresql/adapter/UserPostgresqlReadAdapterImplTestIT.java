@@ -12,10 +12,13 @@ import com.architecture.hexagonal.infrastructure.outbound.database.postgresql.da
 import com.architecture.hexagonal.infrastructure.outbound.database.postgresql.mapper.user.UserFromPostgresqlMapper;
 import com.architecture.hexagonal.infrastructure.outbound.database.postgresql.repository.UserPostgresqlReadRepository;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationResultVo;
+import jakarta.persistence.EntityManagerFactory;
 import java.util.Collections;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.assertj.core.api.AssertionsForClassTypes;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -41,6 +44,9 @@ class UserPostgresqlReadAdapterImplTestIT extends PostgresqlIT {
   @MockitoSpyBean
   UserFromPostgresqlMapper userFromPostgresqlMapper;
 
+  @Autowired
+  EntityManagerFactory entityManagerFactory;
+
   @Test
   void findUserByIdShouldReturnUserWhenUserExists() {
     final User user = UserTestDataBuilder
@@ -57,6 +63,23 @@ class UserPostgresqlReadAdapterImplTestIT extends PostgresqlIT {
 
     Mockito.verify(userPostgresqlReadRepository).findByUserId(user.userId());
     Mockito.verify(userFromPostgresqlMapper).toUser(Mockito.any(UserDao.class));
+  }
+
+  @Test
+  void findByUserIdShouldHitHibernateQueryCacheOnRepeatedRead() {
+    final User user = UserTestDataBuilder.builder().build().user();
+    final SessionFactory sessionFactory = entityManagerFactory.unwrap(SessionFactory.class);
+    sessionFactory.getCache().evictQueryRegions();
+    final Statistics statistics = sessionFactory.getStatistics();
+    statistics.clear();
+
+    AssertionsForClassTypes.assertThat(userPostgresqlReadRepository.findByUserId(user.userId()))
+        .isPresent();
+    AssertionsForClassTypes.assertThat(statistics.getQueryCacheMissCount()).isPositive();
+
+    AssertionsForClassTypes.assertThat(userPostgresqlReadRepository.findByUserId(user.userId()))
+        .isPresent();
+    AssertionsForClassTypes.assertThat(statistics.getQueryCacheHitCount()).isPositive();
   }
 
   @Test

@@ -338,7 +338,7 @@ Implements persistence with PostgreSQL and MongoDB through modular adapters.
 - **PostgreSQL** (`postgresql/`): User data persistence with Spring Data JPA
   - Repository adapters implementing Ports Out
   - MapStruct mappers: `UserFromPostgresqlMapper`, `UserToPostgresqlMapper`
-  - Hibernate second-level cache for `UserDao`, backed by Redis through Redisson; query caching remains disabled
+  - Hibernate second-level entity cache for `UserDao` and query cache for `findByUserId`, backed by Redis through Redisson
 
 - **MongoDB** (`mongodb/`): Outbox and Inbox event storage for reliable message publishing
   - Outbox and Inbox event repositories (read/write)
