@@ -9,10 +9,13 @@ import java.util.Set;
 import java.util.function.Supplier;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.config.BeanDefinition;
+import org.springframework.context.annotation.Role;
 import org.springframework.stereotype.Component;
 
 @RequiredArgsConstructor
 @Component
+@Role(BeanDefinition.ROLE_INFRASTRUCTURE)
 public class HandlerExecutionDecorator {
 
   private final Validator validator;

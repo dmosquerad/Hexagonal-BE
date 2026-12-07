@@ -3,8 +3,10 @@ package com.architecture.hexagonal.infrastructure.outbound.database.mongodb.conf
 import java.time.OffsetDateTime;
 import java.util.Objects;
 import java.util.UUID;
+import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Role;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.convert.ReadingConverter;
@@ -14,9 +16,11 @@ import org.springframework.data.mongodb.core.mapping.event.BeforeConvertCallback
 import org.springframework.util.ReflectionUtils;
 
 @Configuration
+@Role(BeanDefinition.ROLE_INFRASTRUCTURE)
 public class MongodbConfig {
 
   @Bean
+  @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
   public MongoCustomConversions mongoCustomConversions() {
     return MongoCustomConversions.create(
         adapter -> {
@@ -26,6 +30,7 @@ public class MongodbConfig {
   }
 
   @Bean
+  @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
   public BeforeConvertCallback<Object> uuidGeneratorCallback() {
     return (entity, collection) -> {
       ReflectionUtils.doWithFields(
