@@ -5,6 +5,7 @@ import java.util.Optional;
 import lombok.NonNull;
 
 public interface OutboxRepositoryWritePort {
+
   Outbox upsertByEventIdentity(@NonNull Outbox outbox);
 
   Optional<Outbox> claimPendingForProcessing(@NonNull Outbox outbox);

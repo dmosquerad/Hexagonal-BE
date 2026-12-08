@@ -2,6 +2,7 @@ package com.architecture.hexagonal.infrastructure.outbound.database.mongodb.adap
 
 import com.architecture.hexagonal.domain.model.criteria.outbox.OutboxStatusAndAggregateCriteria;
 import com.architecture.hexagonal.domain.model.entity.outbox.Outbox;
+import com.architecture.hexagonal.domain.port.out.constants.MongoQualifier;
 import com.architecture.hexagonal.domain.port.out.repository.outbox.OutboxRepositoryReadPort;
 import com.architecture.hexagonal.infrastructure.outbound.database.mongodb.mapper.outbox.OutboxDoFromMongodbMapper;
 import com.architecture.hexagonal.infrastructure.outbound.database.mongodb.repository.outbox.OutboxReadMongodbRepository;
@@ -9,7 +10,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
-@Repository
+@Repository(MongoQualifier.OUTBOX_REPOSITORY_READ_MONGODB_ADAPTER)
 @RequiredArgsConstructor
 public class OutboxRepositoryReadMongodbAdapterImpl implements OutboxRepositoryReadPort {
 
