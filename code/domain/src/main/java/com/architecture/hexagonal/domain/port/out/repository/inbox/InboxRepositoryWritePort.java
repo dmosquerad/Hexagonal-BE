@@ -5,6 +5,7 @@ import java.util.Optional;
 import lombok.NonNull;
 
 public interface InboxRepositoryWritePort {
+
   Inbox save(@NonNull Inbox inbox);
 
   Optional<Inbox> claimPendingForProcessing(@NonNull Inbox inbox);

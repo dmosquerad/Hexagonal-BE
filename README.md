@@ -89,74 +89,69 @@ Each Maven module uses `src/main/java` for production code and `src/test/java` f
 flowchart TB
     subgraph BOOT["Boot"]
         direction TB
-        BOOT_APP["Composition root<br/>component-scans application and adapters"]
+        BOOT_APP["Composition root"]
     end
 
-    subgraph INBOUND["Infrastructure · inbound"]
+    subgraph INBOUND["Inbound"]
         direction LR
         subgraph ENTRY["Entry points"]
             direction LR
-            REST["REST controllers<br/>&nbsp;&nbsp;&nbsp;&nbsp;OpenAPI&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
-            KAFKA["&nbsp;Kafka consumer&nbsp;<br/>&nbsp;&nbsp;user events&nbsp;&nbsp;&nbsp;"]
-            SCHED["&nbsp;Inbox / Outbox&nbsp;<br/>&nbsp;scheduled jobs&nbsp;"]
+            REST["REST / OpenAPI"]
+            KAFKA["Kafka"]
+            SCHED["Scheduler"]
         end
-        subgraph INBOUND_ADAPTERS["Inbound adapter implementations"]
-            direction LR
-            EMAIL_ADAPTER["EmailControllerAdapterImpl"]
-            USER_ADAPTER["UserControllerAdapterImpl"]
-            KAFKA_ADAPTER["UserKafkaConsumerAdapterImpl"]
-            INBOX_ADAPTER["InboxSchedulerAdapterImpl"]
-            OUTBOX_ADAPTER["OutboxSchedulerAdapterImpl"]
-        end
+        INBOUND_ADAPTERS["Inbound adapters"]
     end
 
     subgraph APP["Application"]
         direction LR
-        UC["Use case implementations<br/>*UseCaseImpl"]
-        SERVICES["Application service implementations<br/>*ServiceImpl"]
+        UC["Use cases"]
+        SERVICES["Services"]
     end
 
-    subgraph DOMAIN["Domain · models and ports"]
+    subgraph DOMAIN["Domain"]
         direction LR
-        MODEL["Entities · value objects<br/>domain events"]
-        REPO_PORT["Repository ports"]
-        CONFIG_PORT["Configuration ports"]
-        TX_PORT["Transaction boundaries"]
-        SCHEDULER_LOCK_PORT["SchedulerLockPort"]
-        PROCESS_PORT["InboxProcess · OutboxProcess"]
-        EVENT_PORT["Typed EventPublisher ports"]
+        MODEL["Models"]
+        PORTS["Ports"]
     end
 
-    subgraph OUTBOUND["Infrastructure · outbound"]
+    subgraph OUTBOUND["Outbound"]
         direction LR
-        subgraph OUTBOUND_ADAPTERS["Outbound adapters"]
-            direction LR
-            DATABASE_ADAPTER["Database adapter"]
-            CONFIG["Configuration adapters<br/>read configuration values"]
-            REDIS_LOCK_ADAPTER["SchedulerLockShedLockAdapterImpl"]
-            EVENT["RabbitMQ event publishers"]
+        subgraph OUTBOUND_ADAPTERS["Adapters"]
+            direction TB
+            subgraph DATABASE_ADAPTERS["Database"]
+                direction LR
+                DATABASE_ADAPTER["PostgreSQL"]
+                MONGO_ADAPTERS["MongoDB"]
+            end
+            subgraph REDIS_CACHE_ADAPTERS["Cache"]
+                direction LR
+                REDIS_CACHE["Redis"]
+            end
+            CONFIG["Configuration"]
+            REDIS_LOCK_ADAPTER["Redis lock"]
+            EVENT["RabbitMQ publisher"]
         end
-        subgraph EXTERNAL_CONNECTORS["External connectors"]
+        subgraph EXTERNAL_CONNECTORS["Connections"]
             direction LR
-            POSTGRES_CONNECTION["PostgreSQL connection"]
-            MONGO_CONNECTION["MongoDB connection"]
-            REDIS_CONNECTION["Redis connection"]
-            PRODUCER["UserEventsProducerImpl<br/>AFTER_COMMIT · StreamBridge"]
+            POSTGRES_CONNECTION["PostgreSQL"]
+            MONGO_CONNECTION["MongoDB"]
+            REDIS_CONNECTION["Redis"]
+            PRODUCER["Event producer"]
         end
     end
 
-    subgraph RUNTIME_INFRASTRUCTURE["Infrastructure · runtime"]
+    subgraph RUNTIME_INFRASTRUCTURE["Runtime"]
         direction LR
         subgraph PROCESSING["Processing"]
             direction LR
-            INBOX["InboxProcessService"]
-            OUTBOX["OutboxProcessService"]
+            INBOX["Inbox"]
+            OUTBOX["Outbox"]
         end
-        subgraph CROSS_CUTTING["Cross-cutting infrastructure"]
+        subgraph CROSS_CUTTING["Shared"]
             direction LR
-            TX["Spring transaction boundaries"]
-            CACHE["Spring Cache"]
-            HIBERNATE_CACHE["Hibernate L2 cache<br/>Redisson"]
+            TX["Transactions"]
+            CACHE["Redis caches<br/>Spring Cache · Hibernate L2 (Redisson)"]
         end
     end
 
@@ -173,46 +168,40 @@ flowchart TB
 
     CLIENT --> REST
     KAFKA_BROKER --> KAFKA
-    REST --> EMAIL_ADAPTER
-    REST --> USER_ADAPTER
-    EMAIL_ADAPTER --> UC
-    USER_ADAPTER --> UC
-    KAFKA --> KAFKA_ADAPTER
-    KAFKA_ADAPTER --> UC
-    SCHED --> INBOX_ADAPTER
-    SCHED --> OUTBOX_ADAPTER
-    SCHED --> SCHEDULER_LOCK_PORT
-    INBOX_ADAPTER --> UC
-    OUTBOX_ADAPTER --> UC
-    UC --> PROCESS_PORT
-    PROCESS_PORT --> INBOX
-    PROCESS_PORT --> OUTBOX
+    REST --> INBOUND_ADAPTERS
+    KAFKA --> INBOUND_ADAPTERS
+    SCHED --> INBOUND_ADAPTERS
+    SCHED --> PORTS
+    INBOUND_ADAPTERS --> UC
+    UC --> PORTS
+    PORTS --> INBOX
+    PORTS --> OUTBOX
     INBOX --> UC
     OUTBOX --> PRODUCER
     UC --> SERVICES
-    UC -. "transaction" .-> TX_PORT
+    UC -. "transaction" .-> PORTS
     SERVICES --> MODEL
-    SERVICES --> REPO_PORT
-    SERVICES --> CONFIG_PORT
-    SERVICES --> EVENT_PORT
-    REPO_PORT --> DATABASE_ADAPTER
-    SCHEDULER_LOCK_PORT --> REDIS_LOCK_ADAPTER
-    CONFIG_PORT --> CONFIG
+    SERVICES --> PORTS
+    PORTS --> DATABASE_ADAPTER
+    PORTS --> REDIS_CACHE
+    REDIS_CACHE --> MONGO_ADAPTERS
+    REDIS_CACHE -. "cache" .-> CACHE
+    PORTS --> REDIS_LOCK_ADAPTER
+    PORTS --> CONFIG
     CONFIG_FILE --> CONFIG
-    TX_PORT --> TX
+    PORTS --> TX
     REDIS_LOCK_ADAPTER --> REDIS_CONNECTION
+    DATABASE_ADAPTER --> CACHE
     CACHE --> REDIS_CONNECTION
-    DATABASE_ADAPTER --> HIBERNATE_CACHE
-    HIBERNATE_CACHE --> REDIS_CONNECTION
-    EVENT_PORT --> EVENT
+    PORTS --> EVENT
     EVENT --> PRODUCER
     DATABASE_ADAPTER --> POSTGRES_CONNECTION
-    DATABASE_ADAPTER --> MONGO_CONNECTION
-    POSTGRES_CONNECTION -- "connects to" --> POSTGRES
-    MONGO_CONNECTION -- "connects to" --> MONGO
-    REDIS_CONNECTION -- "connects to" --> REDIS
-    PRODUCER -- "publishes to" --> RABBIT
-    PRODUCER -. "on publish failure: persist for retry" .-> REPO_PORT
+    MONGO_ADAPTERS --> MONGO_CONNECTION
+    POSTGRES_CONNECTION --> POSTGRES
+    MONGO_CONNECTION --> MONGO
+    REDIS_CONNECTION --> REDIS
+    PRODUCER --> RABBIT
+    PRODUCER -. "failure: retry" .-> PORTS
 
     BOOT_APP -. "wires" .-> INBOUND
     BOOT_APP -.-> APP
@@ -227,14 +216,14 @@ flowchart TB
     classDef boot fill:#e2e8f0,stroke:#475569,color:#0f172a
     class CLIENT,KAFKA_BROKER,POSTGRES,MONGO,REDIS,RABBIT external
     class REST,KAFKA,SCHED inbound
-    class EMAIL_ADAPTER,USER_ADAPTER,KAFKA_ADAPTER,INBOX_ADAPTER,OUTBOX_ADAPTER inbound
+    class INBOUND_ADAPTERS inbound
     class UC,SERVICES application
-    class MODEL,REPO_PORT,CONFIG_PORT,TX_PORT,SCHEDULER_LOCK_PORT,PROCESS_PORT,EVENT_PORT domain
-    class INBOX,OUTBOX,DATABASE_ADAPTER,CONFIG,REDIS_LOCK_ADAPTER,EVENT,PRODUCER,POSTGRES_CONNECTION,MONGO_CONNECTION,REDIS_CONNECTION,TX,CACHE infrastructure
+    class MODEL,PORTS domain
+    class INBOX,OUTBOX,DATABASE_ADAPTER,MONGO_ADAPTERS,REDIS_CACHE,CONFIG,REDIS_LOCK_ADAPTER,EVENT,PRODUCER,POSTGRES_CONNECTION,MONGO_CONNECTION,REDIS_CONNECTION,TX,CACHE infrastructure
     class BOOT_APP boot
 ```
 
-Read top to bottom: entry points → inbound adapters → application → domain ports → infrastructure adapters → external systems. Solid arrows show runtime calls or data flow; dashed arrows show transaction boundaries or Boot wiring. Inbound adapters translate incoming requests and events into calls to application use cases. `CommandBus` and `QueryBus` are functional contracts extended by use cases, not central dispatchers. User events reach RabbitMQ after transaction commit; failed sends are stored in MongoDB Outbox for scheduled retry.
+Read top to bottom: entry points → inbound adapters → application → domain ports → infrastructure adapters → external systems. Solid arrows show runtime calls or data flow; dashed arrows show cache lookup/eviction, transaction boundaries, or Boot wiring. Inbound adapters translate incoming requests and events into calls to application use cases. `CommandBus` and `QueryBus` are functional contracts extended by use cases, not central dispatchers. User events reach RabbitMQ after transaction commit; failed sends are stored in MongoDB Outbox for scheduled retry.
 
 ## 🚀 Quick Start
 
@@ -350,7 +339,7 @@ Implements persistence with PostgreSQL and MongoDB through modular adapters.
 - Database-specific adapters and configurations
 
 #### Outbound — Redis Database (`code/infrastructure/outbound/database/redis`)
-Provides Redis for Spring Cache and ShedLock-based distributed scheduler locks under the `lock/` package. It also owns the shared `redisson.yaml` connection configuration. Hibernate's second-level cache for `UserDao` remains configured in the PostgreSQL module and uses Redisson as its Hibernate cache provider. PostgreSQL integration tests generate a temporary Redisson configuration for the Redis Testcontainer and register its path through Spring's dynamic properties. Schedulers provide the lock name and duration through the shared lock port; Inbox and Outbox lock durations are configured independently under `scheduler.inbox.lock-at-most-for` and `scheduler.outbox.lock-at-most-for` in `application-configuration.yml`.
+Provides Redis for Spring Cache, MongoDB Inbox/Outbox read-through caching, and ShedLock-based distributed scheduler locks under the `lock/` package. Separate primary Redis read and write adapters implement the Inbox/Outbox ports. The read adapters convert cached `InboxDao`/`OutboxDao` results into domain objects; their cache repositories load MongoDB on a miss and store DAO lists using Java serialization. Values in the dynamic `aggregateId` and `payload.data` fields, including nested values, must be serializable. The Inbox and Outbox caches use new namespaces to avoid reading entries in the previous format; during a rolling upgrade, old and new application versions do not share cache invalidations. Write adapters delegate to write cache repositories, which call MongoDB and evict the matching read cache after a successful operation. The module also owns the shared `redisson.yaml` connection configuration. Hibernate's second-level cache for `UserDao` remains configured in the PostgreSQL module and uses Redisson as its Hibernate cache provider. PostgreSQL integration tests generate a temporary Redisson configuration for the Redis Testcontainer and register its path through Spring's dynamic properties. Schedulers provide the lock name and duration through the shared lock port; Inbox and Outbox lock durations are configured independently under `scheduler.inbox.lock-at-most-for` and `scheduler.outbox.lock-at-most-for` in `application-configuration.yml`.
 
 #### Outbox (`code/infrastructure/outbox`)
 Publishes persisted outbox events to external messaging systems.

@@ -12,7 +12,6 @@ import org.springframework.data.jpa.repository.QueryHints;
 public interface UserPostgresqlReadRepository
     extends JpaRepository<UserDao, UUID>, JpaSpecificationExecutor<UserDao> {
 
-  @QueryHints(
-      @QueryHint(name = HibernateHints.HINT_CACHEABLE, value = "true"))
+  @QueryHints(@QueryHint(name = HibernateHints.HINT_CACHEABLE, value = "true"))
   Optional<UserDao> findByUserId(UUID uuid);
 }

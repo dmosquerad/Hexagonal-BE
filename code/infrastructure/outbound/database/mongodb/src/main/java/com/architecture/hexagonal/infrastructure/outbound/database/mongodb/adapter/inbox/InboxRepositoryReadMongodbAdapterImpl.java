@@ -3,6 +3,7 @@ package com.architecture.hexagonal.infrastructure.outbound.database.mongodb.adap
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
 import com.architecture.hexagonal.domain.model.vo.payload.StatusVo;
+import com.architecture.hexagonal.domain.port.out.constants.MongoQualifier;
 import com.architecture.hexagonal.domain.port.out.repository.inbox.InboxRepositoryReadPort;
 import com.architecture.hexagonal.infrastructure.outbound.database.mongodb.mapper.inbox.InboxDoFromMongodbMapper;
 import com.architecture.hexagonal.infrastructure.outbound.database.mongodb.repository.inbox.InboxReadMongodbRepository;
@@ -10,7 +11,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
-@Repository
+@Repository(MongoQualifier.INBOX_REPOSITORY_READ_MONGODB_ADAPTER)
 @RequiredArgsConstructor
 public class InboxRepositoryReadMongodbAdapterImpl implements InboxRepositoryReadPort {
 
