@@ -1,6 +1,5 @@
 package com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.adapter.user.impl;
 
-import com.architecture.hexagonal.application.model.command.inbox.RegisterInboxCommand;
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.application.model.command.user.UpdateUserCommand;
@@ -41,11 +40,10 @@ public class UserKafkaConsumerAdapterImpl {
       final CreateUserCommand command = userCommandMapper.toCreateUserCommand(message);
       createUserUseCaseImpl.execute(command);
     } catch (final Exception _) {
-      final RegisterInboxCommand inboxCommand =
+      persistInboxUseCaseImpl.execute(
           registerInboxCommandMapper.toRegisterInboxCommand(message).toBuilder()
               .createdAt(DateConverter.toDate(currentDateTime))
-              .build();
-      persistInboxUseCaseImpl.execute(inboxCommand);
+              .build());
     }
   }
 
@@ -55,11 +53,10 @@ public class UserKafkaConsumerAdapterImpl {
       final UpdateUserCommand command = userCommandMapper.toUpdateUserCommand(message);
       updateUserUseCaseImpl.execute(command);
     } catch (final Exception _) {
-      final RegisterInboxCommand inboxCommand =
+      persistInboxUseCaseImpl.execute(
           registerInboxCommandMapper.toRegisterInboxCommand(message).toBuilder()
               .createdAt(DateConverter.toDate(currentDateTime))
-              .build();
-      persistInboxUseCaseImpl.execute(inboxCommand);
+              .build());
     }
   }
 
@@ -69,11 +66,10 @@ public class UserKafkaConsumerAdapterImpl {
       final DeleteUserCommand command = userCommandMapper.toDeleteUserCommand(message);
       deleteUserUseCaseImpl.execute(command);
     } catch (final Exception _) {
-      final RegisterInboxCommand inboxCommand =
+      persistInboxUseCaseImpl.execute(
           registerInboxCommandMapper.toRegisterInboxCommand(message).toBuilder()
               .createdAt(DateConverter.toDate(currentDateTime))
-              .build();
-      persistInboxUseCaseImpl.execute(inboxCommand);
+              .build());
     }
   }
 }
