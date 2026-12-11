@@ -20,8 +20,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class UserKafkaConsumerImplTest {
 
-  @Mock private UserKafkaConsumerAdapterImpl userKafkaConsumerAdapterImpl;
-  private UserKafkaConsumerImpl userKafkaConsumerImpl;
+  static final UUID EVENT_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+
+  @Mock UserKafkaConsumerAdapterImpl userKafkaConsumerAdapterImpl;
+  UserKafkaConsumerImpl userKafkaConsumerImpl;
 
   @BeforeEach
   void setUp() {
@@ -33,10 +35,8 @@ class UserKafkaConsumerImplTest {
     final UserCreatedPayload payload =
         UserCreatedPayloadTestDataBuilder.builder().build().userCreatedPayload();
     final String eventType = UserMessageConsumerBinding.USER_CREATE_EVENT.getBindingName();
-    final UUID eventId = UUID.randomUUID();
-
     userKafkaConsumerImpl.listenUserCreated(
-        payload, UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS, eventType, eventId, "1");
+        payload, UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS, eventType, EVENT_ID, "1");
 
     Mockito.verify(userKafkaConsumerAdapterImpl).listenUserCreated(payload);
   }
@@ -46,15 +46,13 @@ class UserKafkaConsumerImplTest {
     final UserUpdatedPayload payload =
         UserUpdatedPayloadTestDataBuilder.builder().build().userUpdatedPayload();
     final String eventType = UserMessageConsumerBinding.USER_UPDATE_EVENT.getBindingName();
-    final UUID eventId = UUID.randomUUID();
     final UUID receivedKey = payload.getData_().getUserId();
-
     userKafkaConsumerImpl.listenUserUpdated(
         payload,
         UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
         receivedKey,
         eventType,
-        eventId,
+        EVENT_ID,
         "1");
 
     Mockito.verify(userKafkaConsumerAdapterImpl).listenUserUpdated(payload);
@@ -65,15 +63,13 @@ class UserKafkaConsumerImplTest {
     final UserDeletedPayload payload =
         UserDeletedPayloadTestDataBuilder.builder().build().userDeletedPayload();
     final String eventType = UserMessageConsumerBinding.USER_DELETE_EVENT.getBindingName();
-    final UUID eventId = UUID.randomUUID();
     final UUID receivedKey = payload.getData_().getUserId();
-
     userKafkaConsumerImpl.listenUserDeleted(
         payload,
         UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
         receivedKey,
         eventType,
-        eventId,
+        EVENT_ID,
         "1");
 
     Mockito.verify(userKafkaConsumerAdapterImpl).listenUserDeleted(payload);

@@ -2,8 +2,8 @@ package com.architecture.hexagonal.infrastructure.outbound.database.redis.adapte
 
 import com.architecture.hexagonal.domain.databuilder.model.entity.inbox.InboxTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
-import com.architecture.hexagonal.infrastructure.outbound.database.redis.data.inbox.InboxDao;
-import com.architecture.hexagonal.infrastructure.outbound.database.redis.databuilder.data.inbox.InboxDaoTestDataBuilder;
+import com.architecture.hexagonal.infrastructure.outbound.database.redis.data.dao.inbox.InboxDao;
+import com.architecture.hexagonal.infrastructure.outbound.database.redis.databuilder.data.dao.inbox.InboxDaoTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.mapper.inbox.InboxRedisMapper;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.repository.inbox.InboxRedisWriteRepository;
 import java.util.Optional;
@@ -52,8 +52,7 @@ class InboxRepositoryWriteRedisCacheAdapterImplTest {
 
     final Optional<Inbox> actual = adapter.claimPendingForProcessing(inbox);
 
-    Assertions.assertThat(actual).hasValueSatisfying(
-        result -> Assertions.assertThat(result).usingRecursiveComparison().isEqualTo(inbox));
+    Assertions.assertThat(actual.orElseThrow()).usingRecursiveComparison().isEqualTo(inbox);
     Mockito.verify(cacheRepository).claimPendingForProcessing(inboxDao);
     Mockito.verify(inboxRedisMapper).toInboxDao(inbox);
     Mockito.verify(inboxRedisMapper).toInbox(inboxDao);

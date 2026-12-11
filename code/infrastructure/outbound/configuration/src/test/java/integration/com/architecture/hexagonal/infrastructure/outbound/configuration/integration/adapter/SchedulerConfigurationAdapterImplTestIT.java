@@ -5,6 +5,7 @@ import com.architecture.hexagonal.domain.databuilder.model.vo.outbox.SchedulerOu
 import com.architecture.hexagonal.domain.model.vo.inbox.SchedulerInboxConfigurationVo;
 import com.architecture.hexagonal.domain.model.vo.outbox.SchedulerOutboxConfigurationVo;
 import com.architecture.hexagonal.infrastructure.outbound.configuration.adapter.SchedulerConfigurationAdapterImpl;
+import com.architecture.hexagonal.infrastructure.outbound.configuration.config.SchedulerInboxConfig;
 import com.architecture.hexagonal.infrastructure.outbound.configuration.config.SchedulerOutboxConfig;
 import com.architecture.hexagonal.infrastructure.outbound.configuration.config.TestApplication;
 import org.assertj.core.api.AssertionsForClassTypes;
@@ -25,7 +26,7 @@ class SchedulerConfigurationAdapterImplTestIT {
   SchedulerOutboxConfig schedulerOutboxConfig;
 
   @MockitoSpyBean
-  SchedulerOutboxConfig schedulerInboxConfig;
+  SchedulerInboxConfig schedulerInboxConfig;
 
   @Test
   void getOutboxSchedulerShouldReturnConfigurationFromConfig() {

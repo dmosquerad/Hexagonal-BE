@@ -1,6 +1,5 @@
 package com.architecture.hexagonal.infrastructure.outbound.database.redis.config;
 
-import com.architecture.hexagonal.infrastructure.outbound.database.redis.naming.RedisLockNames;
 import net.javacrumbs.shedlock.core.DefaultLockingTaskExecutor;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.core.LockingTaskExecutor;
@@ -18,7 +17,7 @@ public class RedisConfig {
   @Bean
   @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
   public LockProvider redisLockProvider(final RedisConnectionFactory connectionFactory) {
-    return new RedisLockProvider(connectionFactory, RedisLockNames.NAMESPACE);
+    return new RedisLockProvider(connectionFactory, "hexagonal-be");
   }
 
   @Bean

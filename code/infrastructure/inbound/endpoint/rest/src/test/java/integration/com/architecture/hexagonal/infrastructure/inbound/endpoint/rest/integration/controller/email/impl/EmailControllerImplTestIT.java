@@ -4,13 +4,6 @@ import com.architecture.hexagonal.domain.databuilder.model.vo.time.TestTime;
 import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl.GetBlockedRulesUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.user.command.delete.impl.DeleteUserUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.user.command.patch.impl.PatchUserUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.user.command.update.impl.UpdateUserUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.user.query.exists.impl.UserExistsUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.user.query.findbyid.impl.FindUserByUserIdUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.user.query.getall.impl.GetAllUsersUseCaseImpl;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.EmailBlockRulesResponseDto;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.TestApplication;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig.RestBeanNaming;
@@ -41,7 +34,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 @AutoConfigureMockMvc
 @AutoConfigureJsonTesters
 @ContextConfiguration(classes = TestApplication.class)
-@Import(EmailResponseResource.class)
+@Import({EmailResponseResource.class, EmailControllerAdapterImpl.class})
 class EmailControllerImplTestIT {
 
   @Autowired
@@ -61,14 +54,6 @@ class EmailControllerImplTestIT {
 
   @MockitoBean
   GetBlockedRulesUseCaseImpl getBlockedRulesUseCaseImpl;
-
-  @MockitoBean CreateUserUseCaseImpl createUserUseCaseImpl;
-  @MockitoBean DeleteUserUseCaseImpl deleteUserUseCaseImpl;
-  @MockitoBean UpdateUserUseCaseImpl updateUserUseCaseImpl;
-  @MockitoBean PatchUserUseCaseImpl patchUserUseCaseImpl;
-  @MockitoBean FindUserByUserIdUseCaseImpl findUserByUserIdUseCaseImpl;
-  @MockitoBean UserExistsUseCaseImpl userExistsUseCaseImpl;
-  @MockitoBean GetAllUsersUseCaseImpl getAllUsersUseCaseImpl;
 
   @MockitoSpyBean
   EmailBlockRulesDtoMapper emailBlockRulesDtoMapper;

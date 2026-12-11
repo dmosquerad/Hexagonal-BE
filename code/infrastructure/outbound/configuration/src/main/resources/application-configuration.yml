@@ -13,6 +13,10 @@ email:
       - malicious
       - spam-host
     tld: []
+idempotency:
+  redis:
+    processing-ttl: PT5M
+    completed-ttl: PT24H
 scheduler:
   outbox:
     polling-interval: PT1M

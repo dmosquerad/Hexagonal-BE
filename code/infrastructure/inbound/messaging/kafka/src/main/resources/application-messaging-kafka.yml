@@ -11,8 +11,10 @@ spring:
           group: user.handler
           contentType: application/json
           consumer:
-            maxAttempts: 3
+            maxAttempts: 10
             backOffInitialInterval: 1000
+            backOffMaxInterval: 10000
+            backOffMultiplier: 2
       kafka:
         binder:
           brokers: localhost:9092

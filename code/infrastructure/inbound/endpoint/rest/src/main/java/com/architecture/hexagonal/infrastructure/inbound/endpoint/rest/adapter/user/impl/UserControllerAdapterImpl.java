@@ -1,5 +1,6 @@
 package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.user.impl;
 
+import com.architecture.hexagonal.application.model.command.idempotency.ExecuteIdempotentSynchronousCommand;
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.application.model.command.user.PatchUserCommand;
@@ -7,6 +8,7 @@ import com.architecture.hexagonal.application.model.command.user.UpdateUserComma
 import com.architecture.hexagonal.application.model.query.user.FindUserByUserIdQuery;
 import com.architecture.hexagonal.application.model.query.user.GetUsersFilteredQuery;
 import com.architecture.hexagonal.application.model.query.user.UserExistsQuery;
+import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentSynchronousUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.delete.impl.DeleteUserUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.patch.impl.PatchUserUseCaseImpl;
@@ -19,11 +21,14 @@ import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserResponseDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserUpdateDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UsersResponseDto;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequest;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationVo;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig.RestBeanNaming;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.*;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -34,6 +39,12 @@ import org.springframework.stereotype.Component;
 public class UserControllerAdapterImpl {
 
   private final CreateUserUseCaseImpl createUserUseCaseImpl;
+
+  private final ProcessIdempotentSynchronousUseCaseImpl<UserCreateDto, UserResponseDto>
+      createUserIdempotentUseCase;
+
+  private final ProcessIdempotentSynchronousUseCaseImpl<UserPatchDto, UserResponseDto>
+      patchUserIdempotentUseCase;
 
   private final DeleteUserUseCaseImpl deleteUserUseCaseImpl;
 
@@ -49,6 +60,8 @@ public class UserControllerAdapterImpl {
 
   private final UserRequestDtoMapper userRequestDtoMapper;
   private final UserResponseDtoMapper userResponseDtoMapper;
+
+  private final HttpServletRequest httpServletRequest;
 
   @Qualifier(RestBeanNaming.REST_CLOCK)
   private final Clock clock;
@@ -66,6 +79,26 @@ public class UserControllerAdapterImpl {
     final CreateUserCommand command = userRequestDtoMapper.toCreateUserCommand(userCreateDto);
     return userResponseDtoMapper.toUserResponseDto(
         createUserUseCaseImpl.execute(command), OffsetDateTime.now(clock));
+  }
+
+  public UserResponseDto createUser(final UserCreateDto userCreateDto, final UUID idempotencyKey) {
+    if (Objects.nonNull(idempotencyKey)) {
+      return createUserIdempotentUseCase
+          .execute(
+              ExecuteIdempotentSynchronousCommand.<UserCreateDto, UserResponseDto>builder()
+                  .requestSnapshot(
+                      IdempotencyRequest.<UserCreateDto>builder()
+                          .idempotencyId(idempotencyKey)
+                          .method(httpServletRequest.getMethod())
+                          .path(httpServletRequest.getRequestURI())
+                          .body(userCreateDto)
+                          .build())
+                  .action(() -> createUser(userCreateDto))
+                  .resultType(UserResponseDto.class)
+                  .build())
+          .orElseGet(UserResponseDto::new);
+    }
+    return createUser(userCreateDto);
   }
 
   public UserResponseDto getUserByUuid(final UUID userUuid) {
@@ -88,6 +121,28 @@ public class UserControllerAdapterImpl {
   }
 
   public UserResponseDto patchUserByUuid(final UUID userUuid, final UserPatchDto userPatchDto) {
+    return patchUserByUuid(userUuid, userPatchDto, null);
+  }
+
+  public UserResponseDto patchUserByUuid(
+      final UUID userUuid, final UserPatchDto userPatchDto, final UUID idempotencyKey) {
+    if (Objects.nonNull(idempotencyKey)) {
+      return patchUserIdempotentUseCase
+          .execute(
+              ExecuteIdempotentSynchronousCommand.<UserPatchDto, UserResponseDto>builder()
+                  .requestSnapshot(
+                      IdempotencyRequest.<UserPatchDto>builder()
+                          .idempotencyId(idempotencyKey)
+                          .method(httpServletRequest.getMethod())
+                          .path(httpServletRequest.getRequestURI())
+                          .body(userPatchDto)
+                          .build())
+                  .action(() -> patchUserByUuid(userUuid, userPatchDto))
+                  .resultType(UserResponseDto.class)
+                  .build())
+          .orElseGet(UserResponseDto::new);
+    }
+
     final PatchUserCommand command =
         userRequestDtoMapper.toPatchUserCommand(userUuid, userPatchDto);
     return userResponseDtoMapper.toUserResponseDto(

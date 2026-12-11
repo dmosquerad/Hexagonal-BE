@@ -1,8 +1,7 @@
 package com.architecture.hexagonal.domain.model.vo.scheduler;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import java.time.Duration;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class SchedulerLockConfigurationVoTest {
@@ -20,7 +19,7 @@ class SchedulerLockConfigurationVoTest {
             .task(task)
             .build();
 
-    assertThat(configuration)
+    Assertions.assertThat(configuration)
         .isEqualTo(new SchedulerLockConfigurationVo(schedulerName, lockAtMostFor, task));
   }
 }

@@ -1,8 +1,5 @@
 package com.architecture.hexagonal.infrastructure.bus.handler.aspect;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
@@ -17,6 +14,7 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validator;
 import java.util.Set;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,8 +52,8 @@ class HandlerExecutionAspectTestIT {
     Mockito.when(transactionWriteBoundary.execute(Mockito.any())).thenReturn(user);
     Mockito.when(transactionReadBoundary.execute(Mockito.any())).thenReturn(emailBlockRules);
 
-    assertThat(createUserUseCaseImpl.execute(command)).isSameAs(user);
-    assertThat(getBlockedRulesUseCaseImpl.query()).isSameAs(emailBlockRules);
+    Assertions.assertThat(createUserUseCaseImpl.execute(command)).isSameAs(user);
+    Assertions.assertThat(getBlockedRulesUseCaseImpl.query()).isSameAs(emailBlockRules);
     Mockito.verify(validator).validate(command);
     Mockito.verifyNoMoreInteractions(validator);
   }
@@ -67,7 +65,7 @@ class HandlerExecutionAspectTestIT {
     final ConstraintViolation<CreateUserCommand> violation = Mockito.mock(ConstraintViolation.class);
     Mockito.when(validator.validate(command)).thenReturn(Set.of(violation));
 
-    assertThatThrownBy(() -> createUserUseCaseImpl.execute(command))
+    Assertions.assertThatThrownBy(() -> createUserUseCaseImpl.execute(command))
         .isInstanceOf(ConstraintViolationException.class);
     Mockito.verifyNoInteractions(transactionWriteBoundary, emailServiceImpl, userServiceImpl);
   }

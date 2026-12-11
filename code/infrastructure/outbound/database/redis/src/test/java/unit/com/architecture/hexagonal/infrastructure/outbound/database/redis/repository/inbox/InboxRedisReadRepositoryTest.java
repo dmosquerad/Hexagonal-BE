@@ -5,15 +5,15 @@ import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
 import com.architecture.hexagonal.domain.model.vo.payload.StatusVo;
 import com.architecture.hexagonal.domain.port.out.repository.inbox.InboxRepositoryReadPort;
-import com.architecture.hexagonal.infrastructure.outbound.database.redis.data.inbox.InboxDao;
-import com.architecture.hexagonal.infrastructure.outbound.database.redis.databuilder.data.inbox.InboxDaoTestDataBuilder;
+import com.architecture.hexagonal.infrastructure.outbound.database.redis.data.dao.inbox.InboxDao;
+import com.architecture.hexagonal.infrastructure.outbound.database.redis.databuilder.data.dao.inbox.InboxDaoTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.mapper.inbox.InboxRedisMapper;
 import java.util.List;
-import org.mapstruct.factory.Mappers;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -37,7 +37,8 @@ class InboxRedisReadRepositoryTest {
   void findByStatusAndAggregateTypeShouldMapMongoResultsToDaos() {
     final Inbox inbox = InboxTestDataBuilder.<Object>builder().build().inbox();
     final InboxDao inboxDao = InboxDaoTestDataBuilder.builder().build().inboxDao();
-    Mockito.when(mongodbReadPort.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
+    Mockito.when(
+            mongodbReadPort.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
         .thenReturn(List.of(inbox));
 
     final List<InboxDao> actual =
@@ -53,7 +54,8 @@ class InboxRedisReadRepositoryTest {
 
   @Test
   void findByStatusAndAggregateTypeShouldReturnEmptyWhenMongoReturnsNoResults() {
-    Mockito.when(mongodbReadPort.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
+    Mockito.when(
+            mongodbReadPort.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
         .thenReturn(List.of());
 
     final List<InboxDao> actual =

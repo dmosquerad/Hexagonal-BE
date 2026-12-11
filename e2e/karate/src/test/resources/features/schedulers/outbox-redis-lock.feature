@@ -22,7 +22,7 @@ Feature: Outbox scheduler uses its Redis ShedLock
     * def RedisClient = Java.type('io.lettuce.core.RedisClient')
     * def SetArgsBuilder = Java.type('io.lettuce.core.SetArgs$Builder')
     * def lockKey = redisLockPrefix + schedulerLockName
-    * def lockToken = java.util.UUID.randomUUID().toString()
+    * def lockToken = '00000000-0000-0000-0000-000000000202'
     * def redisClient = RedisClient.create(redisUri)
     * def redisConnection = redisClient.connect()
     * def acquireSchedulerLock =
@@ -62,12 +62,12 @@ Feature: Outbox scheduler uses its Redis ShedLock
       """
       var now = new java.util.Date();
       var dateDao = new Document('date', now).append('zone', 'UTC');
-      var messageHeader = new Document('_id', UUID.randomUUID()).append('messageDate', dateDao);
+      var messageHeader = new Document('_id', UUID.fromString('00000000-0000-0000-0000-000000000203')).append('messageDate', dateDao);
       var payload = new Document('messageHeader', messageHeader)
         .append('data', new Document('userId', UUID.fromString(createdUserId))
           .append('name', 'Outbox Redis Lock')
           .append('email', testEmail));
-      var pendingOutbox = new Document('_id', UUID.randomUUID())
+      var pendingOutbox = new Document('_id', UUID.fromString('00000000-0000-0000-0000-000000000204'))
         .append('aggregateType', 'USER')
         .append('aggregateId', UUID.fromString(createdUserId))
         .append('action', 'USER_CREATED')

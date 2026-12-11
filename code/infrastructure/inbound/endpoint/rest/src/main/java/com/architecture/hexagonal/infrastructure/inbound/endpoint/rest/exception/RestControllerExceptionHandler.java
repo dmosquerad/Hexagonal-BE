@@ -2,6 +2,7 @@ package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.exceptio
 
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.ResponseErrorDto;
 import com.architecture.hexagonal.domain.exception.DomainException;
+import com.architecture.hexagonal.domain.exception.IdempotencyRequestConflictException;
 import com.architecture.hexagonal.domain.exception.ResourceNotFoundException;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig.RestBeanNaming;
 import jakarta.validation.ConstraintViolationException;
@@ -65,6 +66,15 @@ public class RestControllerExceptionHandler extends ResponseEntityExceptionHandl
         ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
     return this.handleExceptionInternal(
         ex, problemDetail, new HttpHeaders(), HttpStatus.NOT_FOUND, request);
+  }
+
+  @ExceptionHandler(IdempotencyRequestConflictException.class)
+  public ResponseEntity<Object> handleIdempotencyRequestConflictException(
+      final IdempotencyRequestConflictException ex, final WebRequest request) {
+    final ProblemDetail problemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    return this.handleExceptionInternal(
+        ex, problemDetail, new HttpHeaders(), HttpStatus.CONFLICT, request);
   }
 
   @ExceptionHandler(ConstraintViolationException.class)
