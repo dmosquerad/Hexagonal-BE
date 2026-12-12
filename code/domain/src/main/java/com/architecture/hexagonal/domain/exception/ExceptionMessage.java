@@ -11,4 +11,6 @@ public class ExceptionMessage {
       "Unsupported idempotency claim status: ";
   public static final String ASYNCHRONOUS_OPERATION_ALREADY_BEING_PROCESSED_MESSAGE =
       "Asynchronous operation is already being processed: ";
+  public static final String SYNCHRONOUS_OPERATION_ALREADY_BEING_PROCESSED_MESSAGE =
+      "Synchronous operation is already being processed: ";
 }

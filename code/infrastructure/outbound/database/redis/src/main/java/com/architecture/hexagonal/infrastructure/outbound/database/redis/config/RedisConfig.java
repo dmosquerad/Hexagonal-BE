@@ -10,6 +10,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Role;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializer;
+import org.springframework.data.redis.serializer.StringRedisSerializer;
+import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 
 @Configuration
 @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
@@ -25,5 +29,23 @@ public class RedisConfig {
   @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
   public LockingTaskExecutor lockingTaskExecutor(final LockProvider lockProvider) {
     return new DefaultLockingTaskExecutor(lockProvider);
+  }
+
+  @Bean
+  @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+  public RedisTemplate<String, Object> idempotencyResultRedisTemplate(
+      final RedisConnectionFactory connectionFactory) {
+    final RedisTemplate<String, Object> redisTemplate = new RedisTemplate<>();
+    redisTemplate.setConnectionFactory(connectionFactory);
+    redisTemplate.setKeySerializer(new StringRedisSerializer());
+    redisTemplate.setValueSerializer(
+        GenericJacksonJsonRedisSerializer.builder()
+            .enableDefaultTyping(
+                BasicPolymorphicTypeValidator.builder()
+                    .allowIfSubType("com.architecture.hexagonal.")
+                    .build())
+            .customize(builder -> builder.findAndAddModules())
+            .build());
+    return redisTemplate;
   }
 }

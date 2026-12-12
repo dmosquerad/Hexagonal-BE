@@ -8,8 +8,10 @@ import java.util.UUID;
 public class IdempotencyInProgressException extends DomainException {
 
   public IdempotencyInProgressException(final UUID idempotencyId) {
-    super(
-        ExceptionMessage.ASYNCHRONOUS_OPERATION_ALREADY_BEING_PROCESSED_MESSAGE + idempotencyId,
-        FailureType.RETRYABLE);
+    this(idempotencyId, ExceptionMessage.ASYNCHRONOUS_OPERATION_ALREADY_BEING_PROCESSED_MESSAGE);
+  }
+
+  public IdempotencyInProgressException(final UUID idempotencyId, final String message) {
+    super(message + idempotencyId, FailureType.RETRYABLE);
   }
 }

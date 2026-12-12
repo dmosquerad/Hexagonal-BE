@@ -2,7 +2,7 @@ package com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.consum
 
 import com.architecture.hexagonal.application.exception.IdempotencyInProgressException;
 import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyServiceImpl;
-import com.architecture.hexagonal.application.usecase.idempotency.execute.impl.ExecuteIdempotentAsynchronousUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentAsynchronousUseCaseImpl;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.client.consumer.UserEventsConsumer;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCreatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedPayload;
@@ -29,16 +29,16 @@ class UserKafkaConsumerImplTest {
 
   @Mock UserKafkaConsumerAdapterImpl userKafkaConsumerAdapterImpl;
   @Mock IdempotencyServiceImpl idempotencyServiceImpl;
-  ExecuteIdempotentAsynchronousUseCaseImpl executeIdempotentAsynchronousUseCaseImpl;
+  ProcessIdempotentAsynchronousUseCaseImpl processIdempotentAsynchronousUseCaseImpl;
   UserKafkaConsumerImpl userKafkaConsumerImpl;
 
   @BeforeEach
   void setUp() {
-    executeIdempotentAsynchronousUseCaseImpl =
-        new ExecuteIdempotentAsynchronousUseCaseImpl(idempotencyServiceImpl);
+    processIdempotentAsynchronousUseCaseImpl =
+        new ProcessIdempotentAsynchronousUseCaseImpl(idempotencyServiceImpl);
     userKafkaConsumerImpl =
         new UserKafkaConsumerImpl(
-            userKafkaConsumerAdapterImpl, executeIdempotentAsynchronousUseCaseImpl);
+            userKafkaConsumerAdapterImpl, processIdempotentAsynchronousUseCaseImpl);
   }
 
   @Test

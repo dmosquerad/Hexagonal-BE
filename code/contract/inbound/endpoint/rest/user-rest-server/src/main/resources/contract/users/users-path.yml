@@ -202,6 +202,14 @@ users:
       - users
     summary: Create an User
     operationId: createUser
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        description: Unique key identifying this create request
+        required: false
+        schema:
+          type: string
+          format: uuid
     requestBody:
       description: User Body value
       required: true

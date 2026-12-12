@@ -36,7 +36,8 @@ class InboxRepositoryReadRedisCacheAdapterImplTest {
     final Inbox inbox = InboxTestDataBuilder.<Object>builder().build().inbox();
     final InboxDao inboxDao = InboxDaoTestDataBuilder.builder().build().inboxDao();
     final List<Inbox> expected = List.of(inbox);
-    Mockito.when(cacheRepository.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
+    Mockito.when(
+            cacheRepository.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
         .thenReturn(List.of(inboxDao));
 
     final List<Inbox> actual =

@@ -3,7 +3,9 @@ package com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.consum
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.application.model.command.user.UpdateUserCommand;
+import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyServiceImpl;
 import com.architecture.hexagonal.application.usecase.inbox.command.persist.impl.PersistInboxUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentAsynchronousUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.delete.impl.DeleteUserUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.update.impl.UpdateUserUseCaseImpl;
@@ -12,6 +14,8 @@ import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCre
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.naming.router.UserMessageConsumerBinding;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
+import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencyRepositoryWritePort;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config.TestApplication;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.consumer.user.impl.UserKafkaConsumerImpl;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.adapter.user.impl.UserKafkaConsumerAdapterImpl;
@@ -26,6 +30,7 @@ import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cloud.stream.binder.test.InputDestination;
+import org.springframework.context.annotation.Import;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -33,6 +38,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @SpringBootTest(classes = UserKafkaConsumerImpl.class)
 @ContextConfiguration(classes = TestApplication.class)
+@Import({IdempotencyServiceImpl.class, ProcessIdempotentAsynchronousUseCaseImpl.class})
 class UserKafkaStreamConfigTestIT {
 
   @Autowired private InputDestination inputDestination;
@@ -43,11 +49,16 @@ class UserKafkaStreamConfigTestIT {
   @MockitoBean private UpdateUserUseCaseImpl updateUserUseCaseImpl;
   @MockitoBean private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
   @MockitoBean private PersistInboxUseCaseImpl persistInboxUseCaseImpl;
+  @MockitoBean private IdempotencyRepositoryWritePort idempotencyRepositoryWritePort;
 
   @Test
   void createEventShouldBeDispatchedToCreateUserCommand() {
     final UserCreatedPayload message =
         UserCreatedPayloadTestDataBuilder.builder().build().userCreatedPayload();
+    Mockito.when(
+            idempotencyRepositoryWritePort.claim(
+                message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
     inputDestination.send(
         MessageBuilder.withPayload(message)
@@ -67,6 +78,10 @@ class UserKafkaStreamConfigTestIT {
   void updateEventShouldBeDispatchedToUpdateUserCommand() {
     final UserUpdatedPayload message =
         UserUpdatedPayloadTestDataBuilder.builder().build().userUpdatedPayload();
+    Mockito.when(
+            idempotencyRepositoryWritePort.claim(
+                message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
     inputDestination.send(
         MessageBuilder.withPayload(message)
@@ -86,6 +101,10 @@ class UserKafkaStreamConfigTestIT {
   void deleteEventShouldBeDispatchedToDeleteUserCommand() {
     final UserDeletedPayload message =
         UserDeletedPayloadTestDataBuilder.builder().build().userDeletedPayload();
+    Mockito.when(
+            idempotencyRepositoryWritePort.claim(
+                message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
     inputDestination.send(
         MessageBuilder.withPayload(message)

@@ -23,8 +23,7 @@ public class InboxRedisWriteRepository {
 
   @CacheEvict(cacheNames = RedisCacheNames.INBOX_READ, allEntries = true)
   public InboxDao save(final @NonNull InboxDao inboxDao) {
-    return inboxRedisMapper.toInboxDao(
-        mongodbWritePort.save(inboxRedisMapper.toInbox(inboxDao)));
+    return inboxRedisMapper.toInboxDao(mongodbWritePort.save(inboxRedisMapper.toInbox(inboxDao)));
   }
 
   @CacheEvict(cacheNames = RedisCacheNames.INBOX_READ, allEntries = true)

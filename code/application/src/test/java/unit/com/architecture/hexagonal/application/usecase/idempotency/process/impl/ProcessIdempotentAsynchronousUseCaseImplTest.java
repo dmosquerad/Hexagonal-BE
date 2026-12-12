@@ -1,11 +1,11 @@
-package com.architecture.hexagonal.application.usecase.idempotency.execute.impl;
+package com.architecture.hexagonal.application.usecase.idempotency.process.impl;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.architecture.hexagonal.application.exception.IdempotencyInProgressException;
 import com.architecture.hexagonal.application.databuilder.model.command.idempotency.ExecuteIdempotentAsynchronousCommandTestDataBuilder;
+import com.architecture.hexagonal.application.exception.IdempotencyInProgressException;
 import com.architecture.hexagonal.application.model.command.idempotency.ExecuteIdempotentAsynchronousCommand;
 import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyServiceImpl;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
@@ -19,15 +19,15 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class ExecuteIdempotentAsynchronousUseCaseImplTest {
+class ProcessIdempotentAsynchronousUseCaseImplTest {
 
   @Mock IdempotencyServiceImpl idempotencyServiceImpl;
 
-  ExecuteIdempotentAsynchronousUseCaseImpl useCase;
+  ProcessIdempotentAsynchronousUseCaseImpl useCase;
 
   @BeforeEach
   void setUp() {
-    useCase = new ExecuteIdempotentAsynchronousUseCaseImpl(idempotencyServiceImpl);
+    useCase = new ProcessIdempotentAsynchronousUseCaseImpl(idempotencyServiceImpl);
   }
 
   @Test

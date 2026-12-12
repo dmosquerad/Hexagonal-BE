@@ -1,6 +1,7 @@
 package com.architecture.hexagonal.boot.application.config;
 
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
+import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyServiceImpl;
 import com.architecture.hexagonal.application.service.inbox.impl.InboxServiceImpl;
 import com.architecture.hexagonal.application.service.outbox.impl.OutboxServiceImpl;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
@@ -27,6 +28,7 @@ class ApplicationServiceComponentScanConfigurationTest {
         .containsExactlyInAnyOrderElementsOf(
             List.of(
                 EmailServiceImpl.class.getName(),
+                IdempotencyServiceImpl.class.getName(),
                 UserServiceImpl.class.getName(),
                 OutboxServiceImpl.class.getName(),
                 InboxServiceImpl.class.getName()));

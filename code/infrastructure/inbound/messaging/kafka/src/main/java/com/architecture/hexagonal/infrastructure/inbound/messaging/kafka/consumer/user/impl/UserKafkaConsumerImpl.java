@@ -1,7 +1,7 @@
 package com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.consumer.user.impl;
 
 import com.architecture.hexagonal.application.model.command.idempotency.ExecuteIdempotentAsynchronousCommand;
-import com.architecture.hexagonal.application.usecase.idempotency.execute.impl.ExecuteIdempotentAsynchronousUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentAsynchronousUseCaseImpl;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.client.consumer.UserEventsConsumer;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCreatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedPayload;
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 public class UserKafkaConsumerImpl implements UserEventsConsumer {
 
   private final UserKafkaConsumerAdapterImpl userKafkaConsumerAdapterImpl;
-  private final ExecuteIdempotentAsynchronousUseCaseImpl executeIdempotentAsynchronousUseCaseImpl;
+  private final ProcessIdempotentAsynchronousUseCaseImpl processIdempotentAsynchronousUseCaseImpl;
 
   @Override
   public void listenUserCreated(
@@ -25,7 +25,7 @@ public class UserKafkaConsumerImpl implements UserEventsConsumer {
       final String xEventType,
       final UUID xEventId,
       final String xSchemaVersion) {
-    executeIdempotentAsynchronousUseCaseImpl.execute(
+    processIdempotentAsynchronousUseCaseImpl.execute(
         ExecuteIdempotentAsynchronousCommand.builder()
             .idempotencyId(userCreatedMessage.getMessageHeader().getIdempotencyId())
             .action(() -> userKafkaConsumerAdapterImpl.listenUserCreated(userCreatedMessage))
@@ -40,7 +40,7 @@ public class UserKafkaConsumerImpl implements UserEventsConsumer {
       final String xEventType,
       final UUID xEventId,
       final String xSchemaVersion) {
-    executeIdempotentAsynchronousUseCaseImpl.execute(
+    processIdempotentAsynchronousUseCaseImpl.execute(
         ExecuteIdempotentAsynchronousCommand.builder()
             .idempotencyId(userUpdatedMessage.getMessageHeader().getIdempotencyId())
             .action(() -> userKafkaConsumerAdapterImpl.listenUserUpdated(userUpdatedMessage))
@@ -55,7 +55,7 @@ public class UserKafkaConsumerImpl implements UserEventsConsumer {
       final String xEventType,
       final UUID xEventId,
       final String xSchemaVersion) {
-    executeIdempotentAsynchronousUseCaseImpl.execute(
+    processIdempotentAsynchronousUseCaseImpl.execute(
         ExecuteIdempotentAsynchronousCommand.builder()
             .idempotencyId(userDeletedMessage.getMessageHeader().getIdempotencyId())
             .action(() -> userKafkaConsumerAdapterImpl.listenUserDeleted(userDeletedMessage))

@@ -4,7 +4,9 @@ import com.architecture.hexagonal.application.model.command.inbox.RegisterInboxC
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.application.model.command.user.UpdateUserCommand;
+import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyServiceImpl;
 import com.architecture.hexagonal.application.usecase.inbox.command.persist.impl.PersistInboxUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentAsynchronousUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.delete.impl.DeleteUserUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.update.impl.UpdateUserUseCaseImpl;
@@ -14,6 +16,8 @@ import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDel
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.naming.router.UserMessageConsumerBinding;
 import com.architecture.hexagonal.domain.model.vo.payload.ActionType;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
+import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencyRepositoryWritePort;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config.TestApplication;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.adapter.user.impl.UserKafkaConsumerAdapterImpl;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.consumer.user.impl.UserKafkaConsumerImpl;
@@ -28,12 +32,14 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @SpringBootTest(classes = UserKafkaConsumerImpl.class)
 @ContextConfiguration(classes = TestApplication.class)
+@Import({IdempotencyServiceImpl.class, ProcessIdempotentAsynchronousUseCaseImpl.class})
 class UserKafkaConsumerImplTestIT {
 
   @Autowired private UserKafkaConsumerImpl userKafkaConsumerImpl;
@@ -44,11 +50,16 @@ class UserKafkaConsumerImplTestIT {
   @MockitoBean private UpdateUserUseCaseImpl updateUserUseCaseImpl;
   @MockitoBean private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
   @MockitoBean private PersistInboxUseCaseImpl persistInboxUseCaseImpl;
+  @MockitoBean private IdempotencyRepositoryWritePort idempotencyRepositoryWritePort;
 
   @Test
   void consumeUserCreatedShouldMapCommandWithoutPersistingInboxOnSuccess() {
     final UserCreatedPayload message =
         UserCreatedPayloadTestDataBuilder.builder().build().userCreatedPayload();
+    Mockito.when(
+            idempotencyRepositoryWritePort.claim(
+                message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
     userKafkaConsumerImpl.listenUserCreated(
         message,
@@ -75,6 +86,10 @@ class UserKafkaConsumerImplTestIT {
   void consumeUserCreatedShouldRegisterInboxWhenCommandExecutionFails() {
     final UserCreatedPayload message =
         UserCreatedPayloadTestDataBuilder.builder().build().userCreatedPayload();
+    Mockito.when(
+            idempotencyRepositoryWritePort.claim(
+                message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(IdempotencyClaimStatus.CLAIMED);
     Mockito.doThrow(new IllegalStateException("command failed"))
         .when(createUserUseCaseImpl).execute(Mockito.any(CreateUserCommand.class));
 
@@ -104,6 +119,10 @@ class UserKafkaConsumerImplTestIT {
   void consumeUserUpdatedShouldMapCommandWithoutPersistingInboxOnSuccess() {
     final UserUpdatedPayload message =
         UserUpdatedPayloadTestDataBuilder.builder().build().userUpdatedPayload();
+    Mockito.when(
+            idempotencyRepositoryWritePort.claim(
+                message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
     userKafkaConsumerImpl.listenUserUpdated(
         message,
@@ -132,6 +151,10 @@ class UserKafkaConsumerImplTestIT {
   void consumeUserUpdatedShouldRegisterInboxWhenCommandExecutionFails() {
     final UserUpdatedPayload message =
         UserUpdatedPayloadTestDataBuilder.builder().build().userUpdatedPayload();
+    Mockito.when(
+            idempotencyRepositoryWritePort.claim(
+                message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(IdempotencyClaimStatus.CLAIMED);
     Mockito.doThrow(new IllegalStateException("command failed"))
         .when(updateUserUseCaseImpl).execute(Mockito.any(UpdateUserCommand.class));
 
@@ -164,6 +187,10 @@ class UserKafkaConsumerImplTestIT {
   void consumeUserDeletedShouldMapCommandWithoutPersistingInboxOnSuccess() {
     final UserDeletedPayload message =
         UserDeletedPayloadTestDataBuilder.builder().build().userDeletedPayload();
+    Mockito.when(
+            idempotencyRepositoryWritePort.claim(
+                message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
     userKafkaConsumerImpl.listenUserDeleted(
         message,
@@ -188,6 +215,10 @@ class UserKafkaConsumerImplTestIT {
   void consumeUserDeletedShouldRegisterInboxWhenCommandExecutionFails() {
     final UserDeletedPayload message =
         UserDeletedPayloadTestDataBuilder.builder().build().userDeletedPayload();
+    Mockito.when(
+            idempotencyRepositoryWritePort.claim(
+                message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(IdempotencyClaimStatus.CLAIMED);
     Mockito.doThrow(new IllegalStateException("command failed"))
         .when(deleteUserUseCaseImpl).execute(Mockito.any(DeleteUserCommand.class));
 

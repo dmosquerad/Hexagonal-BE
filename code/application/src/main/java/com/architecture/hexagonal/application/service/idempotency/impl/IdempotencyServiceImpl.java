@@ -21,6 +21,15 @@ public class IdempotencyServiceImpl {
     idempotencyRepositoryWritePort.complete(idempotencyId);
   }
 
+  public <T> void complete(final @NonNull UUID idempotencyId, final @NonNull T result) {
+    idempotencyRepositoryWritePort.complete(idempotencyId, result);
+  }
+
+  public <T> T getCompletedResult(
+      final @NonNull UUID idempotencyId, final @NonNull Class<T> resultType) {
+    return idempotencyRepositoryWritePort.getCompletedResult(idempotencyId, resultType);
+  }
+
   public void release(final @NonNull UUID idempotencyId) {
     idempotencyRepositoryWritePort.release(idempotencyId);
   }

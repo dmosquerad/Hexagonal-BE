@@ -52,8 +52,9 @@ class InboxRepositoryWriteRedisCacheAdapterImplTest {
 
     final Optional<Inbox> actual = adapter.claimPendingForProcessing(inbox);
 
-    Assertions.assertThat(actual).hasValueSatisfying(
-        result -> Assertions.assertThat(result).usingRecursiveComparison().isEqualTo(inbox));
+    Assertions.assertThat(actual)
+        .hasValueSatisfying(
+            result -> Assertions.assertThat(result).usingRecursiveComparison().isEqualTo(inbox));
     Mockito.verify(cacheRepository).claimPendingForProcessing(inboxDao);
     Mockito.verify(inboxRedisMapper).toInboxDao(inbox);
     Mockito.verify(inboxRedisMapper).toInbox(inboxDao);

@@ -1,5 +1,6 @@
 package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller.user.impl;
 
+import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentSynchronousUseCaseImpl;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserCreateDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserPatchDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserResponseDto;
@@ -19,12 +20,16 @@ import org.springframework.http.ResponseEntity;
 @ExtendWith(MockitoExtension.class)
 class UserControllerImplTest {
 
+  static final UUID IDEMPOTENCY_KEY = UUID.fromString("00000000-0000-0000-0000-000000000001");
+
   @Mock private UserControllerAdapterImpl userControllerAdapterImpl;
+  @Mock private ProcessIdempotentSynchronousUseCaseImpl processIdempotentSynchronousUseCaseImpl;
   private UserControllerImpl userControllerImpl;
 
   @BeforeEach
   void setUp() {
-    userControllerImpl = new UserControllerImpl(userControllerAdapterImpl);
+    userControllerImpl =
+        new UserControllerImpl(userControllerAdapterImpl, processIdempotentSynchronousUseCaseImpl);
   }
 
   @Test
@@ -45,15 +50,36 @@ class UserControllerImplTest {
   }
 
   @Test
-  void createUserShouldReturnAdapterResponse() {
+  void createUserShouldReturnUseCaseResponseAndPassIdempotencyCommand() {
+    final UserCreateDto request = new UserCreateDto();
+    final UserResponseDto responseDto = new UserResponseDto();
+    Mockito.when(processIdempotentSynchronousUseCaseImpl.execute(Mockito.any()))
+        .thenReturn(responseDto);
+
+    final ResponseEntity<UserResponseDto> response =
+        userControllerImpl.createUser(request, IDEMPOTENCY_KEY);
+
+    Assertions.assertThat(response).isEqualTo(ResponseEntity.ok(responseDto));
+    Mockito.verify(processIdempotentSynchronousUseCaseImpl)
+        .execute(
+            Mockito.argThat(
+                command ->
+                    command.idempotencyId().equals(IDEMPOTENCY_KEY)
+                        && command.resultType().equals(UserResponseDto.class)
+                        && command.action() != null));
+  }
+
+  @Test
+  void createUserShouldReturnAdapterResponseWithoutIdempotencyKey() {
     final UserCreateDto request = new UserCreateDto();
     final UserResponseDto responseDto = new UserResponseDto();
     Mockito.when(userControllerAdapterImpl.createUser(request)).thenReturn(responseDto);
 
-    final ResponseEntity<UserResponseDto> response = userControllerImpl.createUser(request);
+    final ResponseEntity<UserResponseDto> response = userControllerImpl.createUser(request, null);
 
     Assertions.assertThat(response).isEqualTo(ResponseEntity.ok(responseDto));
     Mockito.verify(userControllerAdapterImpl).createUser(request);
+    Mockito.verifyNoInteractions(processIdempotentSynchronousUseCaseImpl);
   }
 
   @Test

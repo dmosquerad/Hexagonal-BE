@@ -10,5 +10,9 @@ public interface IdempotencyRepositoryWritePort {
 
   void complete(@NonNull UUID idempotencyId);
 
+  <T> void complete(@NonNull UUID idempotencyId, @NonNull T result);
+
+  <T> T getCompletedResult(@NonNull UUID idempotencyId, @NonNull Class<T> resultType);
+
   void release(@NonNull UUID idempotencyId);
 }
