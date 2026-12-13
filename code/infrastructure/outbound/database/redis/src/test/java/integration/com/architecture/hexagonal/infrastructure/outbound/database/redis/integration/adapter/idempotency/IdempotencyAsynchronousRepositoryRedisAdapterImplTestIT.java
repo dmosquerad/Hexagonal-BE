@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
-import com.architecture.hexagonal.infrastructure.outbound.database.redis.adapter.idempotency.IdempotencyRepositoryWriteRedisAdapterImpl;
+import com.architecture.hexagonal.infrastructure.outbound.database.redis.adapter.idempotency.IdempotencyAsynchronousRepositoryRedisAdapterImpl;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisIT;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisTestApplication;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.naming.RedisIdempotencyNames;
@@ -16,10 +16,12 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 @SpringBootTest(
-    classes = {RedisTestApplication.class, IdempotencyRepositoryWriteRedisAdapterImpl.class})
-class IdempotencyRepositoryWriteRedisAdapterImplTestIT extends RedisIT {
+    classes = {RedisTestApplication.class, IdempotencyAsynchronousRepositoryRedisAdapterImpl.class})
+class IdempotencyAsynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
-  @Autowired private IdempotencyRepositoryWriteRedisAdapterImpl redisAdapter;
+  private static final String REQUEST_FINGERPRINT = "request-fingerprint";
+
+  @Autowired private IdempotencyAsynchronousRepositoryRedisAdapterImpl redisAdapter;
 
   @Autowired private StringRedisTemplate stringRedisTemplate;
 
@@ -35,7 +37,7 @@ class IdempotencyRepositoryWriteRedisAdapterImplTestIT extends RedisIT {
   }
 
   @Test
-  void claimShouldReturnProcessingForExistingProcessingStatus() {
+  void claimShouldReturnExistingStatus() {
     final UUID idempotencyId = UUID.randomUUID();
     stringRedisTemplate
         .opsForValue()
@@ -45,11 +47,11 @@ class IdempotencyRepositoryWriteRedisAdapterImplTestIT extends RedisIT {
   }
 
   @Test
-  void claimShouldReturnCompletedForExistingCompletedStatus() {
+  void claimShouldRecognizeSynchronousCompletedStatus() {
     final UUID idempotencyId = UUID.randomUUID();
     stringRedisTemplate
         .opsForValue()
-        .set(key(idempotencyId), IdempotencyClaimStatus.COMPLETED.name());
+        .set(key(idempotencyId), IdempotencyClaimStatus.COMPLETED.name() + ":" + REQUEST_FINGERPRINT);
 
     assertThat(redisAdapter.claim(idempotencyId)).isEqualTo(IdempotencyClaimStatus.COMPLETED);
   }
@@ -64,7 +66,7 @@ class IdempotencyRepositoryWriteRedisAdapterImplTestIT extends RedisIT {
   }
 
   @Test
-  void completeWithoutResultShouldDeleteOldResultAndMarkKeyCompleted() {
+  void completeShouldDeleteOldResultAndMarkKeyCompleted() {
     final UUID idempotencyId = UUID.randomUUID();
     idempotencyResultRedisTemplate.opsForValue().set(resultKey(idempotencyId), "stale");
 
@@ -77,27 +79,23 @@ class IdempotencyRepositoryWriteRedisAdapterImplTestIT extends RedisIT {
   }
 
   @Test
-  void completeWithResultShouldStoreAndReturnResult() {
+  void completeShouldOverwriteLegacyStatusWithCompletedStatus() {
     final UUID idempotencyId = UUID.randomUUID();
-    final String result = "stored-result";
+    stringRedisTemplate
+        .opsForValue()
+        .set(key(idempotencyId), IdempotencyClaimStatus.PROCESSING.name() + ":" + REQUEST_FINGERPRINT);
 
-    redisAdapter.complete(idempotencyId, result);
+    redisAdapter.complete(idempotencyId);
 
-    assertThat(redisAdapter.getCompletedResult(idempotencyId, String.class)).isEqualTo(result);
     assertThat(stringRedisTemplate.opsForValue().get(key(idempotencyId)))
         .isEqualTo(IdempotencyClaimStatus.COMPLETED.name());
   }
 
   @Test
-  void getCompletedResultShouldFailWhenNoResultWasStored() {
-    assertThatThrownBy(() -> redisAdapter.getCompletedResult(UUID.randomUUID(), String.class))
-        .isInstanceOf(IllegalStateException.class);
-  }
-
-  @Test
   void releaseShouldDeleteStatusAndResultKeys() {
     final UUID idempotencyId = UUID.randomUUID();
-    redisAdapter.complete(idempotencyId, "stored-result");
+    stringRedisTemplate.opsForValue().set(key(idempotencyId), IdempotencyClaimStatus.PROCESSING.name());
+    idempotencyResultRedisTemplate.opsForValue().set(resultKey(idempotencyId), "stale");
 
     redisAdapter.release(idempotencyId);
 

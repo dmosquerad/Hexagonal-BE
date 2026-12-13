@@ -7,7 +7,7 @@ import com.architecture.hexagonal.application.model.command.user.CreateUserComma
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.application.model.command.user.UpdateUserCommand;
 import com.architecture.hexagonal.application.model.vo.time.Date;
-import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyServiceImpl;
+import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyAsynchronousServiceImpl;
 import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentAsynchronousUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.inbox.command.persist.impl.PersistInboxUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
@@ -19,7 +19,7 @@ import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpd
 import com.architecture.hexagonal.domain.databuilder.model.vo.time.TestTime;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
 import com.architecture.hexagonal.domain.model.vo.payload.ActionType;
-import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencyRepositoryWritePort;
+import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencyAsynchronousRepositoryPort;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databuilder.command.RegisterInboxCommandTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databuilder.message.UserCreatedPayloadTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.databuilder.message.UserDeletedPayloadTestDataBuilder;
@@ -43,7 +43,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class UserKafkaConsumerAdapterImplTest {
 
-  @Mock private IdempotencyRepositoryWritePort idempotencyRepositoryWritePort;
+  @Mock private IdempotencyAsynchronousRepositoryPort idempotencyRepositoryWritePort;
   @Mock private CreateUserUseCaseImpl createUserUseCaseImpl;
   @Mock private UpdateUserUseCaseImpl updateUserUseCaseImpl;
   @Mock private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
@@ -64,7 +64,7 @@ class UserKafkaConsumerAdapterImplTest {
     userKafkaConsumerAdapterImpl =
         new UserKafkaConsumerAdapterImpl(
             new ProcessIdempotentAsynchronousUseCaseImpl(
-                new IdempotencyServiceImpl(idempotencyRepositoryWritePort)),
+                new IdempotencyAsynchronousServiceImpl(idempotencyRepositoryWritePort)),
             createUserUseCaseImpl,
             updateUserUseCaseImpl,
             deleteUserUseCaseImpl,

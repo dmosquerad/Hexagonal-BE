@@ -24,8 +24,13 @@ import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationVo;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig.RestBeanNaming;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.*;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.HexFormat;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -79,11 +84,35 @@ public class UserControllerAdapterImpl {
           processIdempotentSynchronousUseCaseImpl.execute(
               ExecuteIdempotentSynchronousCommand.<UserResponseDto>builder()
                   .idempotencyId(idempotencyKey)
+                  .requestFingerprint(requestFingerprint(userCreateDto))
                   .action(() -> createUser(userCreateDto))
                   .resultType(UserResponseDto.class)
                   .build()));
     }
     return createUser(userCreateDto);
+  }
+
+  private String requestFingerprint(final UserCreateDto userCreateDto) {
+    try {
+      final MessageDigest digest = MessageDigest.getInstance("SHA-256");
+      updateDigest(digest, "POST /users");
+      updateDigest(digest, userCreateDto.getEmail());
+      updateDigest(digest, userCreateDto.getName());
+      return HexFormat.of().formatHex(digest.digest());
+    } catch (final NoSuchAlgorithmException failure) {
+      throw new IllegalStateException("SHA-256 is not available", failure);
+    }
+  }
+
+  private void updateDigest(final MessageDigest digest, final String value) {
+    if (value == null) {
+      digest.update((byte) 0);
+      return;
+    }
+    digest.update((byte) 1);
+    final byte[] valueBytes = value.getBytes(StandardCharsets.UTF_8);
+    digest.update(ByteBuffer.allocate(Integer.BYTES).putInt(valueBytes.length).array());
+    digest.update(valueBytes);
   }
 
   public UserResponseDto getUserByUuid(final UUID userUuid) {

@@ -4,7 +4,7 @@ import com.architecture.hexagonal.application.model.command.inbox.RegisterInboxC
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.application.model.command.user.UpdateUserCommand;
-import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyServiceImpl;
+import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyAsynchronousServiceImpl;
 import com.architecture.hexagonal.application.usecase.inbox.command.persist.impl.PersistInboxUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentAsynchronousUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
@@ -17,7 +17,7 @@ import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpd
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.naming.router.UserMessageConsumerBinding;
 import com.architecture.hexagonal.domain.model.vo.payload.ActionType;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
-import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencyRepositoryWritePort;
+import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencyAsynchronousRepositoryPort;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config.TestApplication;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.adapter.user.impl.UserKafkaConsumerAdapterImpl;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.consumer.user.impl.UserKafkaConsumerImpl;
@@ -39,7 +39,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 @SpringBootTest(classes = UserKafkaConsumerImpl.class)
 @ContextConfiguration(classes = TestApplication.class)
-@Import({IdempotencyServiceImpl.class, ProcessIdempotentAsynchronousUseCaseImpl.class})
+@Import({IdempotencyAsynchronousServiceImpl.class, ProcessIdempotentAsynchronousUseCaseImpl.class})
 class UserKafkaConsumerImplTestIT {
 
   @Autowired private UserKafkaConsumerImpl userKafkaConsumerImpl;
@@ -50,7 +50,7 @@ class UserKafkaConsumerImplTestIT {
   @MockitoBean private UpdateUserUseCaseImpl updateUserUseCaseImpl;
   @MockitoBean private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
   @MockitoBean private PersistInboxUseCaseImpl persistInboxUseCaseImpl;
-  @MockitoBean private IdempotencyRepositoryWritePort idempotencyRepositoryWritePort;
+  @MockitoBean private IdempotencyAsynchronousRepositoryPort idempotencyRepositoryWritePort;
 
   @Test
   void consumeUserCreatedShouldMapCommandWithoutPersistingInboxOnSuccess() {

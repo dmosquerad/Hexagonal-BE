@@ -3,7 +3,7 @@ package com.architecture.hexagonal.application.usecase.idempotency.process.impl;
 import com.architecture.hexagonal.application.exception.IdempotencyInProgressException;
 import com.architecture.hexagonal.application.model.command.idempotency.ExecuteIdempotentAsynchronousCommand;
 import com.architecture.hexagonal.application.port.in.command.CommandBus;
-import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyServiceImpl;
+import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyAsynchronousServiceImpl;
 import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
@@ -16,12 +16,13 @@ import lombok.RequiredArgsConstructor;
 public class ProcessIdempotentAsynchronousUseCaseImpl
     implements CommandBus<ExecuteIdempotentAsynchronousCommand, Void> {
 
-  private final IdempotencyServiceImpl idempotencyServiceImpl;
+  private final IdempotencyAsynchronousServiceImpl idempotencyAsynchronousServiceImpl;
 
   @Override
   public Void execute(final @NonNull ExecuteIdempotentAsynchronousCommand command) {
     final UUID idempotencyId = command.idempotencyId();
-    final IdempotencyClaimStatus claimStatus = idempotencyServiceImpl.claim(idempotencyId);
+    final IdempotencyClaimStatus claimStatus =
+        idempotencyAsynchronousServiceImpl.claim(idempotencyId);
     if (IdempotencyClaimStatus.COMPLETED.equals(claimStatus)) {
       return null;
     }
@@ -37,13 +38,13 @@ public class ProcessIdempotentAsynchronousUseCaseImpl
       command.action().run();
     } catch (final Exception failure) {
       try {
-        idempotencyServiceImpl.release(idempotencyId);
+        idempotencyAsynchronousServiceImpl.release(idempotencyId);
       } catch (final Exception releaseFailure) {
         failure.addSuppressed(releaseFailure);
       }
       throw failure;
     }
-    idempotencyServiceImpl.complete(idempotencyId);
+    idempotencyAsynchronousServiceImpl.complete(idempotencyId);
     return null;
   }
 }

@@ -10,6 +10,8 @@ public class ExecuteIdempotentSynchronousCommandTestDataBuilder {
 
   @Builder.Default UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
+  @Builder.Default String requestFingerprint = "request-fingerprint";
+
   @Builder.Default Supplier<String> action = () -> "result";
 
   @Builder.Default Class<String> resultType = String.class;
@@ -17,6 +19,7 @@ public class ExecuteIdempotentSynchronousCommandTestDataBuilder {
   public ExecuteIdempotentSynchronousCommand<String> executeIdempotentSynchronousCommand() {
     return ExecuteIdempotentSynchronousCommand.<String>builder()
         .idempotencyId(idempotencyId)
+        .requestFingerprint(requestFingerprint)
         .action(action)
         .resultType(resultType)
         .build();

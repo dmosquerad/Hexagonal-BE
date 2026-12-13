@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 import com.architecture.hexagonal.application.databuilder.model.command.idempotency.ExecuteIdempotentAsynchronousCommandTestDataBuilder;
 import com.architecture.hexagonal.application.exception.IdempotencyInProgressException;
 import com.architecture.hexagonal.application.model.command.idempotency.ExecuteIdempotentAsynchronousCommand;
-import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyServiceImpl;
+import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyAsynchronousServiceImpl;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.model.vo.exception.FailureType;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
@@ -21,13 +21,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class ProcessIdempotentAsynchronousUseCaseImplTest {
 
-  @Mock IdempotencyServiceImpl idempotencyServiceImpl;
+  @Mock IdempotencyAsynchronousServiceImpl idempotencyAsynchronousServiceImpl;
 
   ProcessIdempotentAsynchronousUseCaseImpl useCase;
 
   @BeforeEach
   void setUp() {
-    useCase = new ProcessIdempotentAsynchronousUseCaseImpl(idempotencyServiceImpl);
+    useCase = new ProcessIdempotentAsynchronousUseCaseImpl(idempotencyAsynchronousServiceImpl);
   }
 
   @Test
@@ -38,13 +38,13 @@ class ProcessIdempotentAsynchronousUseCaseImplTest {
             .action(action)
             .build()
             .executeIdempotentAsynchronousCommand();
-    when(idempotencyServiceImpl.claim(command.idempotencyId()))
+    when(idempotencyAsynchronousServiceImpl.claim(command.idempotencyId()))
         .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
     useCase.execute(command);
 
     verify(action).run();
-    verify(idempotencyServiceImpl).complete(command.idempotencyId());
+    verify(idempotencyAsynchronousServiceImpl).complete(command.idempotencyId());
   }
 
   @Test
@@ -55,7 +55,7 @@ class ProcessIdempotentAsynchronousUseCaseImplTest {
             .action(action)
             .build()
             .executeIdempotentAsynchronousCommand();
-    when(idempotencyServiceImpl.claim(command.idempotencyId()))
+    when(idempotencyAsynchronousServiceImpl.claim(command.idempotencyId()))
         .thenReturn(IdempotencyClaimStatus.COMPLETED);
 
     useCase.execute(command);
@@ -71,7 +71,7 @@ class ProcessIdempotentAsynchronousUseCaseImplTest {
             .action(action)
             .build()
             .executeIdempotentAsynchronousCommand();
-    when(idempotencyServiceImpl.claim(command.idempotencyId()))
+    when(idempotencyAsynchronousServiceImpl.claim(command.idempotencyId()))
         .thenReturn(IdempotencyClaimStatus.PROCESSING);
 
     assertThatThrownBy(() -> useCase.execute(command))
@@ -92,7 +92,7 @@ class ProcessIdempotentAsynchronousUseCaseImplTest {
             .action(action)
             .build()
             .executeIdempotentAsynchronousCommand();
-    when(idempotencyServiceImpl.claim(command.idempotencyId())).thenReturn(null);
+    when(idempotencyAsynchronousServiceImpl.claim(command.idempotencyId())).thenReturn(null);
 
     assertThatThrownBy(() -> useCase.execute(command))
         .isInstanceOf(IllegalStateException.class)
@@ -112,13 +112,13 @@ class ProcessIdempotentAsynchronousUseCaseImplTest {
             .action(action)
             .build()
             .executeIdempotentAsynchronousCommand();
-    when(idempotencyServiceImpl.claim(command.idempotencyId()))
+    when(idempotencyAsynchronousServiceImpl.claim(command.idempotencyId()))
         .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
     assertThatThrownBy(() -> useCase.execute(command))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("action failed");
 
-    verify(idempotencyServiceImpl).release(command.idempotencyId());
+    verify(idempotencyAsynchronousServiceImpl).release(command.idempotencyId());
   }
 }

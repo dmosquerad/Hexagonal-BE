@@ -1,5 +1,6 @@
 package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.user.impl;
 
+import com.architecture.hexagonal.application.model.command.idempotency.ExecuteIdempotentSynchronousCommand;
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.application.model.command.user.PatchUserCommand;
@@ -39,11 +40,13 @@ import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.us
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Collections;
+import java.util.UUID;
 import org.assertj.core.api.AssertionsForClassTypes;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
+import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -170,6 +173,33 @@ class UserControllerAdapterImplTest {
     Mockito.verify(userResponseDtoMapper)
         .toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
     Mockito.verify(clock).instant();
+  }
+
+  @Test
+  void createUserShouldFingerprintTheRequestWithoutStoringItsFields() {
+    final UUID idempotencyKey = UUID.randomUUID();
+    final UserResponseDto response = new UserResponseDto();
+    final UserCreateDto firstRequest =
+        UserCreateDtoTestDataBuilder.builder().build().userCreateDto();
+    final UserCreateDto secondRequest =
+        UserCreateDtoTestDataBuilder.builder().name("Different User").build().userCreateDto();
+    Mockito.when(processIdempotentSynchronousUseCaseImpl.execute(Mockito.any()))
+        .thenReturn(response);
+
+    userControllerAdapterImpl.createUser(firstRequest, idempotencyKey);
+    userControllerAdapterImpl.createUser(secondRequest, idempotencyKey);
+
+    final ArgumentCaptor<ExecuteIdempotentSynchronousCommand> commandCaptor =
+        ArgumentCaptor.forClass(ExecuteIdempotentSynchronousCommand.class);
+    Mockito.verify(processIdempotentSynchronousUseCaseImpl, Mockito.times(2))
+        .execute(commandCaptor.capture());
+    final String firstFingerprint = commandCaptor.getAllValues().get(0).requestFingerprint();
+    final String secondFingerprint = commandCaptor.getAllValues().get(1).requestFingerprint();
+    AssertionsForClassTypes.assertThat(firstFingerprint).matches("[0-9a-f]{64}");
+    AssertionsForClassTypes.assertThat(secondFingerprint).isNotEqualTo(firstFingerprint);
+    AssertionsForClassTypes.assertThat(firstFingerprint)
+        .doesNotContain(firstRequest.getEmail())
+        .doesNotContain(firstRequest.getName());
   }
 
   @Test

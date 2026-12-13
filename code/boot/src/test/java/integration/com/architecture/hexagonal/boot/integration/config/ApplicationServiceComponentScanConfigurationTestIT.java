@@ -6,7 +6,8 @@ import com.architecture.hexagonal.domain.port.out.configuration.EmailConfigurati
 import com.architecture.hexagonal.domain.port.out.inbox.InboxProcess;
 import com.architecture.hexagonal.domain.port.out.repository.inbox.InboxRepositoryReadPort;
 import com.architecture.hexagonal.domain.port.out.repository.inbox.InboxRepositoryWritePort;
-import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencyRepositoryWritePort;
+import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencyAsynchronousRepositoryPort;
+import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencySynchronousRepositoryPort;
 import com.architecture.hexagonal.domain.port.out.configuration.SchedulerConfigurationPort;
 import com.architecture.hexagonal.domain.port.out.repository.outbox.OutboxRepositoryReadPort;
 import com.architecture.hexagonal.domain.port.out.repository.outbox.OutboxRepositoryWritePort;
@@ -21,7 +22,8 @@ import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBou
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
-import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyServiceImpl;
+import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyAsynchronousServiceImpl;
+import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencySynchronousServiceImpl;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.application.service.inbox.impl.InboxServiceImpl;
 import com.architecture.hexagonal.application.service.outbox.impl.OutboxServiceImpl;
@@ -71,7 +73,9 @@ class ApplicationServiceComponentScanConfigurationTestIT {
 
   @Autowired private InboxServiceImpl inboxServiceImpl;
 
-  @Autowired private IdempotencyServiceImpl idempotencyServiceImpl;
+  @Autowired private IdempotencyAsynchronousServiceImpl idempotencyAsynchronousServiceImpl;
+
+  @Autowired private IdempotencySynchronousServiceImpl idempotencySynchronousServiceImpl;
 
   @Autowired private GetBlockedRulesUseCaseImpl getBlockedRulesUseCaseImpl;
 
@@ -101,7 +105,10 @@ class ApplicationServiceComponentScanConfigurationTestIT {
 
   @MockitoBean private UserRepositoryWritePort userRepositoryWritePort;
 
-  @MockitoBean private IdempotencyRepositoryWritePort idempotencyRepositoryWritePort;
+  @MockitoBean
+  private IdempotencyAsynchronousRepositoryPort idempotencyAsynchronousRepositoryPort;
+
+  @MockitoBean private IdempotencySynchronousRepositoryPort idempotencySynchronousRepositoryPort;
 
   @MockitoBean private EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
 
@@ -133,7 +140,8 @@ class ApplicationServiceComponentScanConfigurationTestIT {
     Assertions.assertThat(userServiceImpl).isNotNull();
     Assertions.assertThat(outboxServiceImpl).isNotNull();
     Assertions.assertThat(inboxServiceImpl).isNotNull();
-    Assertions.assertThat(idempotencyServiceImpl).isNotNull();
+    Assertions.assertThat(idempotencyAsynchronousServiceImpl).isNotNull();
+    Assertions.assertThat(idempotencySynchronousServiceImpl).isNotNull();
     Assertions.assertThat(getBlockedRulesUseCaseImpl).isNotNull();
     Assertions.assertThat(createUserUseCaseImpl).isNotNull();
     Assertions.assertThat(deleteUserUseCaseImpl).isNotNull();

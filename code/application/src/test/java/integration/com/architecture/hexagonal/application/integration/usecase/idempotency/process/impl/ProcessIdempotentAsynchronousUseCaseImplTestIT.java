@@ -7,11 +7,11 @@ import static org.mockito.Mockito.when;
 
 import com.architecture.hexagonal.application.exception.IdempotencyInProgressException;
 import com.architecture.hexagonal.application.model.command.idempotency.ExecuteIdempotentAsynchronousCommand;
-import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyServiceImpl;
+import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyAsynchronousServiceImpl;
 import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentAsynchronousUseCaseImpl;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
-import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencyRepositoryWritePort;
+import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencyAsynchronousRepositoryPort;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +26,7 @@ class ProcessIdempotentAsynchronousUseCaseImplTestIT {
   private static final UUID IDEMPOTENCY_ID =
       UUID.fromString("00000000-0000-0000-0000-000000000001");
 
-  @Mock private IdempotencyRepositoryWritePort idempotencyRepositoryWritePort;
+  @Mock private IdempotencyAsynchronousRepositoryPort idempotencyAsynchronousRepositoryPort;
   @Mock private Runnable action;
 
   private ProcessIdempotentAsynchronousUseCaseImpl useCase;
@@ -35,34 +35,34 @@ class ProcessIdempotentAsynchronousUseCaseImplTestIT {
   void setUp() {
     useCase =
         new ProcessIdempotentAsynchronousUseCaseImpl(
-            new IdempotencyServiceImpl(idempotencyRepositoryWritePort));
+            new IdempotencyAsynchronousServiceImpl(idempotencyAsynchronousRepositoryPort));
   }
 
   @Test
   void executeShouldCompleteClaimAfterActionSucceeds() {
-    when(idempotencyRepositoryWritePort.claim(IDEMPOTENCY_ID))
+    when(idempotencyAsynchronousRepositoryPort.claim(IDEMPOTENCY_ID))
         .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
     useCase.execute(command());
 
     verify(action).run();
-    verify(idempotencyRepositoryWritePort).complete(IDEMPOTENCY_ID);
+    verify(idempotencyAsynchronousRepositoryPort).complete(IDEMPOTENCY_ID);
   }
 
   @Test
   void executeShouldSkipCompletedOperation() {
-    when(idempotencyRepositoryWritePort.claim(IDEMPOTENCY_ID))
+    when(idempotencyAsynchronousRepositoryPort.claim(IDEMPOTENCY_ID))
         .thenReturn(IdempotencyClaimStatus.COMPLETED);
 
     useCase.execute(command());
 
     Mockito.verifyNoInteractions(action);
-    Mockito.verify(idempotencyRepositoryWritePort).claim(IDEMPOTENCY_ID);
+    Mockito.verify(idempotencyAsynchronousRepositoryPort).claim(IDEMPOTENCY_ID);
   }
 
   @Test
   void executeShouldRejectOperationAlreadyProcessing() {
-    when(idempotencyRepositoryWritePort.claim(IDEMPOTENCY_ID))
+    when(idempotencyAsynchronousRepositoryPort.claim(IDEMPOTENCY_ID))
         .thenReturn(IdempotencyClaimStatus.PROCESSING);
 
     assertThatThrownBy(() -> useCase.execute(command()))
@@ -76,7 +76,7 @@ class ProcessIdempotentAsynchronousUseCaseImplTestIT {
 
   @Test
   void executeShouldRejectUnsupportedClaimStatus() {
-    when(idempotencyRepositoryWritePort.claim(IDEMPOTENCY_ID)).thenReturn(null);
+    when(idempotencyAsynchronousRepositoryPort.claim(IDEMPOTENCY_ID)).thenReturn(null);
 
     assertThatThrownBy(() -> useCase.execute(command()))
         .isInstanceOf(IllegalStateException.class)
@@ -94,9 +94,11 @@ class ProcessIdempotentAsynchronousUseCaseImplTestIT {
         () -> {
           throw actionFailure;
         };
-    when(idempotencyRepositoryWritePort.claim(IDEMPOTENCY_ID))
+    when(idempotencyAsynchronousRepositoryPort.claim(IDEMPOTENCY_ID))
         .thenReturn(IdempotencyClaimStatus.CLAIMED);
-    doThrow(releaseFailure).when(idempotencyRepositoryWritePort).release(IDEMPOTENCY_ID);
+    doThrow(releaseFailure)
+        .when(idempotencyAsynchronousRepositoryPort)
+        .release(IDEMPOTENCY_ID);
 
     assertThatThrownBy(() -> useCase.execute(command(failingAction)))
         .isSameAs(actionFailure)
@@ -105,7 +107,7 @@ class ProcessIdempotentAsynchronousUseCaseImplTestIT {
                 org.assertj.core.api.Assertions.assertThat(failure.getSuppressed())
                     .containsExactly(releaseFailure));
 
-    verify(idempotencyRepositoryWritePort).release(IDEMPOTENCY_ID);
+    verify(idempotencyAsynchronousRepositoryPort).release(IDEMPOTENCY_ID);
   }
 
   private ExecuteIdempotentAsynchronousCommand command() {
