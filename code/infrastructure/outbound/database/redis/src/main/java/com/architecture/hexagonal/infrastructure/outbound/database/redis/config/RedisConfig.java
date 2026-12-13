@@ -6,9 +6,11 @@ import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.core.LockingTaskExecutor;
 import net.javacrumbs.shedlock.provider.redis.spring.RedisLockProvider;
 import org.springframework.beans.factory.config.BeanDefinition;
+import org.springframework.boot.cache.autoconfigure.RedisCacheManagerBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Role;
+import org.springframework.data.redis.cache.RedisCacheWriter;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializer;
@@ -29,6 +31,15 @@ public class RedisConfig {
   @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
   public LockingTaskExecutor lockingTaskExecutor(final LockProvider lockProvider) {
     return new DefaultLockingTaskExecutor(lockProvider);
+  }
+
+  @Bean
+  public RedisCacheManagerBuilderCustomizer redisCacheManagerBuilderCustomizer(
+      final RedisConnectionFactory connectionFactory) {
+    return builder ->
+        builder.cacheWriter(
+            RedisCacheWriter.create(
+                connectionFactory, RedisCacheWriter.RedisCacheWriterConfigurer::immediateWrites));
   }
 
   @Bean
