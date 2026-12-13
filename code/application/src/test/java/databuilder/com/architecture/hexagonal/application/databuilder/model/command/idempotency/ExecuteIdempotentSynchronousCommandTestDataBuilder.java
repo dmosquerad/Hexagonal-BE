@@ -1,6 +1,7 @@
 package com.architecture.hexagonal.application.databuilder.model.command.idempotency;
 
 import com.architecture.hexagonal.application.model.command.idempotency.ExecuteIdempotentSynchronousCommand;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequestSnapshot;
 import java.util.UUID;
 import java.util.function.Supplier;
 import lombok.Builder;
@@ -12,6 +13,10 @@ public class ExecuteIdempotentSynchronousCommandTestDataBuilder {
 
   @Builder.Default String requestFingerprint = "request-fingerprint";
 
+  @Builder.Default
+  IdempotencyRequestSnapshot requestSnapshot =
+      new IdempotencyRequestSnapshot("POST", "/users", "{\"email\":\"test@example.com\"}");
+
   @Builder.Default Supplier<String> action = () -> "result";
 
   @Builder.Default Class<String> resultType = String.class;
@@ -20,6 +25,7 @@ public class ExecuteIdempotentSynchronousCommandTestDataBuilder {
     return ExecuteIdempotentSynchronousCommand.<String>builder()
         .idempotencyId(idempotencyId)
         .requestFingerprint(requestFingerprint)
+        .requestSnapshot(requestSnapshot)
         .action(action)
         .resultType(resultType)
         .build();

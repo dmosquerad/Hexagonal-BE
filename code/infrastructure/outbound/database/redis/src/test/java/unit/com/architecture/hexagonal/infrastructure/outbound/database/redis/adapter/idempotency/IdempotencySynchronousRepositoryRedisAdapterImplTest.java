@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequestSnapshot;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.naming.RedisIdempotencyNames;
 import java.time.Duration;
 import java.util.Map;
@@ -32,6 +33,10 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
       RedisIdempotencyNames.KEY_PREFIX_SYNCHRONOUS + IDEMPOTENCY_ID + ":" + REQUEST_FINGERPRINT;
   private static final String RESULT_KEY =
       IDEMPOTENCY_KEY + RedisIdempotencyNames.KEY_SUFFIX_RESULT;
+  private static final String REQUEST_KEY =
+      IDEMPOTENCY_KEY + RedisIdempotencyNames.KEY_SUFFIX_REQUEST;
+  private static final IdempotencyRequestSnapshot REQUEST_SNAPSHOT =
+      new IdempotencyRequestSnapshot("POST", "/users", "{\"email\":\"test@example.com\"}");
 
   @Mock private StringRedisTemplate stringRedisTemplate;
   @Mock private ValueOperations<String, String> valueOperations;
@@ -45,6 +50,15 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
     redisAdapter =
         new IdempotencySynchronousRepositoryRedisAdapterImpl(
             stringRedisTemplate, idempotencyResultRedisTemplate);
+  }
+
+  @Test
+  void saveRequestSnapshotShouldStoreSnapshotWithCompletedTtl() {
+    when(idempotencyResultRedisTemplate.opsForValue()).thenReturn(resultValueOperations);
+
+    redisAdapter.saveRequestSnapshot(IDEMPOTENCY_ID, REQUEST_FINGERPRINT, REQUEST_SNAPSHOT);
+
+    verify(resultValueOperations).set(REQUEST_KEY, REQUEST_SNAPSHOT, COMPLETED_TTL);
   }
 
   @Test
@@ -159,5 +173,6 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
 
     verify(stringRedisTemplate).delete(IDEMPOTENCY_KEY);
     verify(idempotencyResultRedisTemplate).delete(RESULT_KEY);
+    verify(idempotencyResultRedisTemplate).delete(REQUEST_KEY);
   }
 }

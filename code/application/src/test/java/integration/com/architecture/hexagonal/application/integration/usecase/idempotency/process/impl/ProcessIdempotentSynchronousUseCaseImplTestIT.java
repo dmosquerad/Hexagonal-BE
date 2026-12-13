@@ -44,6 +44,11 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
     Assertions.assertThat(useCase.execute(command(() -> RESULT))).isEqualTo(RESULT);
 
     Mockito.verify(idempotencySynchronousRepositoryPort)
+        .saveRequestSnapshot(
+            Mockito.eq(IDEMPOTENCY_ID),
+            Mockito.eq(REQUEST_FINGERPRINT),
+            Mockito.any());
+    Mockito.verify(idempotencySynchronousRepositoryPort)
         .complete(IDEMPOTENCY_ID, REQUEST_FINGERPRINT, RESULT);
   }
 
@@ -124,6 +129,9 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
     return ExecuteIdempotentSynchronousCommand.<String>builder()
         .idempotencyId(IDEMPOTENCY_ID)
         .requestFingerprint(REQUEST_FINGERPRINT)
+        .requestSnapshot(
+            new com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequestSnapshot(
+                "POST", "/users", "{\"email\":\"test@example.com\"}"))
         .action(commandAction)
         .resultType(String.class)
         .build();

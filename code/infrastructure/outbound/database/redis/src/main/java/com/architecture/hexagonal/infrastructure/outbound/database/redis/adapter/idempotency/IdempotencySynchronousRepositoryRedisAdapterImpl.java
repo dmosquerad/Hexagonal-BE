@@ -1,6 +1,7 @@
 package com.architecture.hexagonal.infrastructure.outbound.database.redis.adapter.idempotency;
 
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequestSnapshot;
 import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencySynchronousRepositoryPort;
 import java.util.UUID;
 import lombok.NonNull;
@@ -53,6 +54,19 @@ public class IdempotencySynchronousRepositoryRedisAdapterImpl
     }
 
     return IdempotencyRedisSupport.parseStatus(statusAfterClaim).status();
+  }
+
+  @Override
+  public void saveRequestSnapshot(
+      final @NonNull UUID idempotencyId,
+      final @NonNull String requestFingerprint,
+      final @NonNull IdempotencyRequestSnapshot requestSnapshot) {
+    idempotencyResultRedisTemplate
+        .opsForValue()
+        .set(
+            IdempotencyRedisSupport.synchronousRequestKey(idempotencyId, requestFingerprint),
+            requestSnapshot,
+            IdempotencyRedisSupport.COMPLETED_TTL);
   }
 
   @Override
@@ -113,5 +127,7 @@ public class IdempotencySynchronousRepositoryRedisAdapterImpl
         IdempotencyRedisSupport.synchronousKey(idempotencyId, requestFingerprint));
     idempotencyResultRedisTemplate.delete(
         IdempotencyRedisSupport.synchronousResultKey(idempotencyId, requestFingerprint));
+    idempotencyResultRedisTemplate.delete(
+        IdempotencyRedisSupport.synchronousRequestKey(idempotencyId, requestFingerprint));
   }
 }

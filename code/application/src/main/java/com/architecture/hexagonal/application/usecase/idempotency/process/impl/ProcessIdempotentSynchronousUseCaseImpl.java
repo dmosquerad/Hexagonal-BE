@@ -37,6 +37,8 @@ public class ProcessIdempotentSynchronousUseCaseImpl
     }
 
     try {
+      idempotencySynchronousServiceImpl.saveRequestSnapshot(
+          idempotencyId, command.requestFingerprint(), command.requestSnapshot());
       final Object result = command.action().get();
       idempotencySynchronousServiceImpl.complete(
           idempotencyId, command.requestFingerprint(), result);

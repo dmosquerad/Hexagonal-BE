@@ -190,6 +190,9 @@ class UserControllerImplTestIT {
                 command ->
                     command.idempotencyId().equals(IDEMPOTENCY_KEY)
                         && command.resultType().equals(UserResponseDto.class)
+                    && command.requestSnapshot().method().equals("POST")
+                    && command.requestSnapshot().path().equals("/users")
+                    && command.requestSnapshot().body().contains(createUserRequest.getEmail())
                         && command.action() != null));
   }
 

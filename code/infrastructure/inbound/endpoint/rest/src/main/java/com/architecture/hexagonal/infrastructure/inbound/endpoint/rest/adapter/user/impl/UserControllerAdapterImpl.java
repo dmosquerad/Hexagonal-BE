@@ -21,6 +21,7 @@ import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserResponseDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserUpdateDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UsersResponseDto;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequestSnapshot;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationVo;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig.RestBeanNaming;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.*;
@@ -36,6 +37,8 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 @RequiredArgsConstructor
@@ -59,6 +62,7 @@ public class UserControllerAdapterImpl {
 
   private final UserRequestDtoMapper userRequestDtoMapper;
   private final UserResponseDtoMapper userResponseDtoMapper;
+  private final ObjectMapper objectMapper;
 
   @Qualifier(RestBeanNaming.REST_CLOCK)
   private final Clock clock;
@@ -85,11 +89,21 @@ public class UserControllerAdapterImpl {
               ExecuteIdempotentSynchronousCommand.<UserResponseDto>builder()
                   .idempotencyId(idempotencyKey)
                   .requestFingerprint(requestFingerprint(userCreateDto))
+                  .requestSnapshot(requestSnapshot(userCreateDto))
                   .action(() -> createUser(userCreateDto))
                   .resultType(UserResponseDto.class)
                   .build()));
     }
     return createUser(userCreateDto);
+  }
+
+  private IdempotencyRequestSnapshot requestSnapshot(final UserCreateDto userCreateDto) {
+    try {
+      return new IdempotencyRequestSnapshot(
+          "POST", "/users", objectMapper.writeValueAsString(userCreateDto));
+    } catch (final JacksonException failure) {
+      throw new IllegalStateException("Could not serialize idempotency request snapshot", failure);
+    }
   }
 
   private String requestFingerprint(final UserCreateDto userCreateDto) {

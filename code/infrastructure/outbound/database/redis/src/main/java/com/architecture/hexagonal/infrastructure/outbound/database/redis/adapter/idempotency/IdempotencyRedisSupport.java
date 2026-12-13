@@ -39,6 +39,11 @@ final class IdempotencyRedisSupport {
         + RedisIdempotencyNames.KEY_SUFFIX_RESULT;
   }
 
+  static String synchronousRequestKey(final UUID idempotencyId, final String requestFingerprint) {
+    return synchronousKey(idempotencyId, requestFingerprint)
+        + RedisIdempotencyNames.KEY_SUFFIX_REQUEST;
+  }
+
   static StoredStatus parseStatus(final String storedValue) {
     final int separatorIndex = storedValue.indexOf(STATUS_SEPARATOR);
     final String statusValue =

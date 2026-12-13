@@ -5,6 +5,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequestSnapshot;
 import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencySynchronousRepositoryPort;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +19,8 @@ class IdempotencySynchronousServiceImplTest {
 
   private static final String REQUEST_FINGERPRINT = "request-fingerprint";
   private static final String RESULT = "result";
+  private static final IdempotencyRequestSnapshot REQUEST_SNAPSHOT =
+      new IdempotencyRequestSnapshot("POST", "/users", "{\"email\":\"test@example.com\"}");
   private static final UUID IDEMPOTENCY_ID =
       UUID.fromString("00000000-0000-0000-0000-000000000001");
 
@@ -29,6 +32,15 @@ class IdempotencySynchronousServiceImplTest {
   void setUp() {
     idempotencySynchronousServiceImpl =
         new IdempotencySynchronousServiceImpl(idempotencySynchronousRepositoryPort);
+  }
+
+  @Test
+  void saveRequestSnapshotShouldDelegateToRepository() {
+    idempotencySynchronousServiceImpl.saveRequestSnapshot(
+        IDEMPOTENCY_ID, REQUEST_FINGERPRINT, REQUEST_SNAPSHOT);
+
+    verify(idempotencySynchronousRepositoryPort)
+        .saveRequestSnapshot(IDEMPOTENCY_ID, REQUEST_FINGERPRINT, REQUEST_SNAPSHOT);
   }
 
   @Test

@@ -29,6 +29,7 @@ import com.architecture.hexagonal.domain.exception.InvalidValueException;
 import com.architecture.hexagonal.domain.exception.ResourceNotFoundException;
 import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.domain.model.vo.exception.FailureType;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequestSnapshot;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationResultVo;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UserCreateDtoTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UserPatchDtoTestDataBuilder;
@@ -53,6 +54,7 @@ import org.mockito.Mockito;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
 class UserControllerAdapterImplTest {
@@ -89,6 +91,7 @@ class UserControllerAdapterImplTest {
             getAllUsersUseCaseImpl,
             userRequestDtoMapper,
             userResponseDtoMapper,
+            new ObjectMapper(),
             clock);
   }
 
@@ -176,7 +179,7 @@ class UserControllerAdapterImplTest {
   }
 
   @Test
-  void createUserShouldFingerprintTheRequestWithoutStoringItsFields() {
+  void createUserShouldFingerprintAndCaptureTheRequest() {
     final UUID idempotencyKey = UUID.randomUUID();
     final UserResponseDto response = new UserResponseDto();
     final UserCreateDto firstRequest =
@@ -200,6 +203,15 @@ class UserControllerAdapterImplTest {
     AssertionsForClassTypes.assertThat(firstFingerprint)
         .doesNotContain(firstRequest.getEmail())
         .doesNotContain(firstRequest.getName());
+    final IdempotencyRequestSnapshot firstSnapshot =
+        commandCaptor.getAllValues().get(0).requestSnapshot();
+    AssertionsForClassTypes.assertThat(firstSnapshot.method()).isEqualTo("POST");
+    AssertionsForClassTypes.assertThat(firstSnapshot.path()).isEqualTo("/users");
+    AssertionsForClassTypes.assertThat(firstSnapshot.body())
+        .contains(firstRequest.getEmail())
+        .contains(firstRequest.getName());
+    AssertionsForClassTypes.assertThat(commandCaptor.getAllValues().get(1).requestSnapshot().body())
+        .contains(secondRequest.getName());
   }
 
   @Test

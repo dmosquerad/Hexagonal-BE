@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequestSnapshot;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.adapter.idempotency.IdempotencySynchronousRepositoryRedisAdapterImpl;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisIT;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisTestApplication;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.naming.RedisIdempotencyNames;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,6 +23,8 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   private static final String REQUEST_FINGERPRINT = "request-fingerprint";
   private static final String OTHER_REQUEST_FINGERPRINT = "other-request-fingerprint";
+  private static final IdempotencyRequestSnapshot REQUEST_SNAPSHOT =
+      new IdempotencyRequestSnapshot("POST", "/users", "{\"email\":\"test@example.com\"}");
 
   @Autowired private IdempotencySynchronousRepositoryRedisAdapterImpl redisAdapter;
 
@@ -34,8 +38,15 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
     assertThat(redisAdapter.claim(idempotencyId, REQUEST_FINGERPRINT))
         .isEqualTo(IdempotencyClaimStatus.CLAIMED);
+    redisAdapter.saveRequestSnapshot(idempotencyId, REQUEST_FINGERPRINT, REQUEST_SNAPSHOT);
     assertThat(stringRedisTemplate.opsForValue().get(key(idempotencyId, REQUEST_FINGERPRINT)))
         .isEqualTo(IdempotencyClaimStatus.PROCESSING.name());
+    assertThat(idempotencyResultRedisTemplate.opsForValue().get(requestKey(idempotencyId, REQUEST_FINGERPRINT)))
+        .isEqualTo(REQUEST_SNAPSHOT);
+    assertThat(
+            idempotencyResultRedisTemplate.getExpire(
+                requestKey(idempotencyId, REQUEST_FINGERPRINT), TimeUnit.SECONDS))
+        .isBetween(1L, TimeUnit.HOURS.toSeconds(24));
   }
 
   @Test
@@ -137,6 +148,7 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
   void releaseShouldDeleteStatusAndResultKeys() {
     final UUID idempotencyId = UUID.randomUUID();
     redisAdapter.claim(idempotencyId, REQUEST_FINGERPRINT);
+    redisAdapter.saveRequestSnapshot(idempotencyId, REQUEST_FINGERPRINT, REQUEST_SNAPSHOT);
     redisAdapter.complete(idempotencyId, REQUEST_FINGERPRINT, "stored-result");
 
     redisAdapter.release(idempotencyId, REQUEST_FINGERPRINT);
@@ -145,6 +157,8 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
     assertThat(
             idempotencyResultRedisTemplate.hasKey(
                 resultKey(idempotencyId, REQUEST_FINGERPRINT)))
+        .isFalse();
+    assertThat(idempotencyResultRedisTemplate.hasKey(requestKey(idempotencyId, REQUEST_FINGERPRINT)))
         .isFalse();
   }
 
@@ -157,5 +171,9 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   private String resultKey(final UUID idempotencyId, final String requestFingerprint) {
     return key(idempotencyId, requestFingerprint) + RedisIdempotencyNames.KEY_SUFFIX_RESULT;
+  }
+
+  private String requestKey(final UUID idempotencyId, final String requestFingerprint) {
+    return key(idempotencyId, requestFingerprint) + RedisIdempotencyNames.KEY_SUFFIX_REQUEST;
   }
 }
