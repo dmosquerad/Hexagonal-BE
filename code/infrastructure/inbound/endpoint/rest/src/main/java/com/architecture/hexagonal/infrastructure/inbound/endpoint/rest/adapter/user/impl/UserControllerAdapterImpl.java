@@ -1,5 +1,6 @@
 package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.user.impl;
 
+import com.architecture.hexagonal.application.model.command.idempotency.ExecuteIdempotentSynchronousCommand;
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.application.model.command.user.PatchUserCommand;
@@ -7,6 +8,7 @@ import com.architecture.hexagonal.application.model.command.user.UpdateUserComma
 import com.architecture.hexagonal.application.model.query.user.FindUserByUserIdQuery;
 import com.architecture.hexagonal.application.model.query.user.GetUsersFilteredQuery;
 import com.architecture.hexagonal.application.model.query.user.UserExistsQuery;
+import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentSynchronousUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.delete.impl.DeleteUserUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.patch.impl.PatchUserUseCaseImpl;
@@ -24,6 +26,7 @@ import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.Re
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.*;
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -34,6 +37,8 @@ import org.springframework.stereotype.Component;
 public class UserControllerAdapterImpl {
 
   private final CreateUserUseCaseImpl createUserUseCaseImpl;
+
+  private final ProcessIdempotentSynchronousUseCaseImpl processIdempotentSynchronousUseCaseImpl;
 
   private final DeleteUserUseCaseImpl deleteUserUseCaseImpl;
 
@@ -66,6 +71,19 @@ public class UserControllerAdapterImpl {
     final CreateUserCommand command = userRequestDtoMapper.toCreateUserCommand(userCreateDto);
     return userResponseDtoMapper.toUserResponseDto(
         createUserUseCaseImpl.execute(command), OffsetDateTime.now(clock));
+  }
+
+  public UserResponseDto createUser(final UserCreateDto userCreateDto, final UUID idempotencyKey) {
+    if (Objects.nonNull(idempotencyKey)) {
+      return UserResponseDto.class.cast(
+          processIdempotentSynchronousUseCaseImpl.execute(
+              ExecuteIdempotentSynchronousCommand.<UserResponseDto>builder()
+                  .idempotencyId(idempotencyKey)
+                  .action(() -> createUser(userCreateDto))
+                  .resultType(UserResponseDto.class)
+                  .build()));
+    }
+    return createUser(userCreateDto);
   }
 
   public UserResponseDto getUserByUuid(final UUID userUuid) {

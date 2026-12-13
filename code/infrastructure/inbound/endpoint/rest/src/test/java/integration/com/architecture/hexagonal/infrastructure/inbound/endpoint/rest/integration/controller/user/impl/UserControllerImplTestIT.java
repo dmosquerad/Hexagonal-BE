@@ -20,7 +20,6 @@ import com.architecture.hexagonal.application.usecase.user.command.update.impl.U
 import com.architecture.hexagonal.application.usecase.user.query.exists.impl.UserExistsUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.query.findbyid.impl.FindUserByUserIdUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.query.getall.impl.GetAllUsersUseCaseImpl;
-import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl.GetBlockedRulesUseCaseImpl;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller.user.impl.UserControllerImpl;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.user.impl.UserControllerAdapterImpl;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig.RestBeanNaming;
@@ -70,7 +69,8 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 @ContextConfiguration(classes = TestApplication.class)
 @Import({
   UserRequestResource.class,
-  UserResponseResource.class
+  UserResponseResource.class,
+  UserControllerAdapterImpl.class
 })
 class UserControllerImplTestIT {
 
@@ -117,7 +117,6 @@ class UserControllerImplTestIT {
   @MockitoBean FindUserByUserIdUseCaseImpl findUserByUserIdUseCaseImpl;
   @MockitoBean UserExistsUseCaseImpl userExistsUseCaseImpl;
   @MockitoBean GetAllUsersUseCaseImpl getAllUsersUseCaseImpl;
-  @MockitoBean GetBlockedRulesUseCaseImpl getBlockedRulesUseCaseImpl;
 
   @MockitoSpyBean UserRequestDtoMapper userRequestDtoMapper;
   @MockitoSpyBean UserResponseDtoMapper userResponseDtoMapper;
@@ -184,6 +183,7 @@ class UserControllerImplTestIT {
             .json(userResponseDtoJson.write(createUserResponse).getJson()));
 
     Mockito.verify(userControllerImpl).createUser(createUserRequest, IDEMPOTENCY_KEY);
+    Mockito.verify(userControllerAdapterImpl).createUser(createUserRequest, IDEMPOTENCY_KEY);
     Mockito.verify(processIdempotentSynchronousUseCaseImpl)
         .execute(
             Mockito.argThat(

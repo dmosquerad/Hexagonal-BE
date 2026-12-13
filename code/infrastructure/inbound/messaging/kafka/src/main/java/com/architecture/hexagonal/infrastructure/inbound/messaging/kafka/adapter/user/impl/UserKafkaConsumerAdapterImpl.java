@@ -1,8 +1,10 @@
 package com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.adapter.user.impl;
 
+import com.architecture.hexagonal.application.model.command.idempotency.ExecuteIdempotentAsynchronousCommand;
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.application.model.command.user.UpdateUserCommand;
+import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentAsynchronousUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.inbox.command.persist.impl.PersistInboxUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.delete.impl.DeleteUserUseCaseImpl;
@@ -24,6 +26,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class UserKafkaConsumerAdapterImpl {
 
+  private final ProcessIdempotentAsynchronousUseCaseImpl processIdempotentAsynchronousUseCaseImpl;
   private final CreateUserUseCaseImpl createUserUseCaseImpl;
   private final UpdateUserUseCaseImpl updateUserUseCaseImpl;
   private final DeleteUserUseCaseImpl deleteUserUseCaseImpl;
@@ -35,41 +38,65 @@ public class UserKafkaConsumerAdapterImpl {
   private final Clock clock;
 
   public void listenUserCreated(final UserCreatedPayload message) {
-    final OffsetDateTime currentDateTime = OffsetDateTime.now(clock);
-    try {
-      final CreateUserCommand command = userCommandMapper.toCreateUserCommand(message);
-      createUserUseCaseImpl.execute(command);
-    } catch (final Exception _) {
-      persistInboxUseCaseImpl.execute(
-          registerInboxCommandMapper.toRegisterInboxCommand(message).toBuilder()
-              .createdAt(DateConverter.toDate(currentDateTime))
-              .build());
-    }
+    processIdempotentAsynchronousUseCaseImpl.execute(
+        ExecuteIdempotentAsynchronousCommand.builder()
+            .idempotencyId(message.getMessageHeader().getIdempotencyId())
+            .action(
+                () -> {
+                  final OffsetDateTime currentDateTime = OffsetDateTime.now(clock);
+                  try {
+                    final CreateUserCommand command =
+                        userCommandMapper.toCreateUserCommand(message);
+                    createUserUseCaseImpl.execute(command);
+                  } catch (final Exception _) {
+                    persistInboxUseCaseImpl.execute(
+                        registerInboxCommandMapper.toRegisterInboxCommand(message).toBuilder()
+                            .createdAt(DateConverter.toDate(currentDateTime))
+                            .build());
+                  }
+                })
+            .build());
   }
 
   public void listenUserUpdated(final UserUpdatedPayload message) {
-    final OffsetDateTime currentDateTime = OffsetDateTime.now(clock);
-    try {
-      final UpdateUserCommand command = userCommandMapper.toUpdateUserCommand(message);
-      updateUserUseCaseImpl.execute(command);
-    } catch (final Exception _) {
-      persistInboxUseCaseImpl.execute(
-          registerInboxCommandMapper.toRegisterInboxCommand(message).toBuilder()
-              .createdAt(DateConverter.toDate(currentDateTime))
-              .build());
-    }
+    processIdempotentAsynchronousUseCaseImpl.execute(
+        ExecuteIdempotentAsynchronousCommand.builder()
+            .idempotencyId(message.getMessageHeader().getIdempotencyId())
+            .action(
+                () -> {
+                  final OffsetDateTime currentDateTime = OffsetDateTime.now(clock);
+                  try {
+                    final UpdateUserCommand command =
+                        userCommandMapper.toUpdateUserCommand(message);
+                    updateUserUseCaseImpl.execute(command);
+                  } catch (final Exception _) {
+                    persistInboxUseCaseImpl.execute(
+                        registerInboxCommandMapper.toRegisterInboxCommand(message).toBuilder()
+                            .createdAt(DateConverter.toDate(currentDateTime))
+                            .build());
+                  }
+                })
+            .build());
   }
 
   public void listenUserDeleted(final UserDeletedPayload message) {
-    final OffsetDateTime currentDateTime = OffsetDateTime.now(clock);
-    try {
-      final DeleteUserCommand command = userCommandMapper.toDeleteUserCommand(message);
-      deleteUserUseCaseImpl.execute(command);
-    } catch (final Exception _) {
-      persistInboxUseCaseImpl.execute(
-          registerInboxCommandMapper.toRegisterInboxCommand(message).toBuilder()
-              .createdAt(DateConverter.toDate(currentDateTime))
-              .build());
-    }
+    processIdempotentAsynchronousUseCaseImpl.execute(
+        ExecuteIdempotentAsynchronousCommand.builder()
+            .idempotencyId(message.getMessageHeader().getIdempotencyId())
+            .action(
+                () -> {
+                  final OffsetDateTime currentDateTime = OffsetDateTime.now(clock);
+                  try {
+                    final DeleteUserCommand command =
+                        userCommandMapper.toDeleteUserCommand(message);
+                    deleteUserUseCaseImpl.execute(command);
+                  } catch (final Exception _) {
+                    persistInboxUseCaseImpl.execute(
+                        registerInboxCommandMapper.toRegisterInboxCommand(message).toBuilder()
+                            .createdAt(DateConverter.toDate(currentDateTime))
+                            .build());
+                  }
+                })
+            .build());
   }
 }

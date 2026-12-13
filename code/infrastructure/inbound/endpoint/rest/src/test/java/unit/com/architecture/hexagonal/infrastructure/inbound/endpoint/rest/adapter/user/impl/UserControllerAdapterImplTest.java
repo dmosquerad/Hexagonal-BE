@@ -7,6 +7,7 @@ import com.architecture.hexagonal.application.model.command.user.UpdateUserComma
 import com.architecture.hexagonal.application.model.query.user.FindUserByUserIdQuery;
 import com.architecture.hexagonal.application.model.query.user.GetUsersFilteredQuery;
 import com.architecture.hexagonal.application.model.query.user.UserExistsQuery;
+import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentSynchronousUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.delete.impl.DeleteUserUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.patch.impl.PatchUserUseCaseImpl;
@@ -54,6 +55,7 @@ import org.springframework.http.HttpStatus;
 class UserControllerAdapterImplTest {
 
   @Mock private CreateUserUseCaseImpl createUserUseCaseImpl;
+  @Mock private ProcessIdempotentSynchronousUseCaseImpl processIdempotentSynchronousUseCaseImpl;
   @Mock private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
   @Mock private UpdateUserUseCaseImpl updateUserUseCaseImpl;
   @Mock private PatchUserUseCaseImpl patchUserUseCaseImpl;
@@ -75,6 +77,7 @@ class UserControllerAdapterImplTest {
     userControllerAdapterImpl =
         new UserControllerAdapterImpl(
             createUserUseCaseImpl,
+            processIdempotentSynchronousUseCaseImpl,
             deleteUserUseCaseImpl,
             updateUserUseCaseImpl,
             patchUserUseCaseImpl,
@@ -156,7 +159,7 @@ class UserControllerAdapterImplTest {
             userResponseDtoMapper.toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
         .thenReturn(responseExpected);
 
-    final UserResponseDto response = userControllerAdapterImpl.createUser(createUserDto);
+    final UserResponseDto response = userControllerAdapterImpl.createUser(createUserDto, null);
 
     AssertionsForClassTypes.assertThat(response)
         .usingRecursiveComparison()

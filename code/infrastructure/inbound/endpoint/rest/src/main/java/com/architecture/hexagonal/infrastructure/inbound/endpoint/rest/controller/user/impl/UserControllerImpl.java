@@ -1,7 +1,5 @@
 package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller.user.impl;
 
-import com.architecture.hexagonal.application.model.command.idempotency.ExecuteIdempotentSynchronousCommand;
-import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentSynchronousUseCaseImpl;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.controller.UsersApi;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserCreateDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserPatchDto;
@@ -9,7 +7,6 @@ import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserUpdateDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UsersResponseDto;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.user.impl.UserControllerAdapterImpl;
-import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -20,7 +17,6 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserControllerImpl implements UsersApi {
 
   private final UserControllerAdapterImpl userControllerAdapterImpl;
-  private final ProcessIdempotentSynchronousUseCaseImpl processIdempotentSynchronousUseCaseImpl;
 
   @Override
   public ResponseEntity<UsersResponseDto> getAllUsers(
@@ -31,18 +27,7 @@ public class UserControllerImpl implements UsersApi {
   @Override
   public ResponseEntity<UserResponseDto> createUser(
       final UserCreateDto userCreateDto, final UUID idempotencyKey) {
-    if (Objects.nonNull(idempotencyKey)) {
-      final UserResponseDto response =
-          UserResponseDto.class.cast(
-              processIdempotentSynchronousUseCaseImpl.execute(
-                  ExecuteIdempotentSynchronousCommand.<UserResponseDto>builder()
-                      .idempotencyId(idempotencyKey)
-                      .action(() -> userControllerAdapterImpl.createUser(userCreateDto))
-                      .resultType(UserResponseDto.class)
-                      .build()));
-      return ResponseEntity.ok(response);
-    }
-    return ResponseEntity.ok(userControllerAdapterImpl.createUser(userCreateDto));
+    return ResponseEntity.ok(userControllerAdapterImpl.createUser(userCreateDto, idempotencyKey));
   }
 
   @Override
