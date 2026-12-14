@@ -5,10 +5,13 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.UUID;
 import lombok.Builder;
+import lombok.NonNull;
 
 @Builder
-public record IdempotencyRequest(String method, String path, RequestBody body) {
+public record IdempotencyRequest(
+    @NonNull UUID idempotencyId, String method, String path, RequestBody body) {
 
   public String fingerprint() {
     try {

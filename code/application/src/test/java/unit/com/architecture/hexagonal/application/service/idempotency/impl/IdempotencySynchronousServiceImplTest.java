@@ -8,7 +8,6 @@ import com.architecture.hexagonal.domain.databuilder.model.vo.idempotency.Idempo
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequest;
 import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencySynchronousRepositoryPort;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,10 +18,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class IdempotencySynchronousServiceImplTest {
 
   private static final String RESULT = "result";
-  private static final IdempotencyRequest REQUEST_SNAPSHOT =
-      IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
-  private static final UUID IDEMPOTENCY_ID =
-      UUID.fromString("00000000-0000-0000-0000-000000000001");
 
   @Mock private IdempotencySynchronousRepositoryPort idempotencySynchronousRepositoryPort;
 
@@ -36,47 +31,52 @@ class IdempotencySynchronousServiceImplTest {
 
   @Test
   void saveRequestSnapshotShouldDelegateToRepository() {
-    idempotencySynchronousServiceImpl.saveRequestSnapshot(IDEMPOTENCY_ID, REQUEST_SNAPSHOT);
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
+    idempotencySynchronousServiceImpl.saveRequestSnapshot(requestSnapshot);
 
-    verify(idempotencySynchronousRepositoryPort)
-        .saveRequestSnapshot(IDEMPOTENCY_ID, REQUEST_SNAPSHOT);
+    verify(idempotencySynchronousRepositoryPort).saveRequestSnapshot(requestSnapshot);
   }
 
   @Test
   void claimShouldDelegateToRepository() {
-    when(idempotencySynchronousRepositoryPort.claim(IDEMPOTENCY_ID, REQUEST_SNAPSHOT))
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
+    when(idempotencySynchronousRepositoryPort.claim(requestSnapshot))
         .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
-    assertThat(idempotencySynchronousServiceImpl.claim(IDEMPOTENCY_ID, REQUEST_SNAPSHOT))
+    assertThat(idempotencySynchronousServiceImpl.claim(requestSnapshot))
         .isEqualTo(IdempotencyClaimStatus.CLAIMED);
-    verify(idempotencySynchronousRepositoryPort).claim(IDEMPOTENCY_ID, REQUEST_SNAPSHOT);
+    verify(idempotencySynchronousRepositoryPort).claim(requestSnapshot);
   }
 
   @Test
   void completeShouldDelegateToRepository() {
-    idempotencySynchronousServiceImpl.complete(IDEMPOTENCY_ID, REQUEST_SNAPSHOT, RESULT);
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
+    idempotencySynchronousServiceImpl.complete(requestSnapshot, RESULT);
 
-    verify(idempotencySynchronousRepositoryPort).complete(IDEMPOTENCY_ID, REQUEST_SNAPSHOT, RESULT);
+    verify(idempotencySynchronousRepositoryPort).complete(requestSnapshot, RESULT);
   }
 
   @Test
   void getCompletedResultShouldDelegateToRepository() {
-    when(idempotencySynchronousRepositoryPort.getCompletedResult(
-            IDEMPOTENCY_ID, REQUEST_SNAPSHOT, String.class))
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
+    when(idempotencySynchronousRepositoryPort.getCompletedResult(requestSnapshot, String.class))
         .thenReturn(RESULT);
 
-    assertThat(
-            idempotencySynchronousServiceImpl.getCompletedResult(
-                IDEMPOTENCY_ID, REQUEST_SNAPSHOT, String.class))
+    assertThat(idempotencySynchronousServiceImpl.getCompletedResult(requestSnapshot, String.class))
         .isEqualTo(RESULT);
-    verify(idempotencySynchronousRepositoryPort)
-        .getCompletedResult(IDEMPOTENCY_ID, REQUEST_SNAPSHOT, String.class);
+    verify(idempotencySynchronousRepositoryPort).getCompletedResult(requestSnapshot, String.class);
   }
 
   @Test
   void releaseShouldDelegateToRepository() {
-    idempotencySynchronousServiceImpl.release(IDEMPOTENCY_ID, REQUEST_SNAPSHOT);
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
+    idempotencySynchronousServiceImpl.release(requestSnapshot);
 
-    verify(idempotencySynchronousRepositoryPort).release(IDEMPOTENCY_ID, REQUEST_SNAPSHOT);
+    verify(idempotencySynchronousRepositoryPort).release(requestSnapshot);
   }
 }

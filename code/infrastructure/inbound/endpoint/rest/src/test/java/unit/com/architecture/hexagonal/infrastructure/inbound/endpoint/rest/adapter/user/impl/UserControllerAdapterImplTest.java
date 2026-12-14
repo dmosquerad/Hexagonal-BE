@@ -203,6 +203,7 @@ class UserControllerAdapterImplTest {
     AssertionsForClassTypes.assertThat(firstSnapshot.fingerprint())
         .doesNotContain(firstRequest.getEmail())
         .doesNotContain(firstRequest.getName());
+    AssertionsForClassTypes.assertThat(firstSnapshot.idempotencyId()).isEqualTo(idempotencyKey);
     AssertionsForClassTypes.assertThat(firstSnapshot.method()).isEqualTo("POST");
     AssertionsForClassTypes.assertThat(firstSnapshot.path()).isEqualTo("/users");
     AssertionsForClassTypes.assertThat(firstSnapshot.body().email())
@@ -562,7 +563,8 @@ class UserControllerAdapterImplTest {
     Mockito.verify(processIdempotentSynchronousUseCaseImpl).execute(commandCaptor.capture());
     final ExecuteIdempotentSynchronousCommand<UserResponseDto> command = commandCaptor.getValue();
     AssertionsForClassTypes.assertThat(actual).isSameAs(response);
-    AssertionsForClassTypes.assertThat(command.idempotencyId()).isEqualTo(idempotencyKey);
+    AssertionsForClassTypes.assertThat(command.requestSnapshot().idempotencyId())
+        .isEqualTo(idempotencyKey);
     AssertionsForClassTypes.assertThat(command.resultType()).isEqualTo(UserResponseDto.class);
     AssertionsForClassTypes.assertThat(command.action()).isNotNull();
     AssertionsForClassTypes.assertThat(command.requestSnapshot().method()).isEqualTo("PATCH");

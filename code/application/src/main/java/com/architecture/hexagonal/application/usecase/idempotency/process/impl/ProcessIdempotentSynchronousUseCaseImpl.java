@@ -20,16 +20,16 @@ public class ProcessIdempotentSynchronousUseCaseImpl
 
   @Override
   public Object execute(final @NonNull ExecuteIdempotentSynchronousCommand<?> command) {
-    final UUID idempotencyId = command.idempotencyId();
+    final UUID idempotencyId = command.requestSnapshot().idempotencyId();
     final IdempotencyClaimStatus claimStatus =
-        idempotencySynchronousServiceImpl.claim(idempotencyId, command.requestSnapshot());
+        idempotencySynchronousServiceImpl.claim(command.requestSnapshot());
     if (IdempotencyClaimStatus.PROCESSING.equals(claimStatus)) {
       throw new IdempotencyInProgressException(
           idempotencyId, ExceptionMessage.SYNCHRONOUS_OPERATION_ALREADY_BEING_PROCESSED_MESSAGE);
     }
     if (IdempotencyClaimStatus.COMPLETED.equals(claimStatus)) {
       return idempotencySynchronousServiceImpl.getCompletedResult(
-          idempotencyId, command.requestSnapshot(), command.resultType());
+          command.requestSnapshot(), command.resultType());
     }
     if (!IdempotencyClaimStatus.CLAIMED.equals(claimStatus)) {
       throw new IllegalStateException(
@@ -37,14 +37,13 @@ public class ProcessIdempotentSynchronousUseCaseImpl
     }
 
     try {
-      idempotencySynchronousServiceImpl.saveRequestSnapshot(
-          idempotencyId, command.requestSnapshot());
+      idempotencySynchronousServiceImpl.saveRequestSnapshot(command.requestSnapshot());
       final Object result = command.action().get();
-      idempotencySynchronousServiceImpl.complete(idempotencyId, command.requestSnapshot(), result);
+      idempotencySynchronousServiceImpl.complete(command.requestSnapshot(), result);
       return result;
     } catch (final Exception failure) {
       try {
-        idempotencySynchronousServiceImpl.release(idempotencyId, command.requestSnapshot());
+        idempotencySynchronousServiceImpl.release(command.requestSnapshot());
       } catch (final Exception releaseFailure) {
         failure.addSuppressed(releaseFailure);
       }

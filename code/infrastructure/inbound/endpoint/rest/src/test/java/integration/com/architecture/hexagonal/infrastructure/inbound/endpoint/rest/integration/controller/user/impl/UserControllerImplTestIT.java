@@ -188,7 +188,7 @@ class UserControllerImplTestIT {
         .execute(
             Mockito.argThat(
                 command ->
-                    command.idempotencyId().equals(IDEMPOTENCY_KEY)
+                    command.requestSnapshot().idempotencyId().equals(IDEMPOTENCY_KEY)
                         && command.resultType().equals(UserResponseDto.class)
                     && command.requestSnapshot().method().equals("POST")
                     && command.requestSnapshot().path().equals("/users")
@@ -432,7 +432,7 @@ class UserControllerImplTestIT {
         .execute(
             Mockito.argThat(
                 command ->
-                    command.idempotencyId().equals(IDEMPOTENCY_KEY)
+                    command.requestSnapshot().idempotencyId().equals(IDEMPOTENCY_KEY)
                         && command.resultType().equals(UserResponseDto.class)
                         && command.requestSnapshot().method().equals("PATCH")
                         && command.requestSnapshot().path().equals("/users/" + userUuid)

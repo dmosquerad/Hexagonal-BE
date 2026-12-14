@@ -11,7 +11,6 @@ import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequest
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.naming.RedisIdempotencyNames;
 import java.time.Duration;
 import java.util.Map;
-import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,22 +23,9 @@ import org.springframework.data.redis.core.ValueOperations;
 @ExtendWith(MockitoExtension.class)
 class IdempotencySynchronousRepositoryRedisAdapterImplTest {
 
-  private static final UUID IDEMPOTENCY_ID =
-      UUID.fromString("00000000-0000-0000-0000-000000000001");
   private static final Duration PROCESSING_TTL = Duration.ofSeconds(60);
   private static final Duration COMPLETED_TTL = Duration.ofHours(24);
   private static final Map<String, String> RESULT = Map.of("name", "Ada");
-  private static final IdempotencyRequest REQUEST_SNAPSHOT =
-      IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
-  private static final String IDEMPOTENCY_KEY =
-      RedisIdempotencyNames.KEY_PREFIX_SYNCHRONOUS
-          + IDEMPOTENCY_ID
-          + ":"
-          + REQUEST_SNAPSHOT.fingerprint();
-  private static final String RESULT_KEY =
-      IDEMPOTENCY_KEY + RedisIdempotencyNames.KEY_SUFFIX_RESULT;
-  private static final String REQUEST_KEY =
-      IDEMPOTENCY_KEY + RedisIdempotencyNames.KEY_SUFFIX_REQUEST;
 
   @Mock private StringRedisTemplate stringRedisTemplate;
   @Mock private ValueOperations<String, String> valueOperations;
@@ -57,31 +43,38 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
 
   @Test
   void saveRequestSnapshotShouldStoreSnapshotWithCompletedTtl() {
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
+    final String requestRedisKey = requestKey(requestSnapshot);
     when(idempotencyResultRedisTemplate.opsForValue()).thenReturn(resultValueOperations);
 
-    redisAdapter.saveRequestSnapshot(IDEMPOTENCY_ID, REQUEST_SNAPSHOT);
+    redisAdapter.saveRequestSnapshot(requestSnapshot);
 
-    verify(resultValueOperations).set(REQUEST_KEY, REQUEST_SNAPSHOT, COMPLETED_TTL);
+    verify(resultValueOperations).set(requestRedisKey, requestSnapshot, COMPLETED_TTL);
   }
 
   @Test
   void claimShouldUseRequestFingerprintAndProcessingTtl() {
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
+    final String idempotencyKey = idempotencyKey(requestSnapshot);
     when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
     when(valueOperations.setIfAbsent(
-            IDEMPOTENCY_KEY, IdempotencyClaimStatus.PROCESSING.name(), PROCESSING_TTL))
+            idempotencyKey, IdempotencyClaimStatus.PROCESSING.name(), PROCESSING_TTL))
         .thenReturn(true);
 
-    assertThat(redisAdapter.claim(IDEMPOTENCY_ID, REQUEST_SNAPSHOT))
-        .isEqualTo(IdempotencyClaimStatus.CLAIMED);
+    assertThat(redisAdapter.claim(requestSnapshot)).isEqualTo(IdempotencyClaimStatus.CLAIMED);
   }
 
   @Test
   void claimShouldReturnExistingStatusForMatchingRequest() {
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
+    final String idempotencyKey = idempotencyKey(requestSnapshot);
     when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
-    when(valueOperations.get(IDEMPOTENCY_KEY)).thenReturn(IdempotencyClaimStatus.PROCESSING.name());
+    when(valueOperations.get(idempotencyKey)).thenReturn(IdempotencyClaimStatus.PROCESSING.name());
 
-    assertThat(redisAdapter.claim(IDEMPOTENCY_ID, REQUEST_SNAPSHOT))
-        .isEqualTo(IdempotencyClaimStatus.PROCESSING);
+    assertThat(redisAdapter.claim(requestSnapshot)).isEqualTo(IdempotencyClaimStatus.PROCESSING);
   }
 
   @Test
@@ -91,96 +84,130 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
             .name("Different User")
             .build()
             .idempotencyRequest();
-    final String keyForDifferentFingerprint =
-        RedisIdempotencyNames.KEY_PREFIX_SYNCHRONOUS
-            + IDEMPOTENCY_ID
-            + ":"
-            + otherRequest.fingerprint();
+    final String keyForDifferentFingerprint = idempotencyKey(otherRequest);
     when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
     when(valueOperations.get(keyForDifferentFingerprint))
         .thenReturn(IdempotencyClaimStatus.COMPLETED.name());
 
-    assertThat(redisAdapter.claim(IDEMPOTENCY_ID, otherRequest))
-        .isEqualTo(IdempotencyClaimStatus.COMPLETED);
+    assertThat(redisAdapter.claim(otherRequest)).isEqualTo(IdempotencyClaimStatus.COMPLETED);
     verify(valueOperations).get(keyForDifferentFingerprint);
   }
 
   @Test
   void claimShouldThrowWhenRedisDoesNotReturnClaimResult() {
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
+    final String idempotencyKey = idempotencyKey(requestSnapshot);
     when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
     when(valueOperations.setIfAbsent(
-            IDEMPOTENCY_KEY, IdempotencyClaimStatus.PROCESSING.name(), PROCESSING_TTL))
+            idempotencyKey, IdempotencyClaimStatus.PROCESSING.name(), PROCESSING_TTL))
         .thenReturn(null);
 
-    assertThatThrownBy(() -> redisAdapter.claim(IDEMPOTENCY_ID, REQUEST_SNAPSHOT))
+    assertThatThrownBy(() -> redisAdapter.claim(requestSnapshot))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining(IdempotencyRedisSupport.CLAIM_RESULT_MISSING_MESSAGE);
   }
 
   @Test
   void claimShouldThrowWhenRedisContainsUnknownStatus() {
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
+    final String idempotencyKey = idempotencyKey(requestSnapshot);
     when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
-    when(valueOperations.get(IDEMPOTENCY_KEY)).thenReturn("UNKNOWN");
+    when(valueOperations.get(idempotencyKey)).thenReturn("UNKNOWN");
 
-    assertThatThrownBy(() -> redisAdapter.claim(IDEMPOTENCY_ID, REQUEST_SNAPSHOT))
+    assertThatThrownBy(() -> redisAdapter.claim(requestSnapshot))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining(IdempotencyRedisSupport.UNKNOWN_IDEMPOTENCY_STATUS_MESSAGE);
   }
 
   @Test
   void completeShouldStoreResultAndCompletedStatus() {
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
+    final String idempotencyKey = idempotencyKey(requestSnapshot);
+    final String resultRedisKey = resultKey(requestSnapshot);
     when(idempotencyResultRedisTemplate.opsForValue()).thenReturn(resultValueOperations);
     when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
 
-    redisAdapter.complete(IDEMPOTENCY_ID, REQUEST_SNAPSHOT, RESULT);
+    redisAdapter.complete(requestSnapshot, RESULT);
 
-    verify(resultValueOperations).set(RESULT_KEY, RESULT, COMPLETED_TTL);
+    verify(resultValueOperations).set(resultRedisKey, RESULT, COMPLETED_TTL);
     verify(valueOperations)
-        .set(IDEMPOTENCY_KEY, IdempotencyClaimStatus.COMPLETED.name(), COMPLETED_TTL);
+        .set(idempotencyKey, IdempotencyClaimStatus.COMPLETED.name(), COMPLETED_TTL);
   }
 
   @Test
   void getCompletedResultShouldReturnStoredObject() {
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
+    final String idempotencyKey = idempotencyKey(requestSnapshot);
+    final String resultRedisKey = resultKey(requestSnapshot);
     when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
-    when(valueOperations.get(IDEMPOTENCY_KEY)).thenReturn(IdempotencyClaimStatus.COMPLETED.name());
+    when(valueOperations.get(idempotencyKey)).thenReturn(IdempotencyClaimStatus.COMPLETED.name());
     when(idempotencyResultRedisTemplate.opsForValue()).thenReturn(resultValueOperations);
-    when(resultValueOperations.get(RESULT_KEY)).thenReturn(RESULT);
+    when(resultValueOperations.get(resultRedisKey)).thenReturn(RESULT);
 
-    assertThat(redisAdapter.getCompletedResult(IDEMPOTENCY_ID, REQUEST_SNAPSHOT, Map.class))
-        .isSameAs(RESULT);
+    assertThat(redisAdapter.getCompletedResult(requestSnapshot, Map.class)).isSameAs(RESULT);
   }
 
   @Test
   void getCompletedResultShouldFailWhenNoResultWasStored() {
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
+    final String idempotencyKey = idempotencyKey(requestSnapshot);
+    final String resultRedisKey = resultKey(requestSnapshot);
     when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
-    when(valueOperations.get(IDEMPOTENCY_KEY)).thenReturn(IdempotencyClaimStatus.COMPLETED.name());
+    when(valueOperations.get(idempotencyKey)).thenReturn(IdempotencyClaimStatus.COMPLETED.name());
     when(idempotencyResultRedisTemplate.opsForValue()).thenReturn(resultValueOperations);
-    when(resultValueOperations.get(RESULT_KEY)).thenReturn(null);
+    when(resultValueOperations.get(resultRedisKey)).thenReturn(null);
 
-    assertThatThrownBy(
-            () -> redisAdapter.getCompletedResult(IDEMPOTENCY_ID, REQUEST_SNAPSHOT, Map.class))
+    assertThatThrownBy(() -> redisAdapter.getCompletedResult(requestSnapshot, Map.class))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining(IdempotencyRedisSupport.COMPLETED_RESULT_MISSING_MESSAGE);
   }
 
   @Test
   void getCompletedResultShouldRejectUnexpectedStoredObjectType() {
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
+    final String idempotencyKey = idempotencyKey(requestSnapshot);
+    final String resultRedisKey = resultKey(requestSnapshot);
     when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
-    when(valueOperations.get(IDEMPOTENCY_KEY)).thenReturn(IdempotencyClaimStatus.COMPLETED.name());
+    when(valueOperations.get(idempotencyKey)).thenReturn(IdempotencyClaimStatus.COMPLETED.name());
     when(idempotencyResultRedisTemplate.opsForValue()).thenReturn(resultValueOperations);
-    when(resultValueOperations.get(RESULT_KEY)).thenReturn(RESULT);
+    when(resultValueOperations.get(resultRedisKey)).thenReturn(RESULT);
 
-    assertThatThrownBy(
-            () -> redisAdapter.getCompletedResult(IDEMPOTENCY_ID, REQUEST_SNAPSHOT, String.class))
+    assertThatThrownBy(() -> redisAdapter.getCompletedResult(requestSnapshot, String.class))
         .isInstanceOf(ClassCastException.class);
   }
 
   @Test
   void releaseShouldDeleteStatusAndResultKeys() {
-    redisAdapter.release(IDEMPOTENCY_ID, REQUEST_SNAPSHOT);
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
+    final String idempotencyKey = idempotencyKey(requestSnapshot);
+    final String resultRedisKey = resultKey(requestSnapshot);
+    final String requestRedisKey = requestKey(requestSnapshot);
+    redisAdapter.release(requestSnapshot);
 
-    verify(stringRedisTemplate).delete(IDEMPOTENCY_KEY);
-    verify(idempotencyResultRedisTemplate).delete(RESULT_KEY);
-    verify(idempotencyResultRedisTemplate).delete(REQUEST_KEY);
+    verify(stringRedisTemplate).delete(idempotencyKey);
+    verify(idempotencyResultRedisTemplate).delete(resultRedisKey);
+    verify(idempotencyResultRedisTemplate).delete(requestRedisKey);
+  }
+
+  private String idempotencyKey(final IdempotencyRequest requestSnapshot) {
+    return RedisIdempotencyNames.KEY_PREFIX_SYNCHRONOUS
+        + requestSnapshot.idempotencyId()
+        + ":"
+        + requestSnapshot.fingerprint();
+  }
+
+  private String resultKey(final IdempotencyRequest requestSnapshot) {
+    return idempotencyKey(requestSnapshot) + RedisIdempotencyNames.KEY_SUFFIX_RESULT;
+  }
+
+  private String requestKey(final IdempotencyRequest requestSnapshot) {
+    return idempotencyKey(requestSnapshot) + RedisIdempotencyNames.KEY_SUFFIX_REQUEST;
   }
 }

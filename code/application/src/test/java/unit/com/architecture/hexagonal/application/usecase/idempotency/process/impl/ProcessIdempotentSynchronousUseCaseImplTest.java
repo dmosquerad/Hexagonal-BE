@@ -39,16 +39,13 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
             .action(() -> RESULT)
             .build()
             .executeIdempotentSynchronousCommand();
-    when(idempotencySynchronousServiceImpl.claim(
-            command.idempotencyId(), command.requestSnapshot()))
+    when(idempotencySynchronousServiceImpl.claim(command.requestSnapshot()))
         .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
     assertThat(useCase.execute(command)).isEqualTo(RESULT);
 
-    verify(idempotencySynchronousServiceImpl)
-        .saveRequestSnapshot(command.idempotencyId(), command.requestSnapshot());
-    verify(idempotencySynchronousServiceImpl)
-        .complete(command.idempotencyId(), command.requestSnapshot(), RESULT);
+    verify(idempotencySynchronousServiceImpl).saveRequestSnapshot(command.requestSnapshot());
+    verify(idempotencySynchronousServiceImpl).complete(command.requestSnapshot(), RESULT);
   }
 
   @Test
@@ -61,11 +58,10 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
                 })
             .build()
             .executeIdempotentSynchronousCommand();
-    when(idempotencySynchronousServiceImpl.claim(
-            command.idempotencyId(), command.requestSnapshot()))
+    when(idempotencySynchronousServiceImpl.claim(command.requestSnapshot()))
         .thenReturn(IdempotencyClaimStatus.COMPLETED);
     when(idempotencySynchronousServiceImpl.getCompletedResult(
-            command.idempotencyId(), command.requestSnapshot(), String.class))
+            command.requestSnapshot(), String.class))
         .thenReturn(RESULT);
 
     assertThat(useCase.execute(command)).isEqualTo(RESULT);
@@ -77,8 +73,7 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
         ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
             .build()
             .executeIdempotentSynchronousCommand();
-    when(idempotencySynchronousServiceImpl.claim(
-            command.idempotencyId(), command.requestSnapshot()))
+    when(idempotencySynchronousServiceImpl.claim(command.requestSnapshot()))
         .thenReturn(IdempotencyClaimStatus.PROCESSING);
 
     assertThatThrownBy(() -> useCase.execute(command))
@@ -86,7 +81,7 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
         .hasFieldOrPropertyWithValue("failureType", FailureType.RETRYABLE)
         .hasMessageContaining(
             ExceptionMessage.SYNCHRONOUS_OPERATION_ALREADY_BEING_PROCESSED_MESSAGE
-                + command.idempotencyId());
+                + command.requestSnapshot().idempotencyId());
   }
 
   @Test
@@ -95,9 +90,7 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
         ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
             .build()
             .executeIdempotentSynchronousCommand();
-    when(idempotencySynchronousServiceImpl.claim(
-            command.idempotencyId(), command.requestSnapshot()))
-        .thenReturn(null);
+    when(idempotencySynchronousServiceImpl.claim(command.requestSnapshot())).thenReturn(null);
 
     assertThatThrownBy(() -> useCase.execute(command))
         .isInstanceOf(IllegalStateException.class)
@@ -114,15 +107,13 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
                 })
             .build()
             .executeIdempotentSynchronousCommand();
-    when(idempotencySynchronousServiceImpl.claim(
-            command.idempotencyId(), command.requestSnapshot()))
+    when(idempotencySynchronousServiceImpl.claim(command.requestSnapshot()))
         .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
     assertThatThrownBy(() -> useCase.execute(command))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("action failed");
 
-    verify(idempotencySynchronousServiceImpl)
-        .release(command.idempotencyId(), command.requestSnapshot());
+    verify(idempotencySynchronousServiceImpl).release(command.requestSnapshot());
   }
 }

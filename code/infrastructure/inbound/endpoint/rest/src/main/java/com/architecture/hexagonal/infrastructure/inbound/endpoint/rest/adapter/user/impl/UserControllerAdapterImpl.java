@@ -79,9 +79,9 @@ public class UserControllerAdapterImpl {
       return UserResponseDto.class.cast(
           processIdempotentSynchronousUseCaseImpl.execute(
               ExecuteIdempotentSynchronousCommand.<UserResponseDto>builder()
-                  .idempotencyId(idempotencyKey)
                   .requestSnapshot(
                       IdempotencyRequest.builder()
+                          .idempotencyId(idempotencyKey)
                           .method("POST")
                           .path("/users")
                           .body(
@@ -126,9 +126,9 @@ public class UserControllerAdapterImpl {
       return UserResponseDto.class.cast(
           processIdempotentSynchronousUseCaseImpl.execute(
               ExecuteIdempotentSynchronousCommand.<UserResponseDto>builder()
-                  .idempotencyId(idempotencyKey)
                   .requestSnapshot(
                       IdempotencyRequest.builder()
+                          .idempotencyId(idempotencyKey)
                           .method("PATCH")
                           .path("/users/" + userUuid)
                           .body(
