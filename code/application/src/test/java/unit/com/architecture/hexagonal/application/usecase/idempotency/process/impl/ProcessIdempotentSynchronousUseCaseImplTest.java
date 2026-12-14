@@ -25,11 +25,11 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
 
   @Mock IdempotencySynchronousServiceImpl idempotencySynchronousServiceImpl;
 
-  ProcessIdempotentSynchronousUseCaseImpl useCase;
+  ProcessIdempotentSynchronousUseCaseImpl<String> useCase;
 
   @BeforeEach
   void setUp() {
-    useCase = new ProcessIdempotentSynchronousUseCaseImpl(idempotencySynchronousServiceImpl);
+    useCase = new ProcessIdempotentSynchronousUseCaseImpl<>(idempotencySynchronousServiceImpl);
   }
 
   @Test

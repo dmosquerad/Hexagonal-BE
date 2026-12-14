@@ -39,7 +39,8 @@ public class UserControllerAdapterImpl {
 
   private final CreateUserUseCaseImpl createUserUseCaseImpl;
 
-  private final ProcessIdempotentSynchronousUseCaseImpl processIdempotentSynchronousUseCaseImpl;
+  private final ProcessIdempotentSynchronousUseCaseImpl<UserResponseDto>
+      processIdempotentSynchronousUseCaseImpl;
 
   private final DeleteUserUseCaseImpl deleteUserUseCaseImpl;
 
@@ -76,23 +77,22 @@ public class UserControllerAdapterImpl {
 
   public UserResponseDto createUser(final UserCreateDto userCreateDto, final UUID idempotencyKey) {
     if (Objects.nonNull(idempotencyKey)) {
-      return UserResponseDto.class.cast(
-          processIdempotentSynchronousUseCaseImpl.execute(
-              ExecuteIdempotentSynchronousCommand.<UserResponseDto>builder()
-                  .requestSnapshot(
-                      IdempotencyRequest.builder()
-                          .idempotencyId(idempotencyKey)
-                          .method("POST")
-                          .path("/users")
-                          .body(
-                              IdempotencyRequest.RequestBody.builder()
-                                  .email(userCreateDto.getEmail())
-                                  .name(userCreateDto.getName())
-                                  .build())
-                          .build())
-                  .action(() -> createUser(userCreateDto))
-                  .resultType(UserResponseDto.class)
-                  .build()));
+      return processIdempotentSynchronousUseCaseImpl.execute(
+          ExecuteIdempotentSynchronousCommand.<UserResponseDto>builder()
+              .requestSnapshot(
+                  IdempotencyRequest.builder()
+                      .idempotencyId(idempotencyKey)
+                      .method("POST")
+                      .path("/users")
+                      .body(
+                          IdempotencyRequest.RequestBody.builder()
+                              .email(userCreateDto.getEmail())
+                              .name(userCreateDto.getName())
+                              .build())
+                      .build())
+              .action(() -> createUser(userCreateDto))
+              .resultType(UserResponseDto.class)
+              .build());
     }
     return createUser(userCreateDto);
   }
@@ -123,23 +123,22 @@ public class UserControllerAdapterImpl {
   public UserResponseDto patchUserByUuid(
       final UUID userUuid, final UserPatchDto userPatchDto, final UUID idempotencyKey) {
     if (Objects.nonNull(idempotencyKey)) {
-      return UserResponseDto.class.cast(
-          processIdempotentSynchronousUseCaseImpl.execute(
-              ExecuteIdempotentSynchronousCommand.<UserResponseDto>builder()
-                  .requestSnapshot(
-                      IdempotencyRequest.builder()
-                          .idempotencyId(idempotencyKey)
-                          .method("PATCH")
-                          .path("/users/" + userUuid)
-                          .body(
-                              IdempotencyRequest.RequestBody.builder()
-                                  .email(userPatchDto.getEmail())
-                                  .name(userPatchDto.getName())
-                                  .build())
-                          .build())
-                  .action(() -> patchUserByUuid(userUuid, userPatchDto))
-                  .resultType(UserResponseDto.class)
-                  .build()));
+      return processIdempotentSynchronousUseCaseImpl.execute(
+          ExecuteIdempotentSynchronousCommand.<UserResponseDto>builder()
+              .requestSnapshot(
+                  IdempotencyRequest.builder()
+                      .idempotencyId(idempotencyKey)
+                      .method("PATCH")
+                      .path("/users/" + userUuid)
+                      .body(
+                          IdempotencyRequest.RequestBody.builder()
+                              .email(userPatchDto.getEmail())
+                              .name(userPatchDto.getName())
+                              .build())
+                      .build())
+              .action(() -> patchUserByUuid(userUuid, userPatchDto))
+              .resultType(UserResponseDto.class)
+              .build());
     }
 
     final PatchUserCommand command =

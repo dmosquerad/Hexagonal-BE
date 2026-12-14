@@ -60,7 +60,11 @@ import org.springframework.http.HttpStatus;
 class UserControllerAdapterImplTest {
 
   @Mock private CreateUserUseCaseImpl createUserUseCaseImpl;
-  @Mock private ProcessIdempotentSynchronousUseCaseImpl processIdempotentSynchronousUseCaseImpl;
+
+  @Mock
+  private ProcessIdempotentSynchronousUseCaseImpl<UserResponseDto>
+      processIdempotentSynchronousUseCaseImpl;
+
   @Mock private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
   @Mock private UpdateUserUseCaseImpl updateUserUseCaseImpl;
   @Mock private PatchUserUseCaseImpl patchUserUseCaseImpl;

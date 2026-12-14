@@ -110,7 +110,8 @@ class UserControllerImplTestIT {
   UserControllerAdapterImpl userControllerAdapterImpl;
 
   @MockitoBean CreateUserUseCaseImpl createUserUseCaseImpl;
-  @MockitoBean ProcessIdempotentSynchronousUseCaseImpl processIdempotentSynchronousUseCaseImpl;
+  @MockitoBean
+  ProcessIdempotentSynchronousUseCaseImpl<UserResponseDto> processIdempotentSynchronousUseCaseImpl;
   @MockitoBean DeleteUserUseCaseImpl deleteUserUseCaseImpl;
   @MockitoBean UpdateUserUseCaseImpl updateUserUseCaseImpl;
   @MockitoBean PatchUserUseCaseImpl patchUserUseCaseImpl;

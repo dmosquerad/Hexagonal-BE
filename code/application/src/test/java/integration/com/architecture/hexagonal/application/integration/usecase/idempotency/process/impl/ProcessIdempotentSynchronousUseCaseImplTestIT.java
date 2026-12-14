@@ -24,12 +24,12 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
 
   @Mock private IdempotencySynchronousRepositoryPort idempotencySynchronousRepositoryPort;
 
-  private ProcessIdempotentSynchronousUseCaseImpl useCase;
+  private ProcessIdempotentSynchronousUseCaseImpl<String> useCase;
 
   @BeforeEach
   void setUp() {
     useCase =
-        new ProcessIdempotentSynchronousUseCaseImpl(
+        new ProcessIdempotentSynchronousUseCaseImpl<>(
             new IdempotencySynchronousServiceImpl(idempotencySynchronousRepositoryPort));
   }
 
