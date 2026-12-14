@@ -192,7 +192,11 @@ class UserControllerImplTestIT {
                         && command.resultType().equals(UserResponseDto.class)
                     && command.requestSnapshot().method().equals("POST")
                     && command.requestSnapshot().path().equals("/users")
-                    && command.requestSnapshot().body().contains(createUserRequest.getEmail())
+                    && command
+                        .requestSnapshot()
+                        .body()
+                        .email()
+                        .equals(createUserRequest.getEmail())
                         && command.action() != null));
   }
 
@@ -386,12 +390,58 @@ class UserControllerImplTestIT {
         .andExpect(MockMvcResultMatchers.content()
             .json(userResponseDtoJson.write(patchUserByUuidResponse).getJson()));
 
-    Mockito.verify(userControllerImpl).patchUserByUuid(user.getId(), patchUserByUuidRequest);
+    Mockito.verify(userControllerImpl)
+        .patchUserByUuid(user.getId(), patchUserByUuidRequest, null);
+    Mockito.verify(userControllerAdapterImpl)
+        .patchUserByUuid(user.getId(), patchUserByUuidRequest, null);
     Mockito.verify(userRequestDtoMapper)
         .toPatchUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(patchUserUseCaseImpl).execute(Mockito.any(PatchUserCommand.class));
     Mockito.verify(userResponseDtoMapper).toUserReadDto(user);
     Mockito.verify(clock).instant();
+  }
+
+  @Test
+  void patchUserByUuidShouldCaptureRequestWhenIdempotencyKeyIsProvided() throws Exception {
+    final UserPatchDto patchUserByUuidRequest =
+        userPatchDtoJson.readObject(userRequestResource.patchUserByUuid);
+    final UserResponseDto patchUserByUuidResponse =
+        userResponseDtoJson.readObject(userResponseResource.patchUserByUuid);
+    final UUID userUuid = UUID.randomUUID();
+
+    Mockito.when(processIdempotentSynchronousUseCaseImpl.execute(Mockito.any()))
+        .thenReturn(patchUserByUuidResponse);
+
+    mockMvc
+        .perform(
+            MockMvcRequestBuilders.patch("/users/{userUuid}", userUuid)
+                .header("Idempotency-Key", IDEMPOTENCY_KEY)
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON)
+                .content(userPatchDtoJson.write(patchUserByUuidRequest).getJson()))
+        .andExpect(MockMvcResultMatchers.status().isOk())
+        .andExpect(
+            MockMvcResultMatchers.content()
+                .json(userResponseDtoJson.write(patchUserByUuidResponse).getJson()));
+
+    Mockito.verify(userControllerImpl)
+        .patchUserByUuid(userUuid, patchUserByUuidRequest, IDEMPOTENCY_KEY);
+    Mockito.verify(userControllerAdapterImpl)
+        .patchUserByUuid(userUuid, patchUserByUuidRequest, IDEMPOTENCY_KEY);
+    Mockito.verify(processIdempotentSynchronousUseCaseImpl)
+        .execute(
+            Mockito.argThat(
+                command ->
+                    command.idempotencyId().equals(IDEMPOTENCY_KEY)
+                        && command.resultType().equals(UserResponseDto.class)
+                        && command.requestSnapshot().method().equals("PATCH")
+                        && command.requestSnapshot().path().equals("/users/" + userUuid)
+                        && command
+                            .requestSnapshot()
+                            .body()
+                            .email()
+                            .equals(patchUserByUuidRequest.getEmail())
+                        && command.action() != null));
   }
 
   @Test

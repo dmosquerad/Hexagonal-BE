@@ -2,7 +2,7 @@ package com.architecture.hexagonal.application.service.idempotency.impl;
 
 import com.architecture.hexagonal.domain.annotation.ApplicationService;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
-import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequestSnapshot;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequest;
 import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencySynchronousRepositoryPort;
 import java.util.UUID;
 import lombok.NonNull;
@@ -15,34 +15,32 @@ public class IdempotencySynchronousServiceImpl {
   private final IdempotencySynchronousRepositoryPort idempotencySynchronousRepositoryPort;
 
   public IdempotencyClaimStatus claim(
-      final @NonNull UUID idempotencyId, final @NonNull String requestFingerprint) {
-    return idempotencySynchronousRepositoryPort.claim(idempotencyId, requestFingerprint);
+      final @NonNull UUID idempotencyId, final @NonNull IdempotencyRequest requestSnapshot) {
+    return idempotencySynchronousRepositoryPort.claim(idempotencyId, requestSnapshot);
   }
 
   public void saveRequestSnapshot(
-      final @NonNull UUID idempotencyId,
-      final @NonNull String requestFingerprint,
-      final @NonNull IdempotencyRequestSnapshot requestSnapshot) {
-    idempotencySynchronousRepositoryPort.saveRequestSnapshot(
-        idempotencyId, requestFingerprint, requestSnapshot);
+      final @NonNull UUID idempotencyId, final @NonNull IdempotencyRequest requestSnapshot) {
+    idempotencySynchronousRepositoryPort.saveRequestSnapshot(idempotencyId, requestSnapshot);
   }
 
   public <T> void complete(
       final @NonNull UUID idempotencyId,
-      final @NonNull String requestFingerprint,
+      final @NonNull IdempotencyRequest requestSnapshot,
       final @NonNull T result) {
-    idempotencySynchronousRepositoryPort.complete(idempotencyId, requestFingerprint, result);
+    idempotencySynchronousRepositoryPort.complete(idempotencyId, requestSnapshot, result);
   }
 
   public <T> T getCompletedResult(
       final @NonNull UUID idempotencyId,
-      final @NonNull String requestFingerprint,
+      final @NonNull IdempotencyRequest requestSnapshot,
       final @NonNull Class<T> resultType) {
     return idempotencySynchronousRepositoryPort.getCompletedResult(
-        idempotencyId, requestFingerprint, resultType);
+        idempotencyId, requestSnapshot, resultType);
   }
 
-  public void release(final @NonNull UUID idempotencyId, final @NonNull String requestFingerprint) {
-    idempotencySynchronousRepositoryPort.release(idempotencyId, requestFingerprint);
+  public void release(
+      final @NonNull UUID idempotencyId, final @NonNull IdempotencyRequest requestSnapshot) {
+    idempotencySynchronousRepositoryPort.release(idempotencyId, requestSnapshot);
   }
 }

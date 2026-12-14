@@ -4,8 +4,10 @@ import com.architecture.hexagonal.application.exception.IdempotencyInProgressExc
 import com.architecture.hexagonal.application.model.command.idempotency.ExecuteIdempotentSynchronousCommand;
 import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencySynchronousServiceImpl;
 import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentSynchronousUseCaseImpl;
+import com.architecture.hexagonal.domain.databuilder.model.vo.idempotency.IdempotencyRequestTestDataBuilder;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequest;
 import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencySynchronousRepositoryPort;
 import java.util.UUID;
 import org.assertj.core.api.Assertions;
@@ -22,7 +24,8 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
   private static final String RESULT = "result";
   private static final UUID IDEMPOTENCY_ID =
       UUID.fromString("00000000-0000-0000-0000-000000000001");
-  private static final String REQUEST_FINGERPRINT = "request-fingerprint";
+  private static final IdempotencyRequest REQUEST_SNAPSHOT =
+      IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
 
   @Mock private IdempotencySynchronousRepositoryPort idempotencySynchronousRepositoryPort;
 
@@ -38,7 +41,7 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
   @Test
   void executeShouldStoreAndReturnActionResult() {
     Mockito.when(
-            idempotencySynchronousRepositoryPort.claim(IDEMPOTENCY_ID, REQUEST_FINGERPRINT))
+            idempotencySynchronousRepositoryPort.claim(IDEMPOTENCY_ID, REQUEST_SNAPSHOT))
         .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
     Assertions.assertThat(useCase.execute(command(() -> RESULT))).isEqualTo(RESULT);
@@ -46,20 +49,19 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
     Mockito.verify(idempotencySynchronousRepositoryPort)
         .saveRequestSnapshot(
             Mockito.eq(IDEMPOTENCY_ID),
-            Mockito.eq(REQUEST_FINGERPRINT),
-            Mockito.any());
+            Mockito.eq(REQUEST_SNAPSHOT));
     Mockito.verify(idempotencySynchronousRepositoryPort)
-        .complete(IDEMPOTENCY_ID, REQUEST_FINGERPRINT, RESULT);
+        .complete(IDEMPOTENCY_ID, REQUEST_SNAPSHOT, RESULT);
   }
 
   @Test
   void executeShouldReplayStoredResultForCompletedClaim() {
     Mockito.when(
-            idempotencySynchronousRepositoryPort.claim(IDEMPOTENCY_ID, REQUEST_FINGERPRINT))
+            idempotencySynchronousRepositoryPort.claim(IDEMPOTENCY_ID, REQUEST_SNAPSHOT))
         .thenReturn(IdempotencyClaimStatus.COMPLETED);
     Mockito.when(
             idempotencySynchronousRepositoryPort.getCompletedResult(
-                IDEMPOTENCY_ID, REQUEST_FINGERPRINT, String.class))
+                IDEMPOTENCY_ID, REQUEST_SNAPSHOT, String.class))
         .thenReturn(RESULT);
 
     Assertions.assertThat(
@@ -74,7 +76,7 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
   @Test
   void executeShouldRejectRequestAlreadyProcessing() {
     Mockito.when(
-            idempotencySynchronousRepositoryPort.claim(IDEMPOTENCY_ID, REQUEST_FINGERPRINT))
+            idempotencySynchronousRepositoryPort.claim(IDEMPOTENCY_ID, REQUEST_SNAPSHOT))
         .thenReturn(IdempotencyClaimStatus.PROCESSING);
 
     Assertions.assertThatThrownBy(() -> useCase.execute(command(() -> RESULT)))
@@ -87,7 +89,7 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
   @Test
   void executeShouldRejectUnsupportedClaimStatus() {
     Mockito.when(
-            idempotencySynchronousRepositoryPort.claim(IDEMPOTENCY_ID, REQUEST_FINGERPRINT))
+            idempotencySynchronousRepositoryPort.claim(IDEMPOTENCY_ID, REQUEST_SNAPSHOT))
         .thenReturn(null);
 
     Assertions.assertThatThrownBy(() -> useCase.execute(command(() -> RESULT)))
@@ -101,11 +103,11 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
         new IllegalArgumentException("action failed");
     final IllegalStateException releaseFailure = new IllegalStateException("release failed");
     Mockito.when(
-            idempotencySynchronousRepositoryPort.claim(IDEMPOTENCY_ID, REQUEST_FINGERPRINT))
+            idempotencySynchronousRepositoryPort.claim(IDEMPOTENCY_ID, REQUEST_SNAPSHOT))
         .thenReturn(IdempotencyClaimStatus.CLAIMED);
     Mockito.doThrow(releaseFailure)
         .when(idempotencySynchronousRepositoryPort)
-        .release(IDEMPOTENCY_ID, REQUEST_FINGERPRINT);
+        .release(IDEMPOTENCY_ID, REQUEST_SNAPSHOT);
 
     Assertions.assertThatThrownBy(
             () ->
@@ -121,17 +123,14 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
                     .containsExactly(releaseFailure));
 
     Mockito.verify(idempotencySynchronousRepositoryPort)
-        .release(IDEMPOTENCY_ID, REQUEST_FINGERPRINT);
+        .release(IDEMPOTENCY_ID, REQUEST_SNAPSHOT);
   }
 
   private ExecuteIdempotentSynchronousCommand<String> command(
       final java.util.function.Supplier<String> commandAction) {
     return ExecuteIdempotentSynchronousCommand.<String>builder()
         .idempotencyId(IDEMPOTENCY_ID)
-        .requestFingerprint(REQUEST_FINGERPRINT)
-        .requestSnapshot(
-            new com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequestSnapshot(
-                "POST", "/users", "{\"email\":\"test@example.com\"}"))
+        .requestSnapshot(REQUEST_SNAPSHOT)
         .action(commandAction)
         .resultType(String.class)
         .build();

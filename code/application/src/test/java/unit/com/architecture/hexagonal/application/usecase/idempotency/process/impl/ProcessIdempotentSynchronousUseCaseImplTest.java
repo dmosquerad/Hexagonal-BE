@@ -40,16 +40,15 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
             .build()
             .executeIdempotentSynchronousCommand();
     when(idempotencySynchronousServiceImpl.claim(
-            command.idempotencyId(), command.requestFingerprint()))
+            command.idempotencyId(), command.requestSnapshot()))
         .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
     assertThat(useCase.execute(command)).isEqualTo(RESULT);
 
     verify(idempotencySynchronousServiceImpl)
-        .saveRequestSnapshot(
-            command.idempotencyId(), command.requestFingerprint(), command.requestSnapshot());
+        .saveRequestSnapshot(command.idempotencyId(), command.requestSnapshot());
     verify(idempotencySynchronousServiceImpl)
-        .complete(command.idempotencyId(), command.requestFingerprint(), RESULT);
+        .complete(command.idempotencyId(), command.requestSnapshot(), RESULT);
   }
 
   @Test
@@ -63,10 +62,10 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
             .build()
             .executeIdempotentSynchronousCommand();
     when(idempotencySynchronousServiceImpl.claim(
-            command.idempotencyId(), command.requestFingerprint()))
+            command.idempotencyId(), command.requestSnapshot()))
         .thenReturn(IdempotencyClaimStatus.COMPLETED);
     when(idempotencySynchronousServiceImpl.getCompletedResult(
-            command.idempotencyId(), command.requestFingerprint(), String.class))
+            command.idempotencyId(), command.requestSnapshot(), String.class))
         .thenReturn(RESULT);
 
     assertThat(useCase.execute(command)).isEqualTo(RESULT);
@@ -79,7 +78,7 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
             .build()
             .executeIdempotentSynchronousCommand();
     when(idempotencySynchronousServiceImpl.claim(
-            command.idempotencyId(), command.requestFingerprint()))
+            command.idempotencyId(), command.requestSnapshot()))
         .thenReturn(IdempotencyClaimStatus.PROCESSING);
 
     assertThatThrownBy(() -> useCase.execute(command))
@@ -97,7 +96,7 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
             .build()
             .executeIdempotentSynchronousCommand();
     when(idempotencySynchronousServiceImpl.claim(
-            command.idempotencyId(), command.requestFingerprint()))
+            command.idempotencyId(), command.requestSnapshot()))
         .thenReturn(null);
 
     assertThatThrownBy(() -> useCase.execute(command))
@@ -116,7 +115,7 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
             .build()
             .executeIdempotentSynchronousCommand();
     when(idempotencySynchronousServiceImpl.claim(
-            command.idempotencyId(), command.requestFingerprint()))
+            command.idempotencyId(), command.requestSnapshot()))
         .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
     assertThatThrownBy(() -> useCase.execute(command))
@@ -124,6 +123,6 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
         .hasMessage("action failed");
 
     verify(idempotencySynchronousServiceImpl)
-        .release(command.idempotencyId(), command.requestFingerprint());
+        .release(command.idempotencyId(), command.requestSnapshot());
   }
 }

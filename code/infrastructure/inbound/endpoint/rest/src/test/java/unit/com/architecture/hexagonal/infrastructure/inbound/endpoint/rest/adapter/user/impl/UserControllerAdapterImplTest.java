@@ -18,6 +18,7 @@ import com.architecture.hexagonal.application.usecase.user.query.findbyid.impl.F
 import com.architecture.hexagonal.application.usecase.user.query.getall.impl.GetAllUsersUseCaseImpl;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.ResponsePaginationDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserCreateDto;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserPatchDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserResponseDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UsersResponseDto;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
@@ -29,7 +30,7 @@ import com.architecture.hexagonal.domain.exception.InvalidValueException;
 import com.architecture.hexagonal.domain.exception.ResourceNotFoundException;
 import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.domain.model.vo.exception.FailureType;
-import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequestSnapshot;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequest;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationResultVo;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UserCreateDtoTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UserPatchDtoTestDataBuilder;
@@ -54,7 +55,6 @@ import org.mockito.Mockito;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
-import tools.jackson.databind.ObjectMapper;
 
 @ExtendWith(MockitoExtension.class)
 class UserControllerAdapterImplTest {
@@ -91,7 +91,6 @@ class UserControllerAdapterImplTest {
             getAllUsersUseCaseImpl,
             userRequestDtoMapper,
             userResponseDtoMapper,
-            new ObjectMapper(),
             clock);
   }
 
@@ -196,22 +195,22 @@ class UserControllerAdapterImplTest {
         ArgumentCaptor.forClass(ExecuteIdempotentSynchronousCommand.class);
     Mockito.verify(processIdempotentSynchronousUseCaseImpl, Mockito.times(2))
         .execute(commandCaptor.capture());
-    final String firstFingerprint = commandCaptor.getAllValues().get(0).requestFingerprint();
-    final String secondFingerprint = commandCaptor.getAllValues().get(1).requestFingerprint();
-    AssertionsForClassTypes.assertThat(firstFingerprint).matches("[0-9a-f]{64}");
-    AssertionsForClassTypes.assertThat(secondFingerprint).isNotEqualTo(firstFingerprint);
-    AssertionsForClassTypes.assertThat(firstFingerprint)
+    final IdempotencyRequest firstSnapshot = commandCaptor.getAllValues().get(0).requestSnapshot();
+    final IdempotencyRequest secondSnapshot = commandCaptor.getAllValues().get(1).requestSnapshot();
+    AssertionsForClassTypes.assertThat(firstSnapshot.fingerprint()).matches("[0-9a-f]{64}");
+    AssertionsForClassTypes.assertThat(secondSnapshot.fingerprint())
+        .isNotEqualTo(firstSnapshot.fingerprint());
+    AssertionsForClassTypes.assertThat(firstSnapshot.fingerprint())
         .doesNotContain(firstRequest.getEmail())
         .doesNotContain(firstRequest.getName());
-    final IdempotencyRequestSnapshot firstSnapshot =
-        commandCaptor.getAllValues().get(0).requestSnapshot();
     AssertionsForClassTypes.assertThat(firstSnapshot.method()).isEqualTo("POST");
     AssertionsForClassTypes.assertThat(firstSnapshot.path()).isEqualTo("/users");
-    AssertionsForClassTypes.assertThat(firstSnapshot.body())
-        .contains(firstRequest.getEmail())
-        .contains(firstRequest.getName());
-    AssertionsForClassTypes.assertThat(commandCaptor.getAllValues().get(1).requestSnapshot().body())
-        .contains(secondRequest.getName());
+    AssertionsForClassTypes.assertThat(firstSnapshot.body().email())
+        .isEqualTo(firstRequest.getEmail());
+    AssertionsForClassTypes.assertThat(firstSnapshot.body().name())
+        .isEqualTo(firstRequest.getName());
+    AssertionsForClassTypes.assertThat(secondSnapshot.body().name())
+        .isEqualTo(secondRequest.getName());
   }
 
   @Test
@@ -544,6 +543,35 @@ class UserControllerAdapterImplTest {
     Mockito.verify(userResponseDtoMapper)
         .toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
     Mockito.verify(clock).instant();
+  }
+
+  @Test
+  void patchUserByUuidShouldCaptureRequestWhenIdempotencyKeyIsProvided() {
+    final UUID userUuid = UUID.randomUUID();
+    final UUID idempotencyKey = UUID.randomUUID();
+    final UserPatchDto request = UserPatchDtoTestDataBuilder.builder().build().userPatchDto();
+    final UserResponseDto response = new UserResponseDto();
+    Mockito.when(processIdempotentSynchronousUseCaseImpl.execute(Mockito.any()))
+        .thenReturn(response);
+
+    final UserResponseDto actual =
+        userControllerAdapterImpl.patchUserByUuid(userUuid, request, idempotencyKey);
+
+    final ArgumentCaptor<ExecuteIdempotentSynchronousCommand> commandCaptor =
+        ArgumentCaptor.forClass(ExecuteIdempotentSynchronousCommand.class);
+    Mockito.verify(processIdempotentSynchronousUseCaseImpl).execute(commandCaptor.capture());
+    final ExecuteIdempotentSynchronousCommand<UserResponseDto> command = commandCaptor.getValue();
+    AssertionsForClassTypes.assertThat(actual).isSameAs(response);
+    AssertionsForClassTypes.assertThat(command.idempotencyId()).isEqualTo(idempotencyKey);
+    AssertionsForClassTypes.assertThat(command.resultType()).isEqualTo(UserResponseDto.class);
+    AssertionsForClassTypes.assertThat(command.action()).isNotNull();
+    AssertionsForClassTypes.assertThat(command.requestSnapshot().method()).isEqualTo("PATCH");
+    AssertionsForClassTypes.assertThat(command.requestSnapshot().path())
+        .isEqualTo("/users/" + userUuid);
+    AssertionsForClassTypes.assertThat(command.requestSnapshot().body().email())
+        .isEqualTo(request.getEmail());
+    AssertionsForClassTypes.assertThat(command.requestSnapshot().body().name())
+        .isEqualTo(request.getName());
   }
 
   @Test

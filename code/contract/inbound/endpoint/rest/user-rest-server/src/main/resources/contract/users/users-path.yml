@@ -124,6 +124,14 @@ user:
       - users
     summary: Patch an User by Uuid
     operationId: patchUserByUuid
+    parameters:
+      - name: Idempotency-Key
+        in: header
+        description: Unique key identifying this patch request
+        required: false
+        schema:
+          type: string
+          format: uuid
     requestBody:
       description: Partial User Body value
       required: true

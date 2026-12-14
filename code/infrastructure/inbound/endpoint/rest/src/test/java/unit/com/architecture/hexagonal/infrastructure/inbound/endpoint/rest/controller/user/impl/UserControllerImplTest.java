@@ -114,16 +114,17 @@ class UserControllerImplTest {
   @Test
   void patchUserByUuidShouldReturnAdapterResponse() {
     final UUID userUuid = UUID.randomUUID();
+    final UUID idempotencyKey = UUID.randomUUID();
     final UserPatchDto request = new UserPatchDto();
     final UserResponseDto responseDto = new UserResponseDto();
-    Mockito.when(userControllerAdapterImpl.patchUserByUuid(userUuid, request))
+    Mockito.when(userControllerAdapterImpl.patchUserByUuid(userUuid, request, idempotencyKey))
         .thenReturn(responseDto);
 
     final ResponseEntity<UserResponseDto> response =
-        userControllerImpl.patchUserByUuid(userUuid, request);
+        userControllerImpl.patchUserByUuid(userUuid, request, idempotencyKey);
 
     Assertions.assertThat(response).isEqualTo(ResponseEntity.ok(responseDto));
-    Mockito.verify(userControllerAdapterImpl).patchUserByUuid(userUuid, request);
+    Mockito.verify(userControllerAdapterImpl).patchUserByUuid(userUuid, request, idempotencyKey);
   }
 
   @Test
