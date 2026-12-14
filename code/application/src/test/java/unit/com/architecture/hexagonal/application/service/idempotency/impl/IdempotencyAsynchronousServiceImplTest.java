@@ -16,9 +16,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class IdempotencyAsynchronousServiceImplTest {
 
-  private static final UUID IDEMPOTENCY_ID =
-      UUID.fromString("00000000-0000-0000-0000-000000000001");
-
   @Mock private IdempotencyAsynchronousRepositoryPort idempotencyAsynchronousRepositoryPort;
 
   private IdempotencyAsynchronousServiceImpl idempotencyAsynchronousServiceImpl;
@@ -31,25 +28,28 @@ class IdempotencyAsynchronousServiceImplTest {
 
   @Test
   void claimShouldDelegateToRepository() {
-    when(idempotencyAsynchronousRepositoryPort.claim(IDEMPOTENCY_ID))
+    final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    when(idempotencyAsynchronousRepositoryPort.claim(idempotencyId))
         .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
-    assertThat(idempotencyAsynchronousServiceImpl.claim(IDEMPOTENCY_ID))
+    assertThat(idempotencyAsynchronousServiceImpl.claim(idempotencyId))
         .isEqualTo(IdempotencyClaimStatus.CLAIMED);
-    verify(idempotencyAsynchronousRepositoryPort).claim(IDEMPOTENCY_ID);
+    verify(idempotencyAsynchronousRepositoryPort).claim(idempotencyId);
   }
 
   @Test
   void completeShouldDelegateToRepository() {
-    idempotencyAsynchronousServiceImpl.complete(IDEMPOTENCY_ID);
+    final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    idempotencyAsynchronousServiceImpl.complete(idempotencyId);
 
-    verify(idempotencyAsynchronousRepositoryPort).complete(IDEMPOTENCY_ID);
+    verify(idempotencyAsynchronousRepositoryPort).complete(idempotencyId);
   }
 
   @Test
   void releaseShouldDelegateToRepository() {
-    idempotencyAsynchronousServiceImpl.release(IDEMPOTENCY_ID);
+    final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    idempotencyAsynchronousServiceImpl.release(idempotencyId);
 
-    verify(idempotencyAsynchronousRepositoryPort).release(IDEMPOTENCY_ID);
+    verify(idempotencyAsynchronousRepositoryPort).release(idempotencyId);
   }
 }

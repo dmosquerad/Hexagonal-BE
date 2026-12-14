@@ -6,12 +6,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.architecture.hexagonal.domain.databuilder.model.vo.idempotency.IdempotencyRequestTestDataBuilder;
+import com.architecture.hexagonal.domain.databuilder.model.vo.idempotency.IdempotencyTtlConfigurationVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequest;
+import com.architecture.hexagonal.domain.port.out.configuration.IdempotencyConfigurationPort;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.naming.RedisIdempotencyNames;
 import java.time.Duration;
 import java.util.Map;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -31,21 +32,21 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
   @Mock private ValueOperations<String, String> valueOperations;
   @Mock private RedisTemplate<String, Object> idempotencyResultRedisTemplate;
   @Mock private ValueOperations<String, Object> resultValueOperations;
-
-  private IdempotencySynchronousRepositoryRedisAdapterImpl redisAdapter;
-
-  @BeforeEach
-  void setUp() {
-    redisAdapter =
-        new IdempotencySynchronousRepositoryRedisAdapterImpl(
-            stringRedisTemplate, idempotencyResultRedisTemplate);
-  }
+  @Mock private IdempotencyConfigurationPort idempotencyConfigurationPort;
 
   @Test
   void saveRequestSnapshotShouldStoreSnapshotWithCompletedTtl() {
+    final IdempotencySynchronousRepositoryRedisAdapterImpl redisAdapter =
+        new IdempotencySynchronousRepositoryRedisAdapterImpl(
+            stringRedisTemplate, idempotencyResultRedisTemplate, idempotencyConfigurationPort);
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
     final String requestRedisKey = requestKey(requestSnapshot);
+    when(idempotencyConfigurationPort.getTtlConfiguration())
+        .thenReturn(
+            IdempotencyTtlConfigurationVoTestDataBuilder.builder()
+                .build()
+                .idempotencyTtlConfigurationVo());
     when(idempotencyResultRedisTemplate.opsForValue()).thenReturn(resultValueOperations);
 
     redisAdapter.saveRequestSnapshot(requestSnapshot);
@@ -55,9 +56,17 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
 
   @Test
   void claimShouldUseRequestFingerprintAndProcessingTtl() {
+    final IdempotencySynchronousRepositoryRedisAdapterImpl redisAdapter =
+        new IdempotencySynchronousRepositoryRedisAdapterImpl(
+            stringRedisTemplate, idempotencyResultRedisTemplate, idempotencyConfigurationPort);
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
     final String idempotencyKey = idempotencyKey(requestSnapshot);
+    when(idempotencyConfigurationPort.getTtlConfiguration())
+        .thenReturn(
+            IdempotencyTtlConfigurationVoTestDataBuilder.builder()
+                .build()
+                .idempotencyTtlConfigurationVo());
     when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
     when(valueOperations.setIfAbsent(
             idempotencyKey, IdempotencyClaimStatus.PROCESSING.name(), PROCESSING_TTL))
@@ -68,6 +77,9 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
 
   @Test
   void claimShouldReturnExistingStatusForMatchingRequest() {
+    final IdempotencySynchronousRepositoryRedisAdapterImpl redisAdapter =
+        new IdempotencySynchronousRepositoryRedisAdapterImpl(
+            stringRedisTemplate, idempotencyResultRedisTemplate, idempotencyConfigurationPort);
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
     final String idempotencyKey = idempotencyKey(requestSnapshot);
@@ -79,6 +91,9 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
 
   @Test
   void claimShouldSeparateDifferentRequestsInKeys() {
+    final IdempotencySynchronousRepositoryRedisAdapterImpl redisAdapter =
+        new IdempotencySynchronousRepositoryRedisAdapterImpl(
+            stringRedisTemplate, idempotencyResultRedisTemplate, idempotencyConfigurationPort);
     final IdempotencyRequest otherRequest =
         IdempotencyRequestTestDataBuilder.builder()
             .name("Different User")
@@ -95,9 +110,17 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
 
   @Test
   void claimShouldThrowWhenRedisDoesNotReturnClaimResult() {
+    final IdempotencySynchronousRepositoryRedisAdapterImpl redisAdapter =
+        new IdempotencySynchronousRepositoryRedisAdapterImpl(
+            stringRedisTemplate, idempotencyResultRedisTemplate, idempotencyConfigurationPort);
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
     final String idempotencyKey = idempotencyKey(requestSnapshot);
+    when(idempotencyConfigurationPort.getTtlConfiguration())
+        .thenReturn(
+            IdempotencyTtlConfigurationVoTestDataBuilder.builder()
+                .build()
+                .idempotencyTtlConfigurationVo());
     when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
     when(valueOperations.setIfAbsent(
             idempotencyKey, IdempotencyClaimStatus.PROCESSING.name(), PROCESSING_TTL))
@@ -110,6 +133,9 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
 
   @Test
   void claimShouldThrowWhenRedisContainsUnknownStatus() {
+    final IdempotencySynchronousRepositoryRedisAdapterImpl redisAdapter =
+        new IdempotencySynchronousRepositoryRedisAdapterImpl(
+            stringRedisTemplate, idempotencyResultRedisTemplate, idempotencyConfigurationPort);
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
     final String idempotencyKey = idempotencyKey(requestSnapshot);
@@ -123,10 +149,18 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
 
   @Test
   void completeShouldStoreResultAndCompletedStatus() {
+    final IdempotencySynchronousRepositoryRedisAdapterImpl redisAdapter =
+        new IdempotencySynchronousRepositoryRedisAdapterImpl(
+            stringRedisTemplate, idempotencyResultRedisTemplate, idempotencyConfigurationPort);
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
     final String idempotencyKey = idempotencyKey(requestSnapshot);
     final String resultRedisKey = resultKey(requestSnapshot);
+    when(idempotencyConfigurationPort.getTtlConfiguration())
+        .thenReturn(
+            IdempotencyTtlConfigurationVoTestDataBuilder.builder()
+                .build()
+                .idempotencyTtlConfigurationVo());
     when(idempotencyResultRedisTemplate.opsForValue()).thenReturn(resultValueOperations);
     when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
 
@@ -139,6 +173,9 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
 
   @Test
   void getCompletedResultShouldReturnStoredObject() {
+    final IdempotencySynchronousRepositoryRedisAdapterImpl redisAdapter =
+        new IdempotencySynchronousRepositoryRedisAdapterImpl(
+            stringRedisTemplate, idempotencyResultRedisTemplate, idempotencyConfigurationPort);
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
     final String idempotencyKey = idempotencyKey(requestSnapshot);
@@ -153,6 +190,9 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
 
   @Test
   void getCompletedResultShouldFailWhenNoResultWasStored() {
+    final IdempotencySynchronousRepositoryRedisAdapterImpl redisAdapter =
+        new IdempotencySynchronousRepositoryRedisAdapterImpl(
+            stringRedisTemplate, idempotencyResultRedisTemplate, idempotencyConfigurationPort);
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
     final String idempotencyKey = idempotencyKey(requestSnapshot);
@@ -169,6 +209,9 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
 
   @Test
   void getCompletedResultShouldRejectUnexpectedStoredObjectType() {
+    final IdempotencySynchronousRepositoryRedisAdapterImpl redisAdapter =
+        new IdempotencySynchronousRepositoryRedisAdapterImpl(
+            stringRedisTemplate, idempotencyResultRedisTemplate, idempotencyConfigurationPort);
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
     final String idempotencyKey = idempotencyKey(requestSnapshot);
@@ -184,6 +227,9 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
 
   @Test
   void releaseShouldDeleteStatusAndResultKeys() {
+    final IdempotencySynchronousRepositoryRedisAdapterImpl redisAdapter =
+        new IdempotencySynchronousRepositoryRedisAdapterImpl(
+            stringRedisTemplate, idempotencyResultRedisTemplate, idempotencyConfigurationPort);
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
     final String idempotencyKey = idempotencyKey(requestSnapshot);

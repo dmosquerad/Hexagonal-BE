@@ -17,8 +17,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class IdempotencySynchronousServiceImplTest {
 
-  private static final String RESULT = "result";
-
   @Mock private IdempotencySynchronousRepositoryPort idempotencySynchronousRepositoryPort;
 
   private IdempotencySynchronousServiceImpl idempotencySynchronousServiceImpl;
@@ -54,20 +52,22 @@ class IdempotencySynchronousServiceImplTest {
   void completeShouldDelegateToRepository() {
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
-    idempotencySynchronousServiceImpl.complete(requestSnapshot, RESULT);
+    final String result = "result";
+    idempotencySynchronousServiceImpl.complete(requestSnapshot, result);
 
-    verify(idempotencySynchronousRepositoryPort).complete(requestSnapshot, RESULT);
+    verify(idempotencySynchronousRepositoryPort).complete(requestSnapshot, result);
   }
 
   @Test
   void getCompletedResultShouldDelegateToRepository() {
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
+    final String result = "result";
     when(idempotencySynchronousRepositoryPort.getCompletedResult(requestSnapshot, String.class))
-        .thenReturn(RESULT);
+        .thenReturn(result);
 
     assertThat(idempotencySynchronousServiceImpl.getCompletedResult(requestSnapshot, String.class))
-        .isEqualTo(RESULT);
+        .isEqualTo(result);
     verify(idempotencySynchronousRepositoryPort).getCompletedResult(requestSnapshot, String.class);
   }
 

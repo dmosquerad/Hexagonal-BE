@@ -39,6 +39,7 @@ import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuild
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UserUpdateDtoTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UsersResponseDtoTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.*;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Collections;
@@ -71,6 +72,7 @@ class UserControllerAdapterImplTest {
   @Mock private FindUserByUserIdUseCaseImpl findUserByUserIdUseCaseImpl;
   @Mock private UserExistsUseCaseImpl userExistsUseCaseImpl;
   @Mock private GetAllUsersUseCaseImpl getAllUsersUseCaseImpl;
+  @Mock private HttpServletRequest httpServletRequest;
 
   @Mock private UserResponseDtoMapper userResponseDtoMapper;
 
@@ -95,6 +97,7 @@ class UserControllerAdapterImplTest {
             getAllUsersUseCaseImpl,
             userRequestDtoMapper,
             userResponseDtoMapper,
+            httpServletRequest,
             clock);
   }
 
@@ -183,12 +186,15 @@ class UserControllerAdapterImplTest {
 
   @Test
   void createUserShouldFingerprintAndCaptureTheRequest() {
-    final UUID idempotencyKey = UUID.randomUUID();
+    final UUID idempotencyKey = UUID.fromString("00000000-0000-0000-0000-000000000051");
     final UserResponseDto response = new UserResponseDto();
     final UserCreateDto firstRequest =
         UserCreateDtoTestDataBuilder.builder().build().userCreateDto();
     final UserCreateDto secondRequest =
         UserCreateDtoTestDataBuilder.builder().name("Different User").build().userCreateDto();
+    Mockito.when(httpServletRequest.getMethod()).thenReturn("POST");
+    Mockito.when(httpServletRequest.getRequestURI()).thenReturn("/api/users");
+    Mockito.when(httpServletRequest.getContextPath()).thenReturn("/api");
     Mockito.when(processIdempotentSynchronousUseCaseImpl.execute(Mockito.any()))
         .thenReturn(response);
 
@@ -552,10 +558,13 @@ class UserControllerAdapterImplTest {
 
   @Test
   void patchUserByUuidShouldCaptureRequestWhenIdempotencyKeyIsProvided() {
-    final UUID userUuid = UUID.randomUUID();
-    final UUID idempotencyKey = UUID.randomUUID();
+    final UUID userUuid = UUID.fromString("00000000-0000-0000-0000-000000000052");
+    final UUID idempotencyKey = UUID.fromString("00000000-0000-0000-0000-000000000053");
     final UserPatchDto request = UserPatchDtoTestDataBuilder.builder().build().userPatchDto();
     final UserResponseDto response = new UserResponseDto();
+    Mockito.when(httpServletRequest.getMethod()).thenReturn("PATCH");
+    Mockito.when(httpServletRequest.getRequestURI()).thenReturn("/api/users/" + userUuid);
+    Mockito.when(httpServletRequest.getContextPath()).thenReturn("/api");
     Mockito.when(processIdempotentSynchronousUseCaseImpl.execute(Mockito.any()))
         .thenReturn(response);
 

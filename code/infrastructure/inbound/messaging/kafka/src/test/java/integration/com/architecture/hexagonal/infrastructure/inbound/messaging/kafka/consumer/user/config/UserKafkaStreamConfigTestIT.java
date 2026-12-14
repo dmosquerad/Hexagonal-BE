@@ -55,6 +55,7 @@ class UserKafkaStreamConfigTestIT {
   void createEventShouldBeDispatchedToCreateUserCommand() {
     final UserCreatedPayload message =
         UserCreatedPayloadTestDataBuilder.builder().build().userCreatedPayload();
+    final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000024");
     Mockito.when(
             idempotencyRepositoryWritePort.claim(
                 message.getMessageHeader().getIdempotencyId()))
@@ -63,7 +64,7 @@ class UserKafkaStreamConfigTestIT {
     inputDestination.send(
         MessageBuilder.withPayload(message)
             .setHeader(HeaderName.EVENT_TYPE_HEADER, UserMessageConsumerBinding.USER_CREATE_EVENT.getBindingName())
-            .setHeader(HeaderName.EVENT_ID_HEADER, UUID.randomUUID().toString())
+            .setHeader(HeaderName.EVENT_ID_HEADER, eventId.toString())
             .setHeader(HeaderName.SCHEMA_VERSION_HEADER, "1")
             .build());
 
@@ -78,6 +79,7 @@ class UserKafkaStreamConfigTestIT {
   void updateEventShouldBeDispatchedToUpdateUserCommand() {
     final UserUpdatedPayload message =
         UserUpdatedPayloadTestDataBuilder.builder().build().userUpdatedPayload();
+    final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000025");
     Mockito.when(
             idempotencyRepositoryWritePort.claim(
                 message.getMessageHeader().getIdempotencyId()))
@@ -86,7 +88,7 @@ class UserKafkaStreamConfigTestIT {
     inputDestination.send(
         MessageBuilder.withPayload(message)
             .setHeader(HeaderName.EVENT_TYPE_HEADER, UserMessageConsumerBinding.USER_UPDATE_EVENT.getBindingName())
-            .setHeader(HeaderName.EVENT_ID_HEADER, UUID.randomUUID().toString())
+            .setHeader(HeaderName.EVENT_ID_HEADER, eventId.toString())
             .setHeader(HeaderName.SCHEMA_VERSION_HEADER, "1")
             .build());
 
@@ -101,6 +103,7 @@ class UserKafkaStreamConfigTestIT {
   void deleteEventShouldBeDispatchedToDeleteUserCommand() {
     final UserDeletedPayload message =
         UserDeletedPayloadTestDataBuilder.builder().build().userDeletedPayload();
+    final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000026");
     Mockito.when(
             idempotencyRepositoryWritePort.claim(
                 message.getMessageHeader().getIdempotencyId()))
@@ -109,7 +112,7 @@ class UserKafkaStreamConfigTestIT {
     inputDestination.send(
         MessageBuilder.withPayload(message)
             .setHeader(HeaderName.EVENT_TYPE_HEADER, UserMessageConsumerBinding.USER_DELETE_EVENT.getBindingName())
-            .setHeader(HeaderName.EVENT_ID_HEADER, UUID.randomUUID().toString())
+            .setHeader(HeaderName.EVENT_ID_HEADER, eventId.toString())
             .setHeader(HeaderName.SCHEMA_VERSION_HEADER, "1")
             .build());
 

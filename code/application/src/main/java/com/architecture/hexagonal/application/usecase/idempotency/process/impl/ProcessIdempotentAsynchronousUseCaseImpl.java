@@ -27,7 +27,8 @@ public class ProcessIdempotentAsynchronousUseCaseImpl
       return null;
     }
     if (IdempotencyClaimStatus.PROCESSING.equals(claimStatus)) {
-      throw new IdempotencyInProgressException(idempotencyId);
+      throw new IdempotencyInProgressException(
+          idempotencyId, ExceptionMessage.ASYNCHRONOUS_OPERATION_ALREADY_BEING_PROCESSED_MESSAGE);
     }
     if (!IdempotencyClaimStatus.CLAIMED.equals(claimStatus)) {
       throw new IllegalStateException(

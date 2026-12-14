@@ -4,8 +4,7 @@ Feature: Create User - POST /users
     * url baseUrl
 
   Scenario: Create user with valid data returns 200 with created user payload
-    * def UUID = Java.type('java.util.UUID')
-    * def idempotencyKey = UUID.randomUUID().toString()
+    * def idempotencyKey = java.util.UUID.randomUUID().toString()
     * def testEmail = 'create-user@test.com'
     * def createRequest = { name: 'Test CreateUser', email: '#(testEmail)' }
     Given url baseUrl + '/users'

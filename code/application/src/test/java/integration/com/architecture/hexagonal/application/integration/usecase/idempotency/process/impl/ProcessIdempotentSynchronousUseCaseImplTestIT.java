@@ -1,6 +1,7 @@
 package com.architecture.hexagonal.application.integration.usecase.idempotency.process.impl;
 
 import com.architecture.hexagonal.application.exception.IdempotencyInProgressException;
+import com.architecture.hexagonal.application.databuilder.model.command.idempotency.ExecuteIdempotentSynchronousCommandTestDataBuilder;
 import com.architecture.hexagonal.application.model.command.idempotency.ExecuteIdempotentSynchronousCommand;
 import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencySynchronousServiceImpl;
 import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentSynchronousUseCaseImpl;
@@ -20,8 +21,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class ProcessIdempotentSynchronousUseCaseImplTestIT {
 
-  private static final String RESULT = "result";
-
   @Mock private IdempotencySynchronousRepositoryPort idempotencySynchronousRepositoryPort;
 
   private ProcessIdempotentSynchronousUseCaseImpl<String> useCase;
@@ -39,17 +38,23 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
         IdempotencyRequestTestDataBuilder.builder()
             .build()
             .idempotencyRequest();
+    final String result = "result";
+    final ExecuteIdempotentSynchronousCommand<String> command =
+        ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
+            .requestSnapshot(requestSnapshot)
+            .action(() -> result)
+            .build()
+            .executeIdempotentSynchronousCommand();
     Mockito.when(
             idempotencySynchronousRepositoryPort.claim(requestSnapshot))
         .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
-    Assertions.assertThat(useCase.execute(command(requestSnapshot, () -> RESULT)))
-        .isEqualTo(RESULT);
+    Assertions.assertThat(useCase.execute(command)).isEqualTo(result);
 
     Mockito.verify(idempotencySynchronousRepositoryPort)
         .saveRequestSnapshot(Mockito.eq(requestSnapshot));
     Mockito.verify(idempotencySynchronousRepositoryPort)
-        .complete(requestSnapshot, RESULT);
+        .complete(requestSnapshot, result);
   }
 
   @Test
@@ -58,22 +63,27 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
         IdempotencyRequestTestDataBuilder.builder()
             .build()
             .idempotencyRequest();
+    final String result = "result";
+    final ExecuteIdempotentSynchronousCommand<String> command =
+        ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
+            .requestSnapshot(requestSnapshot)
+            .action(
+                () -> {
+                  throw new AssertionError("Action should not run for a completed claim");
+                })
+            .build()
+            .executeIdempotentSynchronousCommand();
     Mockito.when(
             idempotencySynchronousRepositoryPort.claim(requestSnapshot))
         .thenReturn(IdempotencyClaimStatus.COMPLETED);
     Mockito.when(
             idempotencySynchronousRepositoryPort.getCompletedResult(
                 requestSnapshot, String.class))
-        .thenReturn(RESULT);
+        .thenReturn(result);
 
     Assertions.assertThat(
-            useCase.execute(
-                command(
-                    requestSnapshot,
-                    () -> {
-                      throw new AssertionError("Action should not run for a completed claim");
-                    })))
-        .isEqualTo(RESULT);
+            useCase.execute(command))
+        .isEqualTo(result);
   }
 
   @Test
@@ -82,11 +92,18 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
         IdempotencyRequestTestDataBuilder.builder()
             .build()
             .idempotencyRequest();
+    final String result = "result";
+    final ExecuteIdempotentSynchronousCommand<String> command =
+        ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
+            .requestSnapshot(requestSnapshot)
+            .action(() -> result)
+            .build()
+            .executeIdempotentSynchronousCommand();
     Mockito.when(
             idempotencySynchronousRepositoryPort.claim(requestSnapshot))
         .thenReturn(IdempotencyClaimStatus.PROCESSING);
 
-    Assertions.assertThatThrownBy(() -> useCase.execute(command(requestSnapshot, () -> RESULT)))
+    Assertions.assertThatThrownBy(() -> useCase.execute(command))
         .isInstanceOf(IdempotencyInProgressException.class)
         .hasMessageContaining(
             ExceptionMessage.SYNCHRONOUS_OPERATION_ALREADY_BEING_PROCESSED_MESSAGE
@@ -99,11 +116,18 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
         IdempotencyRequestTestDataBuilder.builder()
             .build()
             .idempotencyRequest();
+    final String result = "result";
+    final ExecuteIdempotentSynchronousCommand<String> command =
+        ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
+            .requestSnapshot(requestSnapshot)
+            .action(() -> result)
+            .build()
+            .executeIdempotentSynchronousCommand();
     Mockito.when(
             idempotencySynchronousRepositoryPort.claim(requestSnapshot))
         .thenReturn(null);
 
-    Assertions.assertThatThrownBy(() -> useCase.execute(command(requestSnapshot, () -> RESULT)))
+    Assertions.assertThatThrownBy(() -> useCase.execute(command))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining(ExceptionMessage.UNSUPPORTED_IDEMPOTENCY_CLAIM_STATUS_MESSAGE);
   }
@@ -117,6 +141,15 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
     final IllegalArgumentException actionFailure =
         new IllegalArgumentException("action failed");
     final IllegalStateException releaseFailure = new IllegalStateException("release failed");
+    final ExecuteIdempotentSynchronousCommand<String> command =
+        ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
+            .requestSnapshot(requestSnapshot)
+            .action(
+                () -> {
+                  throw actionFailure;
+                })
+            .build()
+            .executeIdempotentSynchronousCommand();
     Mockito.when(
             idempotencySynchronousRepositoryPort.claim(requestSnapshot))
         .thenReturn(IdempotencyClaimStatus.CLAIMED);
@@ -125,13 +158,7 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
         .release(requestSnapshot);
 
     Assertions.assertThatThrownBy(
-            () ->
-                useCase.execute(
-                    command(
-                        requestSnapshot,
-                        () -> {
-                          throw actionFailure;
-                        })))
+            () -> useCase.execute(command))
         .isSameAs(actionFailure)
         .satisfies(
             failure ->
@@ -142,13 +169,4 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
         .release(requestSnapshot);
   }
 
-  private ExecuteIdempotentSynchronousCommand<String> command(
-      final IdempotencyRequest requestSnapshot,
-      final java.util.function.Supplier<String> commandAction) {
-    return ExecuteIdempotentSynchronousCommand.<String>builder()
-        .requestSnapshot(requestSnapshot)
-        .action(commandAction)
-        .resultType(String.class)
-        .build();
-  }
 }

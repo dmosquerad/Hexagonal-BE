@@ -25,6 +25,7 @@ import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequest
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationVo;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig.RestBeanNaming;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.*;
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Objects;
@@ -57,6 +58,8 @@ public class UserControllerAdapterImpl {
   private final UserRequestDtoMapper userRequestDtoMapper;
   private final UserResponseDtoMapper userResponseDtoMapper;
 
+  private final HttpServletRequest httpServletRequest;
+
   @Qualifier(RestBeanNaming.REST_CLOCK)
   private final Clock clock;
 
@@ -82,8 +85,8 @@ public class UserControllerAdapterImpl {
               .requestSnapshot(
                   IdempotencyRequest.builder()
                       .idempotencyId(idempotencyKey)
-                      .method("POST")
-                      .path("/users")
+                      .method(httpServletRequest.getMethod())
+                      .path(getRequestPath())
                       .body(
                           IdempotencyRequest.RequestBody.builder()
                               .email(userCreateDto.getEmail())
@@ -128,8 +131,8 @@ public class UserControllerAdapterImpl {
               .requestSnapshot(
                   IdempotencyRequest.builder()
                       .idempotencyId(idempotencyKey)
-                      .method("PATCH")
-                      .path("/users/" + userUuid)
+                      .method(httpServletRequest.getMethod())
+                      .path(getRequestPath())
                       .body(
                           IdempotencyRequest.RequestBody.builder()
                               .email(userPatchDto.getEmail())
@@ -145,6 +148,11 @@ public class UserControllerAdapterImpl {
         userRequestDtoMapper.toPatchUserCommand(userUuid, userPatchDto);
     return userResponseDtoMapper.toUserResponseDto(
         patchUserUseCaseImpl.execute(command), OffsetDateTime.now(clock));
+  }
+
+  private String getRequestPath() {
+    final String requestUri = httpServletRequest.getRequestURI();
+    return requestUri.substring(httpServletRequest.getContextPath().length());
   }
 
   public void headUserByUuid(final UUID userUuid) {

@@ -78,7 +78,7 @@ class InboxProcessServiceTestIT {
 
   @Test
   void processShouldDispatchUpdateCommandFromStoredPayload() {
-    final UUID userId = UUID.randomUUID();
+    final UUID userId = UUID.fromString("00000000-0000-0000-0000-000000000013");
     final UserUpdatedData userUpdatedData = new UserUpdatedData();
     userUpdatedData.setUserId(userId);
     userUpdatedData.setName("Updated User");
@@ -107,7 +107,7 @@ class InboxProcessServiceTestIT {
 
   @Test
   void processShouldDispatchDeleteCommandFromStoredPayload() {
-    final UUID userId = UUID.randomUUID();
+    final UUID userId = UUID.fromString("00000000-0000-0000-0000-000000000014");
     final UserDeletedData userDeletedData = new UserDeletedData();
     userDeletedData.setUserId(userId);
 

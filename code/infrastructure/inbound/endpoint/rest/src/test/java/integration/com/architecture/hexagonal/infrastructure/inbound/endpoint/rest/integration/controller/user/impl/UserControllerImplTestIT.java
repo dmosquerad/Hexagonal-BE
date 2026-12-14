@@ -74,8 +74,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 })
 class UserControllerImplTestIT {
 
-  static final UUID IDEMPOTENCY_KEY = UUID.fromString("00000000-0000-0000-0000-000000000001");
-
   @Autowired
   MockMvc mockMvc;
 
@@ -165,6 +163,7 @@ class UserControllerImplTestIT {
 
   @Test
   void createUserShouldReturnOkWhenRequestIsValid() throws Exception {
+    final UUID idempotencyKey = UUID.fromString("00000000-0000-0000-0000-000000000061");
     final UserCreateDto createUserRequest = userCreateDtoJson
         .readObject(userRequestResource.createUser);
     final UserResponseDto createUserResponse = userResponseDtoJson
@@ -175,7 +174,7 @@ class UserControllerImplTestIT {
 
     mockMvc.perform(
             MockMvcRequestBuilders.post("/users")
-                .header("Idempotency-Key", IDEMPOTENCY_KEY)
+                .header("Idempotency-Key", idempotencyKey)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
                 .content(userCreateDtoJson.write(createUserRequest).getJson()))
@@ -183,13 +182,13 @@ class UserControllerImplTestIT {
         .andExpect(MockMvcResultMatchers.content()
             .json(userResponseDtoJson.write(createUserResponse).getJson()));
 
-    Mockito.verify(userControllerImpl).createUser(createUserRequest, IDEMPOTENCY_KEY);
-    Mockito.verify(userControllerAdapterImpl).createUser(createUserRequest, IDEMPOTENCY_KEY);
+    Mockito.verify(userControllerImpl).createUser(createUserRequest, idempotencyKey);
+    Mockito.verify(userControllerAdapterImpl).createUser(createUserRequest, idempotencyKey);
     Mockito.verify(processIdempotentSynchronousUseCaseImpl)
         .execute(
             Mockito.argThat(
                 command ->
-                    command.requestSnapshot().idempotencyId().equals(IDEMPOTENCY_KEY)
+                    command.requestSnapshot().idempotencyId().equals(idempotencyKey)
                         && command.resultType().equals(UserResponseDto.class)
                     && command.requestSnapshot().method().equals("POST")
                     && command.requestSnapshot().path().equals("/users")
@@ -404,11 +403,12 @@ class UserControllerImplTestIT {
 
   @Test
   void patchUserByUuidShouldCaptureRequestWhenIdempotencyKeyIsProvided() throws Exception {
+    final UUID idempotencyKey = UUID.fromString("00000000-0000-0000-0000-000000000062");
     final UserPatchDto patchUserByUuidRequest =
         userPatchDtoJson.readObject(userRequestResource.patchUserByUuid);
     final UserResponseDto patchUserByUuidResponse =
         userResponseDtoJson.readObject(userResponseResource.patchUserByUuid);
-    final UUID userUuid = UUID.randomUUID();
+    final UUID userUuid = UUID.fromString("00000000-0000-0000-0000-000000000063");
 
     Mockito.when(processIdempotentSynchronousUseCaseImpl.execute(Mockito.any()))
         .thenReturn(patchUserByUuidResponse);
@@ -416,7 +416,7 @@ class UserControllerImplTestIT {
     mockMvc
         .perform(
             MockMvcRequestBuilders.patch("/users/{userUuid}", userUuid)
-                .header("Idempotency-Key", IDEMPOTENCY_KEY)
+                .header("Idempotency-Key", idempotencyKey)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
                 .content(userPatchDtoJson.write(patchUserByUuidRequest).getJson()))
@@ -426,14 +426,14 @@ class UserControllerImplTestIT {
                 .json(userResponseDtoJson.write(patchUserByUuidResponse).getJson()));
 
     Mockito.verify(userControllerImpl)
-        .patchUserByUuid(userUuid, patchUserByUuidRequest, IDEMPOTENCY_KEY);
+        .patchUserByUuid(userUuid, patchUserByUuidRequest, idempotencyKey);
     Mockito.verify(userControllerAdapterImpl)
-        .patchUserByUuid(userUuid, patchUserByUuidRequest, IDEMPOTENCY_KEY);
+        .patchUserByUuid(userUuid, patchUserByUuidRequest, idempotencyKey);
     Mockito.verify(processIdempotentSynchronousUseCaseImpl)
         .execute(
             Mockito.argThat(
                 command ->
-                    command.requestSnapshot().idempotencyId().equals(IDEMPOTENCY_KEY)
+                    command.requestSnapshot().idempotencyId().equals(idempotencyKey)
                         && command.resultType().equals(UserResponseDto.class)
                         && command.requestSnapshot().method().equals("PATCH")
                         && command.requestSnapshot().path().equals("/users/" + userUuid)
@@ -523,6 +523,7 @@ class UserControllerImplTestIT {
 
   @Test
   void createUserShouldReturn400WhenEmailIsInvalid() throws Exception {
+    final UUID idempotencyKey = UUID.fromString("00000000-0000-0000-0000-000000000064");
     final UserCreateDto createUserRequest = userCreateDtoJson
         .readObject(userRequestResource.createUser);
     final ResponseErrorDto expected = ResponseErrorDtoTestDataBuilder.builder()
@@ -538,7 +539,7 @@ class UserControllerImplTestIT {
 
     mockMvc.perform(
             MockMvcRequestBuilders.post("/users")
-                .header("Idempotency-Key", IDEMPOTENCY_KEY)
+                .header("Idempotency-Key", idempotencyKey)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON)
                 .content(userCreateDtoJson.write(createUserRequest).getJson()))
@@ -546,7 +547,7 @@ class UserControllerImplTestIT {
         .andExpect(MockMvcResultMatchers.content()
             .json(responseErrorDtoJson.write(expected).getJson()));
 
-    Mockito.verify(userControllerImpl).createUser(Mockito.any(), Mockito.eq(IDEMPOTENCY_KEY));
+    Mockito.verify(userControllerImpl).createUser(Mockito.any(), Mockito.eq(idempotencyKey));
     Mockito.verify(processIdempotentSynchronousUseCaseImpl).execute(Mockito.any());
     Mockito.verify(clock).instant();
   }

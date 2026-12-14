@@ -56,6 +56,7 @@ class UserKafkaConsumerImplTestIT {
   void consumeUserCreatedShouldMapCommandWithoutPersistingInboxOnSuccess() {
     final UserCreatedPayload message =
         UserCreatedPayloadTestDataBuilder.builder().build().userCreatedPayload();
+    final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000031");
     Mockito.when(
             idempotencyRepositoryWritePort.claim(
                 message.getMessageHeader().getIdempotencyId()))
@@ -65,7 +66,7 @@ class UserKafkaConsumerImplTestIT {
         message,
         UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
         UserMessageConsumerBinding.USER_CREATE_EVENT.getBindingName(),
-        UUID.randomUUID(),
+        eventId,
         "1");
 
     final ArgumentCaptor<CreateUserCommand> commandCaptor =
@@ -86,6 +87,7 @@ class UserKafkaConsumerImplTestIT {
   void consumeUserCreatedShouldRegisterInboxWhenCommandExecutionFails() {
     final UserCreatedPayload message =
         UserCreatedPayloadTestDataBuilder.builder().build().userCreatedPayload();
+    final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000032");
     Mockito.when(
             idempotencyRepositoryWritePort.claim(
                 message.getMessageHeader().getIdempotencyId()))
@@ -97,7 +99,7 @@ class UserKafkaConsumerImplTestIT {
         message,
         UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
         UserMessageConsumerBinding.USER_CREATE_EVENT.getBindingName(),
-        UUID.randomUUID(),
+        eventId,
         "1");
 
     Mockito.verify(createUserUseCaseImpl).execute(Mockito.any(CreateUserCommand.class));
@@ -119,6 +121,7 @@ class UserKafkaConsumerImplTestIT {
   void consumeUserUpdatedShouldMapCommandWithoutPersistingInboxOnSuccess() {
     final UserUpdatedPayload message =
         UserUpdatedPayloadTestDataBuilder.builder().build().userUpdatedPayload();
+    final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000033");
     Mockito.when(
             idempotencyRepositoryWritePort.claim(
                 message.getMessageHeader().getIdempotencyId()))
@@ -129,7 +132,7 @@ class UserKafkaConsumerImplTestIT {
         UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
         message.getData_().getUserId(),
         UserMessageConsumerBinding.USER_UPDATE_EVENT.getBindingName(),
-        UUID.randomUUID(),
+        eventId,
         "1");
 
     final ArgumentCaptor<UpdateUserCommand> commandCaptor =
@@ -151,6 +154,7 @@ class UserKafkaConsumerImplTestIT {
   void consumeUserUpdatedShouldRegisterInboxWhenCommandExecutionFails() {
     final UserUpdatedPayload message =
         UserUpdatedPayloadTestDataBuilder.builder().build().userUpdatedPayload();
+    final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000034");
     Mockito.when(
             idempotencyRepositoryWritePort.claim(
                 message.getMessageHeader().getIdempotencyId()))
@@ -163,7 +167,7 @@ class UserKafkaConsumerImplTestIT {
         UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
         message.getData_().getUserId(),
         UserMessageConsumerBinding.USER_UPDATE_EVENT.getBindingName(),
-        UUID.randomUUID(),
+        eventId,
         "1");
 
     Mockito.verify(updateUserUseCaseImpl).execute(Mockito.any(UpdateUserCommand.class));
@@ -187,6 +191,7 @@ class UserKafkaConsumerImplTestIT {
   void consumeUserDeletedShouldMapCommandWithoutPersistingInboxOnSuccess() {
     final UserDeletedPayload message =
         UserDeletedPayloadTestDataBuilder.builder().build().userDeletedPayload();
+    final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000035");
     Mockito.when(
             idempotencyRepositoryWritePort.claim(
                 message.getMessageHeader().getIdempotencyId()))
@@ -197,7 +202,7 @@ class UserKafkaConsumerImplTestIT {
         UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
         message.getData_().getUserId(),
         UserMessageConsumerBinding.USER_DELETE_EVENT.getBindingName(),
-        UUID.randomUUID(),
+        eventId,
         "1");
 
     final ArgumentCaptor<DeleteUserCommand> commandCaptor =
@@ -215,6 +220,7 @@ class UserKafkaConsumerImplTestIT {
   void consumeUserDeletedShouldRegisterInboxWhenCommandExecutionFails() {
     final UserDeletedPayload message =
         UserDeletedPayloadTestDataBuilder.builder().build().userDeletedPayload();
+    final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000036");
     Mockito.when(
             idempotencyRepositoryWritePort.claim(
                 message.getMessageHeader().getIdempotencyId()))
@@ -227,7 +233,7 @@ class UserKafkaConsumerImplTestIT {
         UserEventsConsumer.USER_EVENTS_TOPIC_ADDRESS,
         message.getData_().getUserId(),
         UserMessageConsumerBinding.USER_DELETE_EVENT.getBindingName(),
-        UUID.randomUUID(),
+        eventId,
         "1");
 
     Mockito.verify(deleteUserUseCaseImpl).execute(Mockito.any(DeleteUserCommand.class));

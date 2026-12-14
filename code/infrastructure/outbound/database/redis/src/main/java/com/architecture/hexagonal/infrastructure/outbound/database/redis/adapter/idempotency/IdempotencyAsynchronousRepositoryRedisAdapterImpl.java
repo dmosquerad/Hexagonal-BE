@@ -1,6 +1,8 @@
 package com.architecture.hexagonal.infrastructure.outbound.database.redis.adapter.idempotency;
 
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyTtlConfigurationVo;
+import com.architecture.hexagonal.domain.port.out.configuration.IdempotencyConfigurationPort;
 import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencyAsynchronousRepositoryPort;
 import java.util.UUID;
 import lombok.NonNull;
@@ -17,6 +19,7 @@ public class IdempotencyAsynchronousRepositoryRedisAdapterImpl
 
   private final StringRedisTemplate stringRedisTemplate;
   private final RedisTemplate<String, Object> idempotencyResultRedisTemplate;
+  private final IdempotencyConfigurationPort idempotencyConfigurationPort;
 
   @Override
   public IdempotencyClaimStatus claim(final @NonNull UUID idempotencyId) {
@@ -24,7 +27,9 @@ public class IdempotencyAsynchronousRepositoryRedisAdapterImpl
     final String key = IdempotencyRedisSupport.key(idempotencyId);
     final Boolean claimed =
         valueOperations.setIfAbsent(
-            key, IdempotencyClaimStatus.PROCESSING.name(), IdempotencyRedisSupport.PROCESSING_TTL);
+            key,
+            IdempotencyClaimStatus.PROCESSING.name(),
+            idempotencyConfigurationPort.getTtlConfiguration().processingTtl());
     if (claimed == null) {
       throw new IllegalStateException(IdempotencyRedisSupport.CLAIM_RESULT_MISSING_MESSAGE);
     }
@@ -43,9 +48,11 @@ public class IdempotencyAsynchronousRepositoryRedisAdapterImpl
   public void complete(final @NonNull UUID idempotencyId) {
     idempotencyResultRedisTemplate.delete(IdempotencyRedisSupport.resultKey(idempotencyId));
     final String key = IdempotencyRedisSupport.key(idempotencyId);
+    final IdempotencyTtlConfigurationVo ttlConfiguration =
+        idempotencyConfigurationPort.getTtlConfiguration();
     stringRedisTemplate
         .opsForValue()
-        .set(key, IdempotencyClaimStatus.COMPLETED.name(), IdempotencyRedisSupport.COMPLETED_TTL);
+        .set(key, IdempotencyClaimStatus.COMPLETED.name(), ttlConfiguration.completedTtl());
   }
 
   @Override

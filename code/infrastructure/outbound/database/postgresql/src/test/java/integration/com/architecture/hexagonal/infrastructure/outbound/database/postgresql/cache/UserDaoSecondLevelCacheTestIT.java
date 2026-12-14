@@ -5,12 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.architecture.hexagonal.infrastructure.outbound.database.postgresql.config.PostgresqlIT;
 import com.architecture.hexagonal.infrastructure.outbound.database.postgresql.config.PostgresqlTestApplication;
 import com.architecture.hexagonal.infrastructure.outbound.database.postgresql.data.UserDao;
+import com.architecture.hexagonal.infrastructure.outbound.database.postgresql.testutils.data.UserDaoTestDataBuilder;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import java.util.UUID;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,15 +22,15 @@ class UserDaoSecondLevelCacheTestIT extends PostgresqlIT {
 
   @Autowired EntityManagerFactory entityManagerFactory;
 
-  UserDao expectedUser;
-  UUID userId;
-  Statistics statistics;
-
-  @BeforeEach
-  void persistUserAndClearCache() {
-    expectedUser = new UserDao();
-    expectedUser.setName("cache-test");
-    expectedUser.setEmail("cache-test-" + UUID.randomUUID() + "@example.com");
+  @Test
+  void shouldLoadUserFromDatabaseOnSecondLevelCacheMiss() {
+    final UserDao expectedUser =
+        UserDaoTestDataBuilder.builder()
+            .userId(null)
+            .name("cache-test")
+            .email("cache-test-miss@example.com")
+            .build()
+            .userDao();
 
     final EntityManager persistEntityManager = entityManagerFactory.createEntityManager();
     try {
@@ -41,14 +41,11 @@ class UserDaoSecondLevelCacheTestIT extends PostgresqlIT {
       persistEntityManager.close();
     }
 
-    userId = expectedUser.getUserId();
-    statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+    final UUID userId = expectedUser.getUserId();
+    final Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
     entityManagerFactory.getCache().evict(UserDao.class, userId);
     statistics.clear();
-  }
 
-  @Test
-  void shouldLoadUserFromDatabaseOnSecondLevelCacheMiss() {
     final EntityManager firstReadEntityManager = entityManagerFactory.createEntityManager();
     final UserDao firstRead;
     try {
@@ -65,6 +62,28 @@ class UserDaoSecondLevelCacheTestIT extends PostgresqlIT {
 
   @Test
   void shouldReturnUserFromSecondLevelCacheInAnotherPersistenceContext() {
+    final UserDao expectedUser =
+        UserDaoTestDataBuilder.builder()
+            .userId(null)
+            .name("cache-test")
+            .email("cache-test-hit@example.com")
+            .build()
+            .userDao();
+
+    final EntityManager persistEntityManager = entityManagerFactory.createEntityManager();
+    try {
+      persistEntityManager.getTransaction().begin();
+      persistEntityManager.persist(expectedUser);
+      persistEntityManager.getTransaction().commit();
+    } finally {
+      persistEntityManager.close();
+    }
+
+    final UUID userId = expectedUser.getUserId();
+    final Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+    entityManagerFactory.getCache().evict(UserDao.class, userId);
+    statistics.clear();
+
     final EntityManager firstReadEntityManager = entityManagerFactory.createEntityManager();
     try {
       firstReadEntityManager.getTransaction().begin();
@@ -92,6 +111,28 @@ class UserDaoSecondLevelCacheTestIT extends PostgresqlIT {
 
   @Test
   void shouldRefreshCachedUserAfterUpdate() {
+    final UserDao expectedUser =
+        UserDaoTestDataBuilder.builder()
+            .userId(null)
+            .name("cache-test")
+            .email("cache-test-update@example.com")
+            .build()
+            .userDao();
+
+    final EntityManager persistEntityManager = entityManagerFactory.createEntityManager();
+    try {
+      persistEntityManager.getTransaction().begin();
+      persistEntityManager.persist(expectedUser);
+      persistEntityManager.getTransaction().commit();
+    } finally {
+      persistEntityManager.close();
+    }
+
+    final UUID userId = expectedUser.getUserId();
+    final Statistics statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+    entityManagerFactory.getCache().evict(UserDao.class, userId);
+    statistics.clear();
+
     final EntityManager firstReadEntityManager = entityManagerFactory.createEntityManager();
     final UserDao firstRead;
     try {
@@ -113,7 +154,13 @@ class UserDaoSecondLevelCacheTestIT extends PostgresqlIT {
       updateEntityManager.close();
     }
 
-    expectedUser.setName("updated-cache-test");
+    final UserDao updatedExpectedUser =
+        UserDaoTestDataBuilder.builder()
+            .userId(userId)
+            .name("updated-cache-test")
+            .email("cache-test-update@example.com")
+            .build()
+            .userDao();
 
     final EntityManager updatedReadEntityManager = entityManagerFactory.createEntityManager();
     final UserDao updatedRead;
@@ -125,6 +172,6 @@ class UserDaoSecondLevelCacheTestIT extends PostgresqlIT {
       updatedReadEntityManager.close();
     }
 
-    assertThat(updatedRead).usingRecursiveComparison().isEqualTo(expectedUser);
+    assertThat(updatedRead).usingRecursiveComparison().isEqualTo(updatedExpectedUser);
   }
 }

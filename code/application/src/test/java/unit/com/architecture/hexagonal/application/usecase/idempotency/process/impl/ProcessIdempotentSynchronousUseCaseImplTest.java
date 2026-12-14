@@ -21,8 +21,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class ProcessIdempotentSynchronousUseCaseImplTest {
 
-  static final String RESULT = "result";
-
   @Mock IdempotencySynchronousServiceImpl idempotencySynchronousServiceImpl;
 
   ProcessIdempotentSynchronousUseCaseImpl<String> useCase;
@@ -34,22 +32,24 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
 
   @Test
   void executeShouldStoreAndReturnActionResult() {
+    final String result = "result";
     final ExecuteIdempotentSynchronousCommand<String> command =
         ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
-            .action(() -> RESULT)
+            .action(() -> result)
             .build()
             .executeIdempotentSynchronousCommand();
     when(idempotencySynchronousServiceImpl.claim(command.requestSnapshot()))
         .thenReturn(IdempotencyClaimStatus.CLAIMED);
 
-    assertThat(useCase.execute(command)).isEqualTo(RESULT);
+    assertThat(useCase.execute(command)).isEqualTo(result);
 
     verify(idempotencySynchronousServiceImpl).saveRequestSnapshot(command.requestSnapshot());
-    verify(idempotencySynchronousServiceImpl).complete(command.requestSnapshot(), RESULT);
+    verify(idempotencySynchronousServiceImpl).complete(command.requestSnapshot(), result);
   }
 
   @Test
   void executeShouldReplayStoredObjectForCompletedClaim() {
+    final String result = "result";
     final ExecuteIdempotentSynchronousCommand<String> command =
         ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
             .action(
@@ -62,9 +62,9 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
         .thenReturn(IdempotencyClaimStatus.COMPLETED);
     when(idempotencySynchronousServiceImpl.getCompletedResult(
             command.requestSnapshot(), String.class))
-        .thenReturn(RESULT);
+        .thenReturn(result);
 
-    assertThat(useCase.execute(command)).isEqualTo(RESULT);
+    assertThat(useCase.execute(command)).isEqualTo(result);
   }
 
   @Test

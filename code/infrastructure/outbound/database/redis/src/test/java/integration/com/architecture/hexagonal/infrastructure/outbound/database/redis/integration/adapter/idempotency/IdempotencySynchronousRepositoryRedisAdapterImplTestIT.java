@@ -2,10 +2,13 @@ package com.architecture.hexagonal.infrastructure.outbound.database.redis.integr
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
 
+import com.architecture.hexagonal.domain.databuilder.model.vo.idempotency.IdempotencyTtlConfigurationVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
 import com.architecture.hexagonal.domain.databuilder.model.vo.idempotency.IdempotencyRequestTestDataBuilder;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequest;
+import com.architecture.hexagonal.domain.port.out.configuration.IdempotencyConfigurationPort;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.adapter.idempotency.IdempotencySynchronousRepositoryRedisAdapterImpl;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisIT;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisTestApplication;
@@ -17,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest(
     classes = {RedisTestApplication.class, IdempotencySynchronousRepositoryRedisAdapterImpl.class})
@@ -28,10 +32,21 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   @Autowired private RedisTemplate<String, Object> idempotencyResultRedisTemplate;
 
+  @MockitoBean private IdempotencyConfigurationPort idempotencyConfigurationPort;
+
   @Test
   void claimShouldPersistRequestSnapshotAndReturnClaimed() {
-    final UUID idempotencyId = UUID.randomUUID();
-    final IdempotencyRequest requestSnapshot = requestSnapshot(idempotencyId);
+    final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000081");
+    when(idempotencyConfigurationPort.getTtlConfiguration())
+        .thenReturn(
+            IdempotencyTtlConfigurationVoTestDataBuilder.builder()
+                .build()
+                .idempotencyTtlConfigurationVo());
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder()
+            .idempotencyId(idempotencyId)
+            .build()
+            .idempotencyRequest();
 
     assertThat(redisAdapter.claim(requestSnapshot))
         .isEqualTo(IdempotencyClaimStatus.CLAIMED);
@@ -56,8 +71,12 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   @Test
   void claimShouldReturnProcessingForMatchingRequest() {
-    final UUID idempotencyId = UUID.randomUUID();
-    final IdempotencyRequest requestSnapshot = requestSnapshot(idempotencyId);
+    final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000082");
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder()
+            .idempotencyId(idempotencyId)
+            .build()
+            .idempotencyRequest();
     stringRedisTemplate
         .opsForValue()
         .set(key(requestSnapshot), IdempotencyClaimStatus.PROCESSING.name());
@@ -68,8 +87,12 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   @Test
   void claimShouldReplayMatchingLegacyEntry() {
-    final UUID idempotencyId = UUID.randomUUID();
-    final IdempotencyRequest requestSnapshot = requestSnapshot(idempotencyId);
+    final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000083");
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder()
+            .idempotencyId(idempotencyId)
+            .build()
+            .idempotencyRequest();
     final String legacyKey = RedisIdempotencyNames.KEY_PREFIX_ASYNCHRONOUS + idempotencyId;
     stringRedisTemplate
         .opsForValue()
@@ -88,9 +111,23 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   @Test
   void claimShouldStoreDistinctRequestsUnderCompositeKeys() {
-    final UUID idempotencyId = UUID.randomUUID();
-    final IdempotencyRequest requestSnapshot = requestSnapshot(idempotencyId);
-    final IdempotencyRequest otherRequestSnapshot = otherRequestSnapshot(idempotencyId);
+    final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000084");
+    when(idempotencyConfigurationPort.getTtlConfiguration())
+        .thenReturn(
+            IdempotencyTtlConfigurationVoTestDataBuilder.builder()
+                .build()
+                .idempotencyTtlConfigurationVo());
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder()
+            .idempotencyId(idempotencyId)
+            .build()
+            .idempotencyRequest();
+    final IdempotencyRequest otherRequestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder()
+            .idempotencyId(idempotencyId)
+            .email("other@example.com")
+            .build()
+            .idempotencyRequest();
     assertThat(redisAdapter.claim(requestSnapshot))
         .isEqualTo(IdempotencyClaimStatus.CLAIMED);
     redisAdapter.saveRequestSnapshot(requestSnapshot);
@@ -135,8 +172,12 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   @Test
   void claimShouldRejectUnknownStatus() {
-    final UUID idempotencyId = UUID.randomUUID();
-    final IdempotencyRequest requestSnapshot = requestSnapshot(idempotencyId);
+    final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000085");
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder()
+            .idempotencyId(idempotencyId)
+            .build()
+            .idempotencyRequest();
     stringRedisTemplate.opsForValue().set(key(requestSnapshot), "UNKNOWN");
 
     assertThatThrownBy(() -> redisAdapter.claim(requestSnapshot))
@@ -145,8 +186,17 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   @Test
   void completeShouldStoreAndReturnResult() {
-    final UUID idempotencyId = UUID.randomUUID();
-    final IdempotencyRequest requestSnapshot = requestSnapshot(idempotencyId);
+    final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000086");
+    when(idempotencyConfigurationPort.getTtlConfiguration())
+        .thenReturn(
+            IdempotencyTtlConfigurationVoTestDataBuilder.builder()
+                .build()
+                .idempotencyTtlConfigurationVo());
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder()
+            .idempotencyId(idempotencyId)
+            .build()
+            .idempotencyRequest();
     final String result = "stored-result";
 
     redisAdapter.claim(requestSnapshot);
@@ -160,7 +210,11 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   @Test
   void getCompletedResultShouldFailWhenNoResultWasStored() {
-    final IdempotencyRequest requestSnapshot = requestSnapshot(UUID.randomUUID());
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder()
+            .idempotencyId(UUID.fromString("00000000-0000-0000-0000-000000000087"))
+            .build()
+            .idempotencyRequest();
     assertThatThrownBy(
             () -> redisAdapter.getCompletedResult(requestSnapshot, String.class))
         .isInstanceOf(IllegalStateException.class);
@@ -168,8 +222,17 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   @Test
   void releaseShouldDeleteStatusAndResultKeys() {
-    final UUID idempotencyId = UUID.randomUUID();
-    final IdempotencyRequest requestSnapshot = requestSnapshot(idempotencyId);
+    final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000088");
+    when(idempotencyConfigurationPort.getTtlConfiguration())
+        .thenReturn(
+            IdempotencyTtlConfigurationVoTestDataBuilder.builder()
+                .build()
+                .idempotencyTtlConfigurationVo());
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.builder()
+            .idempotencyId(idempotencyId)
+            .build()
+            .idempotencyRequest();
     redisAdapter.claim(requestSnapshot);
     redisAdapter.saveRequestSnapshot(requestSnapshot);
     redisAdapter.complete(requestSnapshot, "stored-result");
@@ -183,21 +246,6 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
     assertThat(
             idempotencyResultRedisTemplate.hasKey(requestKey(requestSnapshot)))
         .isFalse();
-  }
-
-  private IdempotencyRequest requestSnapshot(final UUID idempotencyId) {
-    return IdempotencyRequestTestDataBuilder.builder()
-        .idempotencyId(idempotencyId)
-        .build()
-        .idempotencyRequest();
-  }
-
-  private IdempotencyRequest otherRequestSnapshot(final UUID idempotencyId) {
-    return IdempotencyRequestTestDataBuilder.builder()
-        .idempotencyId(idempotencyId)
-        .email("other@example.com")
-        .build()
-        .idempotencyRequest();
   }
 
   private String key(final IdempotencyRequest requestSnapshot) {

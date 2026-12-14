@@ -44,7 +44,7 @@ class InboxRepositoryReadMongodbAdapterImplTestIT extends MongodbIT {
 
   @Test
   void findByStatusAndAggregateTypeShouldReturnPendingInboxOrderedByCreatedAt() {
-    final UUID oldestMessageId = UUID.randomUUID();
+    final UUID oldestMessageId = UUID.fromString("00000000-0000-0000-0000-000000000101");
     final OffsetDateTime oldestCreatedAt = OffsetDateTime.parse("2026-10-13T10:15:30Z");
     final Inbox oldest =
         InboxTestDataBuilder.<Object>builder()
@@ -65,7 +65,7 @@ class InboxRepositoryReadMongodbAdapterImplTestIT extends MongodbIT {
             .processedAt(null)
             .build()
             .inbox();
-    final UUID newestMessageId = UUID.randomUUID();
+    final UUID newestMessageId = UUID.fromString("00000000-0000-0000-0000-000000000102");
     final OffsetDateTime newestCreatedAt = OffsetDateTime.parse("2026-10-13T10:17:30Z");
     final Inbox newest =
         InboxTestDataBuilder.<Object>builder()
@@ -86,7 +86,7 @@ class InboxRepositoryReadMongodbAdapterImplTestIT extends MongodbIT {
             .processedAt(null)
             .build()
             .inbox();
-    final UUID processedMessageId = UUID.randomUUID();
+    final UUID processedMessageId = UUID.fromString("00000000-0000-0000-0000-000000000103");
     final OffsetDateTime processedCreatedAt = OffsetDateTime.parse("2026-10-13T10:16:30Z");
     final Inbox processed =
         InboxTestDataBuilder.<Object>builder()
@@ -110,7 +110,7 @@ class InboxRepositoryReadMongodbAdapterImplTestIT extends MongodbIT {
             .inbox();
     inboxWriteMongodbRepository.save(
         InboxDaoTestDataBuilder.builder()
-            .inboxId(UUID.randomUUID())
+            .inboxId(UUID.fromString("00000000-0000-0000-0000-000000000104"))
             .aggregateId("user-123")
             .action(newest.action())
             .createdAt(
@@ -151,7 +151,7 @@ class InboxRepositoryReadMongodbAdapterImplTestIT extends MongodbIT {
 
     inboxWriteMongodbRepository.save(
         InboxDaoTestDataBuilder.builder()
-            .inboxId(UUID.randomUUID())
+            .inboxId(UUID.fromString("00000000-0000-0000-0000-000000000105"))
             .aggregateId("user-123")
             .action(processed.action())
             .status(processed.status())
@@ -193,7 +193,7 @@ class InboxRepositoryReadMongodbAdapterImplTestIT extends MongodbIT {
 
     inboxWriteMongodbRepository.save(
         InboxDaoTestDataBuilder.builder()
-            .inboxId(UUID.randomUUID())
+            .inboxId(UUID.fromString("00000000-0000-0000-0000-000000000106"))
             .aggregateId("user-123")
             .action(oldest.action())
             .createdAt(

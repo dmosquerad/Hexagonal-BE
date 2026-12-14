@@ -2,8 +2,11 @@ package com.architecture.hexagonal.infrastructure.outbound.database.redis.integr
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
 
+import com.architecture.hexagonal.domain.databuilder.model.vo.idempotency.IdempotencyTtlConfigurationVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
+import com.architecture.hexagonal.domain.port.out.configuration.IdempotencyConfigurationPort;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.adapter.idempotency.IdempotencyAsynchronousRepositoryRedisAdapterImpl;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisIT;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisTestApplication;
@@ -14,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest(
     classes = {RedisTestApplication.class, IdempotencyAsynchronousRepositoryRedisAdapterImpl.class})
@@ -27,9 +31,16 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   @Autowired private RedisTemplate<String, Object> idempotencyResultRedisTemplate;
 
+  @MockitoBean private IdempotencyConfigurationPort idempotencyConfigurationPort;
+
   @Test
   void claimShouldClaimNewIdempotencyKey() {
-    final UUID idempotencyId = UUID.randomUUID();
+    final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000091");
+    when(idempotencyConfigurationPort.getTtlConfiguration())
+        .thenReturn(
+            IdempotencyTtlConfigurationVoTestDataBuilder.builder()
+                .build()
+                .idempotencyTtlConfigurationVo());
 
     assertThat(redisAdapter.claim(idempotencyId)).isEqualTo(IdempotencyClaimStatus.CLAIMED);
     assertThat(stringRedisTemplate.opsForValue().get(key(idempotencyId)))
@@ -38,7 +49,12 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   @Test
   void claimShouldReturnExistingStatus() {
-    final UUID idempotencyId = UUID.randomUUID();
+    final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000092");
+    when(idempotencyConfigurationPort.getTtlConfiguration())
+        .thenReturn(
+            IdempotencyTtlConfigurationVoTestDataBuilder.builder()
+                .build()
+                .idempotencyTtlConfigurationVo());
     stringRedisTemplate
         .opsForValue()
         .set(key(idempotencyId), IdempotencyClaimStatus.PROCESSING.name());
@@ -48,7 +64,12 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   @Test
   void claimShouldRecognizeSynchronousCompletedStatus() {
-    final UUID idempotencyId = UUID.randomUUID();
+    final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000093");
+    when(idempotencyConfigurationPort.getTtlConfiguration())
+        .thenReturn(
+            IdempotencyTtlConfigurationVoTestDataBuilder.builder()
+                .build()
+                .idempotencyTtlConfigurationVo());
     stringRedisTemplate
         .opsForValue()
         .set(key(idempotencyId), IdempotencyClaimStatus.COMPLETED.name() + ":" + REQUEST_FINGERPRINT);
@@ -58,7 +79,12 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   @Test
   void claimShouldRejectUnknownStatus() {
-    final UUID idempotencyId = UUID.randomUUID();
+    final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000094");
+    when(idempotencyConfigurationPort.getTtlConfiguration())
+        .thenReturn(
+            IdempotencyTtlConfigurationVoTestDataBuilder.builder()
+                .build()
+                .idempotencyTtlConfigurationVo());
     stringRedisTemplate.opsForValue().set(key(idempotencyId), "UNKNOWN");
 
     assertThatThrownBy(() -> redisAdapter.claim(idempotencyId))
@@ -67,7 +93,12 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   @Test
   void completeShouldDeleteOldResultAndMarkKeyCompleted() {
-    final UUID idempotencyId = UUID.randomUUID();
+    final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000095");
+    when(idempotencyConfigurationPort.getTtlConfiguration())
+        .thenReturn(
+            IdempotencyTtlConfigurationVoTestDataBuilder.builder()
+                .build()
+                .idempotencyTtlConfigurationVo());
     idempotencyResultRedisTemplate.opsForValue().set(resultKey(idempotencyId), "stale");
 
     redisAdapter.complete(idempotencyId);
@@ -80,7 +111,12 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   @Test
   void completeShouldOverwriteLegacyStatusWithCompletedStatus() {
-    final UUID idempotencyId = UUID.randomUUID();
+    final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000096");
+    when(idempotencyConfigurationPort.getTtlConfiguration())
+        .thenReturn(
+            IdempotencyTtlConfigurationVoTestDataBuilder.builder()
+                .build()
+                .idempotencyTtlConfigurationVo());
     stringRedisTemplate
         .opsForValue()
         .set(key(idempotencyId), IdempotencyClaimStatus.PROCESSING.name() + ":" + REQUEST_FINGERPRINT);
@@ -93,7 +129,7 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   @Test
   void releaseShouldDeleteStatusAndResultKeys() {
-    final UUID idempotencyId = UUID.randomUUID();
+    final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000097");
     stringRedisTemplate.opsForValue().set(key(idempotencyId), IdempotencyClaimStatus.PROCESSING.name());
     idempotencyResultRedisTemplate.opsForValue().set(resultKey(idempotencyId), "stale");
 

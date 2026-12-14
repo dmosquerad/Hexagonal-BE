@@ -2,7 +2,6 @@ package com.architecture.hexagonal.infrastructure.outbound.database.redis.adapte
 
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.naming.RedisIdempotencyNames;
-import java.time.Duration;
 import java.util.UUID;
 
 final class IdempotencyRedisSupport {
@@ -13,8 +12,6 @@ final class IdempotencyRedisSupport {
       "Redis contains an unknown idempotency status";
   static final String COMPLETED_RESULT_MISSING_MESSAGE =
       "Redis does not contain a completed idempotency result";
-  static final Duration PROCESSING_TTL = Duration.ofSeconds(60);
-  static final Duration COMPLETED_TTL = Duration.ofHours(24);
   private static final String STATUS_SEPARATOR = ":";
 
   private IdempotencyRedisSupport() {}

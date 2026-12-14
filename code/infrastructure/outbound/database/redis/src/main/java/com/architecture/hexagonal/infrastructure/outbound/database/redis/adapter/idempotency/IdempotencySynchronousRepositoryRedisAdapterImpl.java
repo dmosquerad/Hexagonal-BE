@@ -2,6 +2,8 @@ package com.architecture.hexagonal.infrastructure.outbound.database.redis.adapte
 
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequest;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyTtlConfigurationVo;
+import com.architecture.hexagonal.domain.port.out.configuration.IdempotencyConfigurationPort;
 import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencySynchronousRepositoryPort;
 import java.util.UUID;
 import lombok.NonNull;
@@ -18,6 +20,7 @@ public class IdempotencySynchronousRepositoryRedisAdapterImpl
 
   private final StringRedisTemplate stringRedisTemplate;
   private final RedisTemplate<String, Object> idempotencyResultRedisTemplate;
+  private final IdempotencyConfigurationPort idempotencyConfigurationPort;
 
   @Override
   public IdempotencyClaimStatus claim(final @NonNull IdempotencyRequest requestSnapshot) {
@@ -41,7 +44,9 @@ public class IdempotencySynchronousRepositoryRedisAdapterImpl
 
     final Boolean claimed =
         valueOperations.setIfAbsent(
-            key, IdempotencyClaimStatus.PROCESSING.name(), IdempotencyRedisSupport.PROCESSING_TTL);
+            key,
+            IdempotencyClaimStatus.PROCESSING.name(),
+            idempotencyConfigurationPort.getTtlConfiguration().processingTtl());
     if (claimed == null) {
       throw new IllegalStateException(IdempotencyRedisSupport.CLAIM_RESULT_MISSING_MESSAGE);
     }
@@ -61,12 +66,14 @@ public class IdempotencySynchronousRepositoryRedisAdapterImpl
   public void saveRequestSnapshot(final @NonNull IdempotencyRequest requestSnapshot) {
     final UUID idempotencyId = requestSnapshot.idempotencyId();
     final String requestFingerprint = requestSnapshot.fingerprint();
+    final IdempotencyTtlConfigurationVo ttlConfiguration =
+        idempotencyConfigurationPort.getTtlConfiguration();
     idempotencyResultRedisTemplate
         .opsForValue()
         .set(
             IdempotencyRedisSupport.synchronousRequestKey(idempotencyId, requestFingerprint),
             requestSnapshot,
-            IdempotencyRedisSupport.COMPLETED_TTL);
+            ttlConfiguration.completedTtl());
   }
 
   @Override
@@ -74,18 +81,20 @@ public class IdempotencySynchronousRepositoryRedisAdapterImpl
       final @NonNull IdempotencyRequest requestSnapshot, final @NonNull T result) {
     final UUID idempotencyId = requestSnapshot.idempotencyId();
     final String requestFingerprint = requestSnapshot.fingerprint();
+    final IdempotencyTtlConfigurationVo ttlConfiguration =
+        idempotencyConfigurationPort.getTtlConfiguration();
     idempotencyResultRedisTemplate
         .opsForValue()
         .set(
             IdempotencyRedisSupport.synchronousResultKey(idempotencyId, requestFingerprint),
             result,
-            IdempotencyRedisSupport.COMPLETED_TTL);
+            ttlConfiguration.completedTtl());
     stringRedisTemplate
         .opsForValue()
         .set(
             IdempotencyRedisSupport.synchronousKey(idempotencyId, requestFingerprint),
             IdempotencyClaimStatus.COMPLETED.name(),
-            IdempotencyRedisSupport.COMPLETED_TTL);
+            ttlConfiguration.completedTtl());
   }
 
   @Override
