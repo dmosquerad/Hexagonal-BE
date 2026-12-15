@@ -83,15 +83,11 @@ public class UserControllerAdapterImpl {
       return processIdempotentSynchronousUseCaseImpl.execute(
           ExecuteIdempotentSynchronousCommand.<UserResponseDto>builder()
               .requestSnapshot(
-                  IdempotencyRequest.builder()
+                  IdempotencyRequest.<UserCreateDto>builder()
                       .idempotencyId(idempotencyKey)
                       .method(httpServletRequest.getMethod())
                       .path(getRequestPath())
-                      .body(
-                          IdempotencyRequest.RequestBody.builder()
-                              .email(userCreateDto.getEmail())
-                              .name(userCreateDto.getName())
-                              .build())
+                      .body(userCreateDto)
                       .build())
               .action(() -> createUser(userCreateDto))
               .resultType(UserResponseDto.class)
@@ -129,15 +125,11 @@ public class UserControllerAdapterImpl {
       return processIdempotentSynchronousUseCaseImpl.execute(
           ExecuteIdempotentSynchronousCommand.<UserResponseDto>builder()
               .requestSnapshot(
-                  IdempotencyRequest.builder()
+                  IdempotencyRequest.<UserPatchDto>builder()
                       .idempotencyId(idempotencyKey)
                       .method(httpServletRequest.getMethod())
                       .path(getRequestPath())
-                      .body(
-                          IdempotencyRequest.RequestBody.builder()
-                              .email(userPatchDto.getEmail())
-                              .name(userPatchDto.getName())
-                              .build())
+                      .body(userPatchDto)
                       .build())
               .action(() -> patchUserByUuid(userUuid, userPatchDto))
               .resultType(UserResponseDto.class)

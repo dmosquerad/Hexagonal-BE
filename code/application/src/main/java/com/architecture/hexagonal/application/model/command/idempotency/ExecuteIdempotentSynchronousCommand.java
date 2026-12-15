@@ -7,6 +7,6 @@ import lombok.Builder;
 
 @Builder
 public record ExecuteIdempotentSynchronousCommand<T>(
-    @NotNull IdempotencyRequest requestSnapshot,
+    @NotNull IdempotencyRequest<?> requestSnapshot,
     @NotNull Supplier<T> action,
     @NotNull Class<T> resultType) {}

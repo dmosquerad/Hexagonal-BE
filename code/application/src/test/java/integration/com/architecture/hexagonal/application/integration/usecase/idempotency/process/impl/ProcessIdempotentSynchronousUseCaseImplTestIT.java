@@ -52,8 +52,6 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
     Assertions.assertThat(useCase.execute(command)).isEqualTo(result);
 
     Mockito.verify(idempotencySynchronousRepositoryPort)
-        .saveRequestSnapshot(Mockito.eq(requestSnapshot));
-    Mockito.verify(idempotencySynchronousRepositoryPort)
         .complete(requestSnapshot, result);
   }
 

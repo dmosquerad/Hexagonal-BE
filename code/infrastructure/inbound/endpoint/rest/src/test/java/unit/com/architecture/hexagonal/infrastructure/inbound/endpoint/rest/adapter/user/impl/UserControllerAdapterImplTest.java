@@ -205,23 +205,15 @@ class UserControllerAdapterImplTest {
         ArgumentCaptor.forClass(ExecuteIdempotentSynchronousCommand.class);
     Mockito.verify(processIdempotentSynchronousUseCaseImpl, Mockito.times(2))
         .execute(commandCaptor.capture());
-    final IdempotencyRequest firstSnapshot = commandCaptor.getAllValues().get(0).requestSnapshot();
-    final IdempotencyRequest secondSnapshot = commandCaptor.getAllValues().get(1).requestSnapshot();
-    AssertionsForClassTypes.assertThat(firstSnapshot.fingerprint()).matches("[0-9a-f]{64}");
-    AssertionsForClassTypes.assertThat(secondSnapshot.fingerprint())
-        .isNotEqualTo(firstSnapshot.fingerprint());
-    AssertionsForClassTypes.assertThat(firstSnapshot.fingerprint())
-        .doesNotContain(firstRequest.getEmail())
-        .doesNotContain(firstRequest.getName());
+    final IdempotencyRequest<?> firstSnapshot =
+        commandCaptor.getAllValues().get(0).requestSnapshot();
+    final IdempotencyRequest<?> secondSnapshot =
+        commandCaptor.getAllValues().get(1).requestSnapshot();
     AssertionsForClassTypes.assertThat(firstSnapshot.idempotencyId()).isEqualTo(idempotencyKey);
     AssertionsForClassTypes.assertThat(firstSnapshot.method()).isEqualTo("POST");
     AssertionsForClassTypes.assertThat(firstSnapshot.path()).isEqualTo("/users");
-    AssertionsForClassTypes.assertThat(firstSnapshot.body().email())
-        .isEqualTo(firstRequest.getEmail());
-    AssertionsForClassTypes.assertThat(firstSnapshot.body().name())
-        .isEqualTo(firstRequest.getName());
-    AssertionsForClassTypes.assertThat(secondSnapshot.body().name())
-        .isEqualTo(secondRequest.getName());
+    AssertionsForClassTypes.assertThat(firstSnapshot.body()).isSameAs(firstRequest);
+    AssertionsForClassTypes.assertThat(secondSnapshot.body()).isSameAs(secondRequest);
   }
 
   @Test
@@ -583,10 +575,7 @@ class UserControllerAdapterImplTest {
     AssertionsForClassTypes.assertThat(command.requestSnapshot().method()).isEqualTo("PATCH");
     AssertionsForClassTypes.assertThat(command.requestSnapshot().path())
         .isEqualTo("/users/" + userUuid);
-    AssertionsForClassTypes.assertThat(command.requestSnapshot().body().email())
-        .isEqualTo(request.getEmail());
-    AssertionsForClassTypes.assertThat(command.requestSnapshot().body().name())
-        .isEqualTo(request.getName());
+    AssertionsForClassTypes.assertThat(command.requestSnapshot().body()).isSameAs(request);
   }
 
   @Test

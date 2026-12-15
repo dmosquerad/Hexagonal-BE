@@ -10,7 +10,7 @@ import lombok.Builder;
 public class ExecuteIdempotentSynchronousCommandTestDataBuilder {
 
   @Builder.Default
-  IdempotencyRequest requestSnapshot =
+  IdempotencyRequest<?> requestSnapshot =
       IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
 
   @Builder.Default Supplier<String> action = () -> "result";

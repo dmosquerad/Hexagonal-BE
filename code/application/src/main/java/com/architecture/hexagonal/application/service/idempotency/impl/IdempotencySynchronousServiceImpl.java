@@ -13,25 +13,21 @@ public class IdempotencySynchronousServiceImpl {
 
   private final IdempotencySynchronousRepositoryPort idempotencySynchronousRepositoryPort;
 
-  public IdempotencyClaimStatus claim(final @NonNull IdempotencyRequest requestSnapshot) {
+  public IdempotencyClaimStatus claim(final @NonNull IdempotencyRequest<?> requestSnapshot) {
     return idempotencySynchronousRepositoryPort.claim(requestSnapshot);
   }
 
-  public void saveRequestSnapshot(final @NonNull IdempotencyRequest requestSnapshot) {
-    idempotencySynchronousRepositoryPort.saveRequestSnapshot(requestSnapshot);
-  }
-
   public <T> void complete(
-      final @NonNull IdempotencyRequest requestSnapshot, final @NonNull T result) {
+      final @NonNull IdempotencyRequest<?> requestSnapshot, final @NonNull T result) {
     idempotencySynchronousRepositoryPort.complete(requestSnapshot, result);
   }
 
   public <T> T getCompletedResult(
-      final @NonNull IdempotencyRequest requestSnapshot, final @NonNull Class<T> resultType) {
+      final @NonNull IdempotencyRequest<?> requestSnapshot, final @NonNull Class<T> resultType) {
     return idempotencySynchronousRepositoryPort.getCompletedResult(requestSnapshot, resultType);
   }
 
-  public void release(final @NonNull IdempotencyRequest requestSnapshot) {
+  public void release(final @NonNull IdempotencyRequest<?> requestSnapshot) {
     idempotencySynchronousRepositoryPort.release(requestSnapshot);
   }
 }

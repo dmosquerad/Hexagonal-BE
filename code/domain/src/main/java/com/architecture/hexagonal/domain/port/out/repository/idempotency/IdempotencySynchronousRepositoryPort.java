@@ -6,14 +6,12 @@ import lombok.NonNull;
 
 public interface IdempotencySynchronousRepositoryPort {
 
-  IdempotencyClaimStatus claim(@NonNull IdempotencyRequest requestSnapshot);
+  IdempotencyClaimStatus claim(@NonNull IdempotencyRequest<?> requestSnapshot);
 
-  void saveRequestSnapshot(@NonNull IdempotencyRequest requestSnapshot);
-
-  <T> void complete(@NonNull IdempotencyRequest requestSnapshot, @NonNull T result);
+  <T> void complete(@NonNull IdempotencyRequest<?> requestSnapshot, @NonNull T result);
 
   <T> T getCompletedResult(
-      @NonNull IdempotencyRequest requestSnapshot, @NonNull Class<T> resultType);
+      @NonNull IdempotencyRequest<?> requestSnapshot, @NonNull Class<T> resultType);
 
-  void release(@NonNull IdempotencyRequest requestSnapshot);
+  void release(@NonNull IdempotencyRequest<?> requestSnapshot);
 }

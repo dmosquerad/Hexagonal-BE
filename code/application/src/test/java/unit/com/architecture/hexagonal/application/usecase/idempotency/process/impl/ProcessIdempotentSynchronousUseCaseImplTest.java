@@ -43,7 +43,6 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
 
     assertThat(useCase.execute(command)).isEqualTo(result);
 
-    verify(idempotencySynchronousServiceImpl).saveRequestSnapshot(command.requestSnapshot());
     verify(idempotencySynchronousServiceImpl).complete(command.requestSnapshot(), result);
   }
 

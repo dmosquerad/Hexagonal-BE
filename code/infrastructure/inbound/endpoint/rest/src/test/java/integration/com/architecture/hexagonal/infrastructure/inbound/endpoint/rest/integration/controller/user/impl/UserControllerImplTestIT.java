@@ -192,11 +192,7 @@ class UserControllerImplTestIT {
                         && command.resultType().equals(UserResponseDto.class)
                     && command.requestSnapshot().method().equals("POST")
                     && command.requestSnapshot().path().equals("/users")
-                    && command
-                        .requestSnapshot()
-                        .body()
-                        .email()
-                        .equals(createUserRequest.getEmail())
+                    && command.requestSnapshot().body().equals(createUserRequest)
                         && command.action() != null));
   }
 
@@ -440,8 +436,7 @@ class UserControllerImplTestIT {
                         && command
                             .requestSnapshot()
                             .body()
-                            .email()
-                            .equals(patchUserByUuidRequest.getEmail())
+                            .equals(patchUserByUuidRequest)
                         && command.action() != null));
   }
 

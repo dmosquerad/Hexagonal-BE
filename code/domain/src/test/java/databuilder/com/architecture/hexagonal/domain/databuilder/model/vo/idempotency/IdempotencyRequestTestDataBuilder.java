@@ -18,12 +18,12 @@ public class IdempotencyRequestTestDataBuilder {
 
   @Builder.Default private String name = "Test User";
 
-  public IdempotencyRequest idempotencyRequest() {
-    return IdempotencyRequest.builder()
+  public IdempotencyRequest<String> idempotencyRequest() {
+    return IdempotencyRequest.<String>builder()
         .idempotencyId(idempotencyId)
         .method(method)
         .path(path)
-        .body(IdempotencyRequest.RequestBody.builder().email(email).name(name).build())
+        .body(email + "|" + name)
         .build();
   }
 }

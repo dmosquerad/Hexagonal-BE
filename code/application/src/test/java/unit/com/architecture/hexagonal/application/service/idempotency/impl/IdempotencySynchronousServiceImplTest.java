@@ -28,15 +28,6 @@ class IdempotencySynchronousServiceImplTest {
   }
 
   @Test
-  void saveRequestSnapshotShouldDelegateToRepository() {
-    final IdempotencyRequest requestSnapshot =
-        IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
-    idempotencySynchronousServiceImpl.saveRequestSnapshot(requestSnapshot);
-
-    verify(idempotencySynchronousRepositoryPort).saveRequestSnapshot(requestSnapshot);
-  }
-
-  @Test
   void claimShouldDelegateToRepository() {
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();

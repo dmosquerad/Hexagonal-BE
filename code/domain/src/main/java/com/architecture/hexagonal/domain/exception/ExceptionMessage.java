@@ -13,4 +13,6 @@ public class ExceptionMessage {
       "Asynchronous operation is already being processed: ";
   public static final String SYNCHRONOUS_OPERATION_ALREADY_BEING_PROCESSED_MESSAGE =
       "Synchronous operation is already being processed: ";
+  public static final String IDEMPOTENCY_REQUEST_CONFLICT_MESSAGE =
+      "Idempotency key was already used with a different request";
 }
