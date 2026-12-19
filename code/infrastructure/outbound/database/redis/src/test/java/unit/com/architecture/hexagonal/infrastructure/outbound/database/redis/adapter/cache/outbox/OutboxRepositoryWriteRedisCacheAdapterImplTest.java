@@ -52,8 +52,9 @@ class OutboxRepositoryWriteRedisCacheAdapterImplTest {
 
     final Optional<Outbox> actual = adapter.claimPendingForProcessing(outbox);
 
-    Assertions.assertThat(actual).hasValueSatisfying(
-        result -> Assertions.assertThat(result).usingRecursiveComparison().isEqualTo(outbox));
+    Assertions.assertThat(actual)
+        .hasValueSatisfying(
+            result -> Assertions.assertThat(result).usingRecursiveComparison().isEqualTo(outbox));
     Mockito.verify(cacheRepository).claimPendingForProcessing(outboxDao);
     Mockito.verify(outboxRedisMapper).toOutboxDao(outbox);
     Mockito.verify(outboxRedisMapper).toOutbox(outboxDao);

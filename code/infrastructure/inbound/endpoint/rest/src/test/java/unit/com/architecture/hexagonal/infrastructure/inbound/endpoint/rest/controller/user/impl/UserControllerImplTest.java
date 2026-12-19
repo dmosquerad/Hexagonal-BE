@@ -45,20 +45,35 @@ class UserControllerImplTest {
   }
 
   @Test
-  void createUserShouldReturnAdapterResponse() {
+  void createUserShouldDelegateIdempotencyKeyToAdapter() {
+    final UUID idempotencyKey = UUID.fromString("00000000-0000-0000-0000-000000000041");
     final UserCreateDto request = new UserCreateDto();
     final UserResponseDto responseDto = new UserResponseDto();
-    Mockito.when(userControllerAdapterImpl.createUser(request)).thenReturn(responseDto);
+    Mockito.when(userControllerAdapterImpl.createUser(request, idempotencyKey))
+        .thenReturn(responseDto);
 
-    final ResponseEntity<UserResponseDto> response = userControllerImpl.createUser(request);
+    final ResponseEntity<UserResponseDto> response =
+        userControllerImpl.createUser(request, idempotencyKey);
 
     Assertions.assertThat(response).isEqualTo(ResponseEntity.ok(responseDto));
-    Mockito.verify(userControllerAdapterImpl).createUser(request);
+    Mockito.verify(userControllerAdapterImpl).createUser(request, idempotencyKey);
+  }
+
+  @Test
+  void createUserShouldReturnAdapterResponseWithoutIdempotencyKey() {
+    final UserCreateDto request = new UserCreateDto();
+    final UserResponseDto responseDto = new UserResponseDto();
+    Mockito.when(userControllerAdapterImpl.createUser(request, null)).thenReturn(responseDto);
+
+    final ResponseEntity<UserResponseDto> response = userControllerImpl.createUser(request, null);
+
+    Assertions.assertThat(response).isEqualTo(ResponseEntity.ok(responseDto));
+    Mockito.verify(userControllerAdapterImpl).createUser(request, null);
   }
 
   @Test
   void getUserByUuidShouldReturnAdapterResponse() {
-    final UUID userUuid = UUID.randomUUID();
+    final UUID userUuid = UUID.fromString("00000000-0000-0000-0000-000000000042");
     final UserResponseDto responseDto = new UserResponseDto();
     Mockito.when(userControllerAdapterImpl.getUserByUuid(userUuid)).thenReturn(responseDto);
 
@@ -70,7 +85,7 @@ class UserControllerImplTest {
 
   @Test
   void deleteUserByUuidShouldReturnAdapterResponse() {
-    final UUID userUuid = UUID.randomUUID();
+    final UUID userUuid = UUID.fromString("00000000-0000-0000-0000-000000000043");
     final UserResponseDto responseDto = new UserResponseDto();
     Mockito.when(userControllerAdapterImpl.deleteUserByUuid(userUuid)).thenReturn(responseDto);
 
@@ -82,7 +97,7 @@ class UserControllerImplTest {
 
   @Test
   void updateUserByUuidShouldReturnAdapterResponse() {
-    final UUID userUuid = UUID.randomUUID();
+    final UUID userUuid = UUID.fromString("00000000-0000-0000-0000-000000000044");
     final UserUpdateDto request = new UserUpdateDto();
     final UserResponseDto responseDto = new UserResponseDto();
     Mockito.when(userControllerAdapterImpl.updateUserByUuid(userUuid, request))
@@ -97,22 +112,23 @@ class UserControllerImplTest {
 
   @Test
   void patchUserByUuidShouldReturnAdapterResponse() {
-    final UUID userUuid = UUID.randomUUID();
+    final UUID userUuid = UUID.fromString("00000000-0000-0000-0000-000000000045");
+    final UUID idempotencyKey = UUID.fromString("00000000-0000-0000-0000-000000000046");
     final UserPatchDto request = new UserPatchDto();
     final UserResponseDto responseDto = new UserResponseDto();
-    Mockito.when(userControllerAdapterImpl.patchUserByUuid(userUuid, request))
+    Mockito.when(userControllerAdapterImpl.patchUserByUuid(userUuid, request, idempotencyKey))
         .thenReturn(responseDto);
 
     final ResponseEntity<UserResponseDto> response =
-        userControllerImpl.patchUserByUuid(userUuid, request);
+        userControllerImpl.patchUserByUuid(userUuid, request, idempotencyKey);
 
     Assertions.assertThat(response).isEqualTo(ResponseEntity.ok(responseDto));
-    Mockito.verify(userControllerAdapterImpl).patchUserByUuid(userUuid, request);
+    Mockito.verify(userControllerAdapterImpl).patchUserByUuid(userUuid, request, idempotencyKey);
   }
 
   @Test
   void headUserByUuidShouldReturnOkAfterAdapterCall() {
-    final UUID userUuid = UUID.randomUUID();
+    final UUID userUuid = UUID.fromString("00000000-0000-0000-0000-000000000047");
 
     final ResponseEntity<Void> response = userControllerImpl.headUserByUuid(userUuid);
 

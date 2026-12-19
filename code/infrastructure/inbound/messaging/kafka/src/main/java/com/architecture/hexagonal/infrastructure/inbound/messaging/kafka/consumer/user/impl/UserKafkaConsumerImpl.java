@@ -33,7 +33,6 @@ public class UserKafkaConsumerImpl implements UserEventsConsumer {
       final String xEventType,
       final UUID xEventId,
       final String xSchemaVersion) {
-
     userKafkaConsumerAdapterImpl.listenUserUpdated(userUpdatedMessage);
   }
 
@@ -45,7 +44,6 @@ public class UserKafkaConsumerImpl implements UserEventsConsumer {
       final String xEventType,
       final UUID xEventId,
       final String xSchemaVersion) {
-
     userKafkaConsumerAdapterImpl.listenUserDeleted(userDeletedMessage);
   }
 }

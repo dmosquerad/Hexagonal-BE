@@ -81,7 +81,7 @@ class InboxProcessServiceTest {
 
   @Test
   void processShouldDispatchUpdateCommandForPreviouslyStoredUserData() {
-    final UUID userId = UUID.randomUUID();
+    final UUID userId = UUID.fromString("00000000-0000-0000-0000-000000000011");
     final UserUpdatedData updatedData = new UserUpdatedData();
     updatedData.setUserId(userId);
     updatedData.setName("Updated Inbox User");
@@ -111,7 +111,7 @@ class InboxProcessServiceTest {
 
   @Test
   void processShouldDispatchDeleteCommandForPreviouslyStoredUserData() {
-    final UUID userId = UUID.randomUUID();
+    final UUID userId = UUID.fromString("00000000-0000-0000-0000-000000000012");
     final UserDeletedData deletedData = new UserDeletedData();
     deletedData.setUserId(userId);
 

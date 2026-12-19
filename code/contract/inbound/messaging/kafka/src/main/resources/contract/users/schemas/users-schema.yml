@@ -6,6 +6,7 @@ schemas:
     required:
       - messageId
       - messageDate
+      - idempotencyId
     properties:
       messageId:
         type: string
@@ -13,6 +14,9 @@ schemas:
       messageDate:
         type: string
         format: date-time
+      idempotencyId:
+        type: string
+        format: uuid
   UserCreated:
     title: UserCreated
     type: object

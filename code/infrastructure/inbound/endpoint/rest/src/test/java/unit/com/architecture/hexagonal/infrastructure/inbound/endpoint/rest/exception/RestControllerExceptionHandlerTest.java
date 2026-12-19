@@ -2,6 +2,7 @@ package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.exceptio
 
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.ResponseErrorDto;
 import com.architecture.hexagonal.domain.databuilder.model.vo.time.TestTime;
+import com.architecture.hexagonal.domain.exception.IdempotencyRequestConflictException;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.ResponseErrorDtoTestDataBuilder;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Clock;
@@ -80,6 +81,30 @@ class RestControllerExceptionHandlerTest {
         .usingRecursiveComparison()
         .isEqualTo(responseExpected);
 
+    Mockito.verify(clock).instant();
+  }
+
+  @Test
+  void handleIdempotencyRequestConflictExceptionShouldReturn409() {
+    final IdempotencyRequestConflictException ex =
+        new IdempotencyRequestConflictException("Idempotency key conflict");
+
+    final ResponseEntity<Object> response =
+        restControllerExceptionHandler.handleIdempotencyRequestConflictException(ex, null);
+
+    final ResponseErrorDto expected =
+        ResponseErrorDtoTestDataBuilder.builder()
+            .status(HttpStatus.CONFLICT.value())
+            .title(HttpStatus.CONFLICT.getReasonPhrase())
+            .detail(ex.getMessage())
+            .date(OffsetDateTime.now(TestTime.FIXED_CLOCK))
+            .build()
+            .responseErrorDto();
+
+    AssertionsForClassTypes.assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+    AssertionsForClassTypes.assertThat(response.getBody())
+        .usingRecursiveComparison()
+        .isEqualTo(expected);
     Mockito.verify(clock).instant();
   }
 

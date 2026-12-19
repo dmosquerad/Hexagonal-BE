@@ -38,7 +38,7 @@ class UserKafkaStreamConfigTest {
     final UserCreatedPayload payload =
         UserCreatedPayloadTestDataBuilder.builder().build().userCreatedPayload();
     final String eventType = UserMessageConsumerBinding.USER_CREATE_EVENT.getBindingName();
-    final UUID eventId = UUID.randomUUID();
+    final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000021");
     final String schemaVersion = "1";
     final Consumer<Message<UserCreatedPayload>> userCreate = userKafkaStreamConfig.userCreate();
 
@@ -63,7 +63,7 @@ class UserKafkaStreamConfigTest {
     final UserUpdatedPayload payload =
         UserUpdatedPayloadTestDataBuilder.builder().build().userUpdatedPayload();
     final String eventType = UserMessageConsumerBinding.USER_UPDATE_EVENT.getBindingName();
-    final UUID eventId = UUID.randomUUID();
+    final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000022");
     final String schemaVersion = "1";
     final Consumer<Message<UserUpdatedPayload>> userUpdate = userKafkaStreamConfig.userUpdate();
 
@@ -89,7 +89,7 @@ class UserKafkaStreamConfigTest {
     final UserDeletedPayload payload =
         UserDeletedPayloadTestDataBuilder.builder().build().userDeletedPayload();
     final String eventType = UserMessageConsumerBinding.USER_DELETE_EVENT.getBindingName();
-    final UUID eventId = UUID.randomUUID();
+    final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000023");
     final String schemaVersion = "1";
     final Consumer<Message<UserDeletedPayload>> userDelete = userKafkaStreamConfig.userDelete();
 
