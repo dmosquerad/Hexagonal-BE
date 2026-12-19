@@ -8,6 +8,7 @@ import com.architecture.hexagonal.application.model.command.user.UpdateUserComma
 import com.architecture.hexagonal.application.model.query.user.FindUserByUserIdQuery;
 import com.architecture.hexagonal.application.model.query.user.GetUsersFilteredQuery;
 import com.architecture.hexagonal.application.model.query.user.UserExistsQuery;
+import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencySynchronousServiceImpl;
 import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentSynchronousUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.delete.impl.DeleteUserUseCaseImpl;
@@ -55,6 +56,8 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.http.HttpStatus;
 
 @ExtendWith(MockitoExtension.class)
@@ -63,8 +66,12 @@ class UserControllerAdapterImplTest {
   @Mock private CreateUserUseCaseImpl createUserUseCaseImpl;
 
   @Mock
-  private ProcessIdempotentSynchronousUseCaseImpl<UserResponseDto>
-      processIdempotentSynchronousUseCaseImpl;
+  private ProcessIdempotentSynchronousUseCaseImpl<UserCreateDto, UserResponseDto>
+      createUserIdempotentUseCase;
+
+  @Mock
+  private ProcessIdempotentSynchronousUseCaseImpl<UserPatchDto, UserResponseDto>
+      patchUserIdempotentUseCase;
 
   @Mock private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
   @Mock private UpdateUserUseCaseImpl updateUserUseCaseImpl;
@@ -88,7 +95,8 @@ class UserControllerAdapterImplTest {
     userControllerAdapterImpl =
         new UserControllerAdapterImpl(
             createUserUseCaseImpl,
-            processIdempotentSynchronousUseCaseImpl,
+            createUserIdempotentUseCase,
+            patchUserIdempotentUseCase,
             deleteUserUseCaseImpl,
             updateUserUseCaseImpl,
             patchUserUseCaseImpl,
@@ -99,6 +107,29 @@ class UserControllerAdapterImplTest {
             userResponseDtoMapper,
             httpServletRequest,
             clock);
+  }
+
+  @Test
+  void springShouldInjectTheSameGenericUseCaseForBothRequestTypes() {
+    try (var context = new AnnotationConfigApplicationContext()) {
+      context.registerBean(
+          IdempotencySynchronousServiceImpl.class,
+          () -> Mockito.mock(IdempotencySynchronousServiceImpl.class));
+      context.registerBean(ProcessIdempotentSynchronousUseCaseImpl.class);
+      context.registerBean(TypedUseCaseDependencies.class);
+      context.refresh();
+
+      final TypedUseCaseDependencies dependencies = context.getBean(TypedUseCaseDependencies.class);
+      AssertionsForClassTypes.assertThat(dependencies.create())
+          .isSameAs(dependencies.patch());
+    }
+  }
+
+  record TypedUseCaseDependencies(
+      ProcessIdempotentSynchronousUseCaseImpl<UserCreateDto, UserResponseDto> create,
+      ProcessIdempotentSynchronousUseCaseImpl<UserPatchDto, UserResponseDto> patch) {
+    @Autowired
+    TypedUseCaseDependencies {}
   }
 
   @Test
@@ -195,7 +226,7 @@ class UserControllerAdapterImplTest {
     Mockito.when(httpServletRequest.getMethod()).thenReturn("POST");
     Mockito.when(httpServletRequest.getRequestURI()).thenReturn("/api/users");
     Mockito.when(httpServletRequest.getContextPath()).thenReturn("/api");
-    Mockito.when(processIdempotentSynchronousUseCaseImpl.execute(Mockito.any()))
+    Mockito.when(createUserIdempotentUseCase.execute(Mockito.any()))
         .thenReturn(response);
 
     userControllerAdapterImpl.createUser(firstRequest, idempotencyKey);
@@ -203,7 +234,7 @@ class UserControllerAdapterImplTest {
 
     final ArgumentCaptor<ExecuteIdempotentSynchronousCommand> commandCaptor =
         ArgumentCaptor.forClass(ExecuteIdempotentSynchronousCommand.class);
-    Mockito.verify(processIdempotentSynchronousUseCaseImpl, Mockito.times(2))
+    Mockito.verify(createUserIdempotentUseCase, Mockito.times(2))
         .execute(commandCaptor.capture());
     final IdempotencyRequest<?> firstSnapshot =
         commandCaptor.getAllValues().get(0).requestSnapshot();
@@ -557,7 +588,7 @@ class UserControllerAdapterImplTest {
     Mockito.when(httpServletRequest.getMethod()).thenReturn("PATCH");
     Mockito.when(httpServletRequest.getRequestURI()).thenReturn("/api/users/" + userUuid);
     Mockito.when(httpServletRequest.getContextPath()).thenReturn("/api");
-    Mockito.when(processIdempotentSynchronousUseCaseImpl.execute(Mockito.any()))
+    Mockito.when(patchUserIdempotentUseCase.execute(Mockito.any()))
         .thenReturn(response);
 
     final UserResponseDto actual =
@@ -565,8 +596,8 @@ class UserControllerAdapterImplTest {
 
     final ArgumentCaptor<ExecuteIdempotentSynchronousCommand> commandCaptor =
         ArgumentCaptor.forClass(ExecuteIdempotentSynchronousCommand.class);
-    Mockito.verify(processIdempotentSynchronousUseCaseImpl).execute(commandCaptor.capture());
-    final ExecuteIdempotentSynchronousCommand<UserResponseDto> command = commandCaptor.getValue();
+    Mockito.verify(patchUserIdempotentUseCase).execute(commandCaptor.capture());
+    final ExecuteIdempotentSynchronousCommand<?, UserResponseDto> command = commandCaptor.getValue();
     AssertionsForClassTypes.assertThat(actual).isSameAs(response);
     AssertionsForClassTypes.assertThat(command.requestSnapshot().idempotencyId())
         .isEqualTo(idempotencyKey);

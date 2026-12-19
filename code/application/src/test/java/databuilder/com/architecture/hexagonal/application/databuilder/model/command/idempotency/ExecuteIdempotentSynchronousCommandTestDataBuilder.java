@@ -10,15 +10,15 @@ import lombok.Builder;
 public class ExecuteIdempotentSynchronousCommandTestDataBuilder {
 
   @Builder.Default
-  IdempotencyRequest<?> requestSnapshot =
+  IdempotencyRequest<String> requestSnapshot =
       IdempotencyRequestTestDataBuilder.builder().build().idempotencyRequest();
 
   @Builder.Default Supplier<String> action = () -> "result";
 
   @Builder.Default Class<String> resultType = String.class;
 
-  public ExecuteIdempotentSynchronousCommand<String> executeIdempotentSynchronousCommand() {
-    return ExecuteIdempotentSynchronousCommand.<String>builder()
+  public ExecuteIdempotentSynchronousCommand<String, String> executeIdempotentSynchronousCommand() {
+    return ExecuteIdempotentSynchronousCommand.<String, String>builder()
         .requestSnapshot(requestSnapshot)
         .action(action)
         .resultType(resultType)

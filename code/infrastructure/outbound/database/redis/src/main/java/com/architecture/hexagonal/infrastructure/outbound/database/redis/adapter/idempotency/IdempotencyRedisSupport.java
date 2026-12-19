@@ -12,19 +12,6 @@ final class IdempotencyRedisSupport {
       "Redis did not return an idempotency claim result";
   static final String UNKNOWN_IDEMPOTENCY_STATUS_MESSAGE =
       "Redis contains an unknown idempotency status";
-  static final String COMPLETED_RESULT_MISSING_MESSAGE =
-      "Redis does not contain a completed idempotency result";
-  static final String REQUEST_SNAPSHOT_MISSING_MESSAGE =
-      "Redis does not contain the idempotency request snapshot";
-  static final String REQUEST_SNAPSHOT_TTL_UPDATE_FAILURE_MESSAGE =
-      "Redis did not update the idempotency request snapshot TTL";
-  static final String CLAIM_RETRY_EXHAUSTED_MESSAGE =
-      "Redis idempotency claim could not be completed after concurrent updates";
-  static final int MAX_CLAIM_ATTEMPTS = 5;
-  static final String REQUEST_FIELD_IDEMPOTENCY_ID = "idempotencyId";
-  static final String REQUEST_FIELD_METHOD = "method";
-  static final String REQUEST_FIELD_PATH = "path";
-  static final String REQUEST_FIELD_BODY = "body";
   private static final String STATUS_SEPARATOR = ":";
 
   static String key(final UUID idempotencyId) {
@@ -33,18 +20,6 @@ final class IdempotencyRedisSupport {
 
   static String resultKey(final UUID idempotencyId) {
     return key(idempotencyId) + RedisIdempotencyNames.KEY_SUFFIX_RESULT;
-  }
-
-  static String synchronousKey(final UUID idempotencyId) {
-    return RedisIdempotencyNames.KEY_PREFIX_SYNCHRONOUS + idempotencyId;
-  }
-
-  static String synchronousResultKey(final UUID idempotencyId) {
-    return synchronousKey(idempotencyId) + RedisIdempotencyNames.KEY_SUFFIX_RESULT;
-  }
-
-  static String synchronousRequestKey(final UUID idempotencyId) {
-    return synchronousKey(idempotencyId) + RedisIdempotencyNames.KEY_SUFFIX_REQUEST;
   }
 
   static StoredStatus parseStatus(final String storedValue) {

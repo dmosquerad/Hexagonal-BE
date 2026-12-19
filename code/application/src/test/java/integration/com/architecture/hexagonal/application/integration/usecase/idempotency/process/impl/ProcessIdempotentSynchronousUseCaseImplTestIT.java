@@ -23,7 +23,7 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
 
   @Mock private IdempotencySynchronousRepositoryPort idempotencySynchronousRepositoryPort;
 
-  private ProcessIdempotentSynchronousUseCaseImpl<String> useCase;
+  private ProcessIdempotentSynchronousUseCaseImpl<String,String> useCase;
 
   @BeforeEach
   void setUp() {
@@ -39,7 +39,7 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
             .build()
             .idempotencyRequest();
     final String result = "result";
-    final ExecuteIdempotentSynchronousCommand<String> command =
+    final ExecuteIdempotentSynchronousCommand<String,String> command =
         ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
             .requestSnapshot(requestSnapshot)
             .action(() -> result)
@@ -62,7 +62,7 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
             .build()
             .idempotencyRequest();
     final String result = "result";
-    final ExecuteIdempotentSynchronousCommand<String> command =
+    final ExecuteIdempotentSynchronousCommand<String,String> command =
         ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
             .requestSnapshot(requestSnapshot)
             .action(
@@ -91,7 +91,7 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
             .build()
             .idempotencyRequest();
     final String result = "result";
-    final ExecuteIdempotentSynchronousCommand<String> command =
+    final ExecuteIdempotentSynchronousCommand<String,String> command =
         ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
             .requestSnapshot(requestSnapshot)
             .action(() -> result)
@@ -115,7 +115,7 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
             .build()
             .idempotencyRequest();
     final String result = "result";
-    final ExecuteIdempotentSynchronousCommand<String> command =
+    final ExecuteIdempotentSynchronousCommand<String,String> command =
         ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
             .requestSnapshot(requestSnapshot)
             .action(() -> result)
@@ -139,7 +139,7 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
     final IllegalArgumentException actionFailure =
         new IllegalArgumentException("action failed");
     final IllegalStateException releaseFailure = new IllegalStateException("release failed");
-    final ExecuteIdempotentSynchronousCommand<String> command =
+    final ExecuteIdempotentSynchronousCommand<String,String> command =
         ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
             .requestSnapshot(requestSnapshot)
             .action(

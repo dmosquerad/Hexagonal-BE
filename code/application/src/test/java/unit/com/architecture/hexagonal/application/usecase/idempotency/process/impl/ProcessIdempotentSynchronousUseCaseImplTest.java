@@ -23,7 +23,7 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
 
   @Mock IdempotencySynchronousServiceImpl idempotencySynchronousServiceImpl;
 
-  ProcessIdempotentSynchronousUseCaseImpl<String> useCase;
+  ProcessIdempotentSynchronousUseCaseImpl<String, String> useCase;
 
   @BeforeEach
   void setUp() {
@@ -33,7 +33,7 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
   @Test
   void executeShouldStoreAndReturnActionResult() {
     final String result = "result";
-    final ExecuteIdempotentSynchronousCommand<String> command =
+    final ExecuteIdempotentSynchronousCommand<String, String> command =
         ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
             .action(() -> result)
             .build()
@@ -49,7 +49,7 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
   @Test
   void executeShouldReplayStoredObjectForCompletedClaim() {
     final String result = "result";
-    final ExecuteIdempotentSynchronousCommand<String> command =
+    final ExecuteIdempotentSynchronousCommand<String, String> command =
         ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
             .action(
                 () -> {
@@ -68,7 +68,7 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
 
   @Test
   void executeShouldRejectRequestAlreadyProcessing() {
-    final ExecuteIdempotentSynchronousCommand<String> command =
+    final ExecuteIdempotentSynchronousCommand<String, String> command =
         ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
             .build()
             .executeIdempotentSynchronousCommand();
@@ -85,7 +85,7 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
 
   @Test
   void executeShouldRejectUnsupportedClaimStatus() {
-    final ExecuteIdempotentSynchronousCommand<String> command =
+    final ExecuteIdempotentSynchronousCommand<String, String> command =
         ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
             .build()
             .executeIdempotentSynchronousCommand();
@@ -98,7 +98,7 @@ class ProcessIdempotentSynchronousUseCaseImplTest {
 
   @Test
   void executeShouldReleaseClaimAndRethrowWhenActionFails() {
-    final ExecuteIdempotentSynchronousCommand<String> command =
+    final ExecuteIdempotentSynchronousCommand<String, String> command =
         ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
             .action(
                 () -> {

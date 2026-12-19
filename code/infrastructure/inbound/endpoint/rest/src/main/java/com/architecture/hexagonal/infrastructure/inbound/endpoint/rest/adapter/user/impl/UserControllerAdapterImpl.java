@@ -40,8 +40,11 @@ public class UserControllerAdapterImpl {
 
   private final CreateUserUseCaseImpl createUserUseCaseImpl;
 
-  private final ProcessIdempotentSynchronousUseCaseImpl<UserResponseDto>
-      processIdempotentSynchronousUseCaseImpl;
+  private final ProcessIdempotentSynchronousUseCaseImpl<UserCreateDto, UserResponseDto>
+      createUserIdempotentUseCase;
+
+  private final ProcessIdempotentSynchronousUseCaseImpl<UserPatchDto, UserResponseDto>
+      patchUserIdempotentUseCase;
 
   private final DeleteUserUseCaseImpl deleteUserUseCaseImpl;
 
@@ -80,8 +83,8 @@ public class UserControllerAdapterImpl {
 
   public UserResponseDto createUser(final UserCreateDto userCreateDto, final UUID idempotencyKey) {
     if (Objects.nonNull(idempotencyKey)) {
-      return processIdempotentSynchronousUseCaseImpl.execute(
-          ExecuteIdempotentSynchronousCommand.<UserResponseDto>builder()
+      return createUserIdempotentUseCase.execute(
+          ExecuteIdempotentSynchronousCommand.<UserCreateDto, UserResponseDto>builder()
               .requestSnapshot(
                   IdempotencyRequest.<UserCreateDto>builder()
                       .idempotencyId(idempotencyKey)
@@ -122,8 +125,8 @@ public class UserControllerAdapterImpl {
   public UserResponseDto patchUserByUuid(
       final UUID userUuid, final UserPatchDto userPatchDto, final UUID idempotencyKey) {
     if (Objects.nonNull(idempotencyKey)) {
-      return processIdempotentSynchronousUseCaseImpl.execute(
-          ExecuteIdempotentSynchronousCommand.<UserResponseDto>builder()
+      return patchUserIdempotentUseCase.execute(
+          ExecuteIdempotentSynchronousCommand.<UserPatchDto, UserResponseDto>builder()
               .requestSnapshot(
                   IdempotencyRequest.<UserPatchDto>builder()
                       .idempotencyId(idempotencyKey)

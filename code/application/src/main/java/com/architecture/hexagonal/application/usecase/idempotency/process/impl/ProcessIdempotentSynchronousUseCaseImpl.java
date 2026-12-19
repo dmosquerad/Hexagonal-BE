@@ -13,13 +13,13 @@ import lombok.RequiredArgsConstructor;
 
 @ApplicationUseCase
 @RequiredArgsConstructor
-public class ProcessIdempotentSynchronousUseCaseImpl<T>
-    implements CommandBus<ExecuteIdempotentSynchronousCommand<T>, T> {
+public class ProcessIdempotentSynchronousUseCaseImpl<B, T>
+    implements CommandBus<ExecuteIdempotentSynchronousCommand<B, T>, T> {
 
   private final IdempotencySynchronousServiceImpl idempotencySynchronousServiceImpl;
 
   @Override
-  public T execute(final @NonNull ExecuteIdempotentSynchronousCommand<T> command) {
+  public T execute(final @NonNull ExecuteIdempotentSynchronousCommand<B, T> command) {
     final UUID idempotencyId = command.requestSnapshot().idempotencyId();
     final IdempotencyClaimStatus claimStatus =
         idempotencySynchronousServiceImpl.claim(command.requestSnapshot());

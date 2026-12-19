@@ -109,7 +109,9 @@ class UserControllerImplTestIT {
 
   @MockitoBean CreateUserUseCaseImpl createUserUseCaseImpl;
   @MockitoBean
-  ProcessIdempotentSynchronousUseCaseImpl<UserResponseDto> processIdempotentSynchronousUseCaseImpl;
+  ProcessIdempotentSynchronousUseCaseImpl<UserCreateDto, UserResponseDto> createUserIdempotentUseCase;
+  @MockitoBean
+  ProcessIdempotentSynchronousUseCaseImpl<UserPatchDto, UserResponseDto> patchUserIdempotentUseCase;
   @MockitoBean DeleteUserUseCaseImpl deleteUserUseCaseImpl;
   @MockitoBean UpdateUserUseCaseImpl updateUserUseCaseImpl;
   @MockitoBean PatchUserUseCaseImpl patchUserUseCaseImpl;
@@ -169,7 +171,7 @@ class UserControllerImplTestIT {
     final UserResponseDto createUserResponse = userResponseDtoJson
         .readObject(userResponseResource.createUser);
 
-    Mockito.when(processIdempotentSynchronousUseCaseImpl.execute(Mockito.any()))
+    Mockito.when(createUserIdempotentUseCase.execute(Mockito.any()))
         .thenReturn(createUserResponse);
 
     mockMvc.perform(
@@ -184,7 +186,7 @@ class UserControllerImplTestIT {
 
     Mockito.verify(userControllerImpl).createUser(createUserRequest, idempotencyKey);
     Mockito.verify(userControllerAdapterImpl).createUser(createUserRequest, idempotencyKey);
-    Mockito.verify(processIdempotentSynchronousUseCaseImpl)
+    Mockito.verify(createUserIdempotentUseCase)
         .execute(
             Mockito.argThat(
                 command ->
@@ -220,7 +222,7 @@ class UserControllerImplTestIT {
                 .json(userResponseDtoJson.write(createUserResponse).getJson()));
 
     Mockito.verify(userControllerImpl).createUser(createUserRequest, null);
-    Mockito.verifyNoInteractions(processIdempotentSynchronousUseCaseImpl);
+    Mockito.verifyNoInteractions(createUserIdempotentUseCase);
     Mockito.verify(createUserUseCaseImpl).execute(Mockito.any(CreateUserCommand.class));
   }
 
@@ -406,7 +408,7 @@ class UserControllerImplTestIT {
         userResponseDtoJson.readObject(userResponseResource.patchUserByUuid);
     final UUID userUuid = UUID.fromString("00000000-0000-0000-0000-000000000063");
 
-    Mockito.when(processIdempotentSynchronousUseCaseImpl.execute(Mockito.any()))
+    Mockito.when(patchUserIdempotentUseCase.execute(Mockito.any()))
         .thenReturn(patchUserByUuidResponse);
 
     mockMvc
@@ -425,7 +427,7 @@ class UserControllerImplTestIT {
         .patchUserByUuid(userUuid, patchUserByUuidRequest, idempotencyKey);
     Mockito.verify(userControllerAdapterImpl)
         .patchUserByUuid(userUuid, patchUserByUuidRequest, idempotencyKey);
-    Mockito.verify(processIdempotentSynchronousUseCaseImpl)
+    Mockito.verify(patchUserIdempotentUseCase)
         .execute(
             Mockito.argThat(
                 command ->
@@ -529,7 +531,7 @@ class UserControllerImplTestIT {
         .responseErrorDto();
 
     Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
-    Mockito.when(processIdempotentSynchronousUseCaseImpl.execute(Mockito.any()))
+    Mockito.when(createUserIdempotentUseCase.execute(Mockito.any()))
         .thenThrow(new IllegalArgumentException(ExceptionMessage.INVALID_EMAIL_FORMAT));
 
     mockMvc.perform(
@@ -543,7 +545,7 @@ class UserControllerImplTestIT {
             .json(responseErrorDtoJson.write(expected).getJson()));
 
     Mockito.verify(userControllerImpl).createUser(Mockito.any(), Mockito.eq(idempotencyKey));
-    Mockito.verify(processIdempotentSynchronousUseCaseImpl).execute(Mockito.any());
+    Mockito.verify(createUserIdempotentUseCase).execute(Mockito.any());
     Mockito.verify(clock).instant();
   }
 
