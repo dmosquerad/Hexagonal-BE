@@ -3,15 +3,15 @@ package com.architecture.hexagonal.infrastructure.outbound.database.redis.reposi
 import com.architecture.hexagonal.domain.databuilder.model.entity.inbox.InboxTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.port.out.repository.inbox.InboxRepositoryWritePort;
-import com.architecture.hexagonal.infrastructure.outbound.database.redis.data.inbox.InboxDao;
-import com.architecture.hexagonal.infrastructure.outbound.database.redis.databuilder.data.inbox.InboxDaoTestDataBuilder;
+import com.architecture.hexagonal.infrastructure.outbound.database.redis.data.dao.inbox.InboxDao;
+import com.architecture.hexagonal.infrastructure.outbound.database.redis.databuilder.data.dao.inbox.InboxDaoTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.mapper.inbox.InboxRedisMapper;
 import java.util.Optional;
-import org.mapstruct.factory.Mappers;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -35,10 +35,8 @@ class InboxRedisWriteRepositoryTest {
   void saveShouldMapDaoToDomainAndMapMongoResultBackToDao() {
     final InboxDao inputDao = InboxDaoTestDataBuilder.builder().build().inboxDao();
     final Inbox inputInbox = InboxTestDataBuilder.<Object>builder().build().inbox();
-    final Inbox savedInbox =
-        InboxTestDataBuilder.<Object>builder().action("saved").build().inbox();
-    final InboxDao resultDao =
-        InboxDaoTestDataBuilder.builder().action("saved").build().inboxDao();
+    final Inbox savedInbox = InboxTestDataBuilder.<Object>builder().action("saved").build().inbox();
+    final InboxDao resultDao = InboxDaoTestDataBuilder.builder().action("saved").build().inboxDao();
     Mockito.when(mongodbWritePort.save(inputInbox)).thenReturn(savedInbox);
 
     final InboxDao actual = repository.save(inputDao);
@@ -63,9 +61,7 @@ class InboxRedisWriteRepositoryTest {
 
     final Optional<InboxDao> actual = repository.claimPendingForProcessing(inputDao);
 
-    Assertions.assertThat(actual)
-        .hasValueSatisfying(
-            result -> Assertions.assertThat(result).usingRecursiveComparison().isEqualTo(resultDao));
+    Assertions.assertThat(actual.orElseThrow()).usingRecursiveComparison().isEqualTo(resultDao);
     final InOrder inOrder = Mockito.inOrder(inboxRedisMapper, mongodbWritePort);
     inOrder.verify(inboxRedisMapper).toInbox(inputDao);
     inOrder.verify(mongodbWritePort).claimPendingForProcessing(inputInbox);
@@ -76,7 +72,8 @@ class InboxRedisWriteRepositoryTest {
   void claimPendingForProcessingShouldReturnEmptyWhenMongoReturnsEmpty() {
     final InboxDao inputDao = InboxDaoTestDataBuilder.builder().build().inboxDao();
     final Inbox inputInbox = InboxTestDataBuilder.<Object>builder().build().inbox();
-    Mockito.when(mongodbWritePort.claimPendingForProcessing(inputInbox)).thenReturn(Optional.empty());
+    Mockito.when(mongodbWritePort.claimPendingForProcessing(inputInbox))
+        .thenReturn(Optional.empty());
 
     final Optional<InboxDao> actual = repository.claimPendingForProcessing(inputDao);
 

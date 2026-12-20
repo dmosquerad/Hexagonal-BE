@@ -1,9 +1,8 @@
 package com.architecture.hexagonal.domain.model.vo.outbox;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import com.architecture.hexagonal.domain.databuilder.model.vo.outbox.SchedulerOutboxConfigurationVoTestDataBuilder;
 import java.time.Duration;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class SchedulerOutboxConfigurationVoTest {
@@ -21,7 +20,7 @@ class SchedulerOutboxConfigurationVoTest {
             .build()
             .schedulerOutboxConfigurationVo();
 
-    assertThat(configuration)
+    Assertions.assertThat(configuration)
         .isEqualTo(new SchedulerOutboxConfigurationVo(pollingInterval, lockAtMostFor, 3));
   }
 }

@@ -20,8 +20,7 @@ public class InboxRepositoryWriteRedisCacheAdapterImpl implements InboxRepositor
 
   @Override
   public Inbox save(final @NonNull Inbox inbox) {
-    return inboxRedisMapper.toInbox(
-        cacheRepository.save(inboxRedisMapper.toInboxDao(inbox)));
+    return inboxRedisMapper.toInbox(cacheRepository.save(inboxRedisMapper.toInboxDao(inbox)));
   }
 
   @Override

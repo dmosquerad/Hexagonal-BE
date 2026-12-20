@@ -1,8 +1,5 @@
 package com.architecture.hexagonal.infrastructure.bus.handler.decorator;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 import com.architecture.hexagonal.infrastructure.bus.databuilder.handler.context.HandlerExecutionContextTestDataBuilder;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -10,6 +7,7 @@ import jakarta.validation.Validator;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -42,7 +40,7 @@ class HandlerExecutionDecoratorTest {
                 .build()
                 .handlerExecutionContext());
 
-    assertThat(result).isEqualTo("completed");
+    Assertions.assertThat(result).isEqualTo("completed");
     Mockito.verify(validator).validate(message);
   }
 
@@ -54,7 +52,7 @@ class HandlerExecutionDecoratorTest {
     final AtomicBoolean executed = new AtomicBoolean();
     Mockito.when(validator.validate(message)).thenReturn(Set.of(violation));
 
-    assertThatThrownBy(
+    Assertions.assertThatThrownBy(
             () ->
                 handlerExecutionDecorator.decorate(
                     HandlerExecutionContextTestDataBuilder.<String>builder()
@@ -68,7 +66,7 @@ class HandlerExecutionDecoratorTest {
                         .build()
                         .handlerExecutionContext()))
         .isInstanceOf(ConstraintViolationException.class);
-    assertThat(executed).isFalse();
+    Assertions.assertThat(executed).isFalse();
   }
 
   private interface TestUseCase {}

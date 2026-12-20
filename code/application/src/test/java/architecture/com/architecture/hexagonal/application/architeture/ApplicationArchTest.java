@@ -111,6 +111,8 @@ class ApplicationArchTest {
   static final ArchRule use_case_dependencies_should_be_services_or_transaction_ports =
       ArchRuleDefinition.fields()
           .that()
+            .areNotStatic()
+            .and()
             .areDeclaredInClassesThat()
             .areAnnotatedWith(ApplicationUseCase.class)
             .should()

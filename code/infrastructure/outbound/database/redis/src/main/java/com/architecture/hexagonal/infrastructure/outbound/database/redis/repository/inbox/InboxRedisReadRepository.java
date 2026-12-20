@@ -5,7 +5,7 @@ import com.architecture.hexagonal.domain.model.vo.payload.StatusVo;
 import com.architecture.hexagonal.domain.port.out.constants.MongoQualifier;
 import com.architecture.hexagonal.domain.port.out.repository.inbox.InboxRepositoryReadPort;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.cache.RedisCacheNames;
-import com.architecture.hexagonal.infrastructure.outbound.database.redis.data.inbox.InboxDao;
+import com.architecture.hexagonal.infrastructure.outbound.database.redis.data.dao.inbox.InboxDao;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.mapper.inbox.InboxRedisMapper;
 import java.util.List;
 import lombok.NonNull;

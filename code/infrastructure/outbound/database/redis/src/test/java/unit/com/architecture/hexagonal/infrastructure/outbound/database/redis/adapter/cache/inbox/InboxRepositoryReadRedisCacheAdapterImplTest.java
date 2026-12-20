@@ -4,8 +4,8 @@ import com.architecture.hexagonal.domain.databuilder.model.entity.inbox.InboxTes
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
 import com.architecture.hexagonal.domain.model.vo.payload.StatusVo;
-import com.architecture.hexagonal.infrastructure.outbound.database.redis.data.inbox.InboxDao;
-import com.architecture.hexagonal.infrastructure.outbound.database.redis.databuilder.data.inbox.InboxDaoTestDataBuilder;
+import com.architecture.hexagonal.infrastructure.outbound.database.redis.data.dao.inbox.InboxDao;
+import com.architecture.hexagonal.infrastructure.outbound.database.redis.databuilder.data.dao.inbox.InboxDaoTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.mapper.inbox.InboxRedisMapper;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.repository.inbox.InboxRedisReadRepository;
 import java.util.List;
@@ -36,7 +36,8 @@ class InboxRepositoryReadRedisCacheAdapterImplTest {
     final Inbox inbox = InboxTestDataBuilder.<Object>builder().build().inbox();
     final InboxDao inboxDao = InboxDaoTestDataBuilder.builder().build().inboxDao();
     final List<Inbox> expected = List.of(inbox);
-    Mockito.when(cacheRepository.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
+    Mockito.when(
+            cacheRepository.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
         .thenReturn(List.of(inboxDao));
 
     final List<Inbox> actual =

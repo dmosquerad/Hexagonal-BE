@@ -25,8 +25,9 @@ public class UserControllerImpl implements UsersApi {
   }
 
   @Override
-  public ResponseEntity<UserResponseDto> createUser(final UserCreateDto userCreateDto) {
-    return ResponseEntity.ok(userControllerAdapterImpl.createUser(userCreateDto));
+  public ResponseEntity<UserResponseDto> createUser(
+      final UserCreateDto userCreateDto, final UUID idempotencyKey) {
+    return ResponseEntity.ok(userControllerAdapterImpl.createUser(userCreateDto, idempotencyKey));
   }
 
   @Override
@@ -47,8 +48,9 @@ public class UserControllerImpl implements UsersApi {
 
   @Override
   public ResponseEntity<UserResponseDto> patchUserByUuid(
-      final UUID userUuid, final UserPatchDto userPatchDto) {
-    return ResponseEntity.ok(userControllerAdapterImpl.patchUserByUuid(userUuid, userPatchDto));
+      final UUID userUuid, final UserPatchDto userPatchDto, final UUID idempotencyKey) {
+    return ResponseEntity.ok(
+        userControllerAdapterImpl.patchUserByUuid(userUuid, userPatchDto, idempotencyKey));
   }
 
   @Override

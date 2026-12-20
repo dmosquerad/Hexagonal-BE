@@ -1,8 +1,7 @@
 package com.architecture.hexagonal.domain.model.vo.inbox;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import java.time.Duration;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 class SchedulerInboxConfigurationVoTest {
@@ -19,7 +18,7 @@ class SchedulerInboxConfigurationVoTest {
             .maxRetries(4)
             .build();
 
-    assertThat(configuration)
+    Assertions.assertThat(configuration)
         .isEqualTo(new SchedulerInboxConfigurationVo(pollingInterval, lockAtMostFor, 4));
   }
 }

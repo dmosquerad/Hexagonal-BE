@@ -1,9 +1,6 @@
 package com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.adapter.cache.outbox;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
+import com.architecture.hexagonal.domain.databuilder.model.criteria.outbox.OutboxStatusAndAggregateCriteriaTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.entity.outbox.OutboxTestDataBuilder;
 import com.architecture.hexagonal.domain.model.criteria.outbox.OutboxStatusAndAggregateCriteria;
 import com.architecture.hexagonal.domain.model.entity.outbox.Outbox;
@@ -13,13 +10,15 @@ import com.architecture.hexagonal.domain.port.out.constants.MongoQualifier;
 import com.architecture.hexagonal.domain.port.out.repository.outbox.OutboxRepositoryReadPort;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.adapter.cache.outbox.OutboxRepositoryReadRedisCacheAdapterImpl;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.cache.RedisCacheNames;
-import com.architecture.hexagonal.infrastructure.outbound.database.redis.data.outbox.OutboxDao;
-import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisTestApplication;
+import com.architecture.hexagonal.infrastructure.outbound.database.redis.data.dao.outbox.OutboxDao;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisIT;
+import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisTestApplication;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.repository.outbox.OutboxRedisReadRepository;
 import java.util.List;
+import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cache.CacheManager;
@@ -48,10 +47,11 @@ class OutboxRepositoryReadRedisCacheAdapterImplTestIT extends RedisIT {
   @Test
   void findByStatusAndAggregateTypeShouldReuseCachedResultForTheSameCacheKey() {
     final OutboxStatusAndAggregateCriteria pendingCriteria =
-        OutboxStatusAndAggregateCriteria.builder()
+        OutboxStatusAndAggregateCriteriaTestDataBuilder.builder()
             .aggregateType(AggregateTypeVo.USER)
             .status(StatusVo.PENDING)
-            .build();
+            .build()
+            .outboxStatusAndAggregateCriteria();
     final List<Outbox> pendingResult =
         List.of(
             OutboxTestDataBuilder.<Object>builder()
@@ -66,56 +66,54 @@ class OutboxRepositoryReadRedisCacheAdapterImplTestIT extends RedisIT {
                 .status(StatusVo.PENDING)
                 .build()
                 .outbox());
-    when(mongodbReadPort.findByStatusAndAggregateType(pendingCriteria))
+    Mockito.when(mongodbReadPort.findByStatusAndAggregateType(pendingCriteria))
         .thenReturn(pendingResult, uncachedResult);
 
-    assertThat(adapter.findByStatusAndAggregateType(pendingCriteria))
+    final List<Outbox> first = adapter.findByStatusAndAggregateType(pendingCriteria);
+    final Object cached = cacheManager.getCache(RedisCacheNames.OUTBOX_READ).get("USER:PENDING").get();
+    final boolean containsDao =
+        cached instanceof List<?> values && values.size() == 1 && values.getFirst() instanceof OutboxDao;
+    final List<Outbox> second = adapter.findByStatusAndAggregateType(pendingCriteria);
+    Assertions.assertThat(List.of(first, containsDao, second))
         .usingRecursiveComparison()
-        .isEqualTo(pendingResult);
-    assertThat(
-            cacheManager
-                .getCache(RedisCacheNames.OUTBOX_READ)
-                .get("USER:PENDING")
-                .get())
-        .isInstanceOf(List.class)
-        .asList()
-        .hasSize(1)
-        .first()
-        .isInstanceOf(OutboxDao.class);
-    assertThat(adapter.findByStatusAndAggregateType(pendingCriteria))
-        .usingRecursiveComparison()
-        .isEqualTo(pendingResult);
+        .isEqualTo(List.of(pendingResult, true, pendingResult));
 
-    verify(mongodbReadPort).findByStatusAndAggregateType(pendingCriteria);
+    Mockito.verify(mongodbReadPort).findByStatusAndAggregateType(pendingCriteria);
   }
 
   @Test
   void findByStatusAndAggregateTypeShouldCacheEmptyResults() {
     final OutboxStatusAndAggregateCriteria criteria =
-        OutboxStatusAndAggregateCriteria.builder()
+        OutboxStatusAndAggregateCriteriaTestDataBuilder.builder()
             .aggregateType(AggregateTypeVo.USER)
             .status(StatusVo.PENDING)
-            .build();
-    when(mongodbReadPort.findByStatusAndAggregateType(criteria)).thenReturn(List.of());
+            .build()
+            .outboxStatusAndAggregateCriteria();
+    Mockito.when(mongodbReadPort.findByStatusAndAggregateType(criteria)).thenReturn(List.of());
 
-    assertThat(adapter.findByStatusAndAggregateType(criteria)).isEmpty();
-    assertThat(adapter.findByStatusAndAggregateType(criteria)).isEmpty();
+    Assertions.assertThat(
+            List.of(
+                adapter.findByStatusAndAggregateType(criteria),
+                adapter.findByStatusAndAggregateType(criteria)))
+        .containsExactly(List.of(), List.of());
 
-    verify(mongodbReadPort).findByStatusAndAggregateType(criteria);
+    Mockito.verify(mongodbReadPort).findByStatusAndAggregateType(criteria);
   }
 
   @Test
   void findByStatusAndAggregateTypeShouldKeepResultsForDifferentCacheKeysSeparate() {
     final OutboxStatusAndAggregateCriteria pendingCriteria =
-        OutboxStatusAndAggregateCriteria.builder()
+        OutboxStatusAndAggregateCriteriaTestDataBuilder.builder()
             .aggregateType(AggregateTypeVo.USER)
             .status(StatusVo.PENDING)
-            .build();
+            .build()
+            .outboxStatusAndAggregateCriteria();
     final OutboxStatusAndAggregateCriteria processedCriteria =
-        OutboxStatusAndAggregateCriteria.builder()
+        OutboxStatusAndAggregateCriteriaTestDataBuilder.builder()
             .aggregateType(AggregateTypeVo.USER)
             .status(StatusVo.PROCESSED)
-            .build();
+            .build()
+            .outboxStatusAndAggregateCriteria();
     final List<Outbox> pendingResult =
         List.of(
             OutboxTestDataBuilder.<Object>builder()
@@ -130,18 +128,18 @@ class OutboxRepositoryReadRedisCacheAdapterImplTestIT extends RedisIT {
                 .status(StatusVo.PROCESSED)
                 .build()
                 .outbox());
-    when(mongodbReadPort.findByStatusAndAggregateType(pendingCriteria)).thenReturn(pendingResult);
-    when(mongodbReadPort.findByStatusAndAggregateType(processedCriteria))
+    Mockito.when(mongodbReadPort.findByStatusAndAggregateType(pendingCriteria)).thenReturn(pendingResult);
+    Mockito.when(mongodbReadPort.findByStatusAndAggregateType(processedCriteria))
         .thenReturn(processedResult);
 
-    assertThat(adapter.findByStatusAndAggregateType(pendingCriteria))
+    Assertions.assertThat(
+            List.of(
+                adapter.findByStatusAndAggregateType(pendingCriteria),
+                adapter.findByStatusAndAggregateType(processedCriteria)))
         .usingRecursiveComparison()
-        .isEqualTo(pendingResult);
-    assertThat(adapter.findByStatusAndAggregateType(processedCriteria))
-        .usingRecursiveComparison()
-        .isEqualTo(processedResult);
+        .isEqualTo(List.of(pendingResult, processedResult));
 
-    verify(mongodbReadPort).findByStatusAndAggregateType(pendingCriteria);
-    verify(mongodbReadPort).findByStatusAndAggregateType(processedCriteria);
+    Mockito.verify(mongodbReadPort).findByStatusAndAggregateType(pendingCriteria);
+    Mockito.verify(mongodbReadPort).findByStatusAndAggregateType(processedCriteria);
   }
 }

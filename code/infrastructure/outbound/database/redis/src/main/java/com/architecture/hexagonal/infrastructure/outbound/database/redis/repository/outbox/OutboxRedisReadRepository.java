@@ -4,7 +4,7 @@ import com.architecture.hexagonal.domain.model.criteria.outbox.OutboxStatusAndAg
 import com.architecture.hexagonal.domain.port.out.constants.MongoQualifier;
 import com.architecture.hexagonal.domain.port.out.repository.outbox.OutboxRepositoryReadPort;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.cache.RedisCacheNames;
-import com.architecture.hexagonal.infrastructure.outbound.database.redis.data.outbox.OutboxDao;
+import com.architecture.hexagonal.infrastructure.outbound.database.redis.data.dao.outbox.OutboxDao;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.mapper.outbox.OutboxRedisMapper;
 import java.util.List;
 import lombok.NonNull;

@@ -1,10 +1,5 @@
 package com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.adapter.cache.inbox;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 import com.architecture.hexagonal.domain.databuilder.model.entity.inbox.InboxTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
@@ -15,22 +10,24 @@ import com.architecture.hexagonal.domain.port.out.repository.inbox.InboxReposito
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.adapter.cache.inbox.InboxRepositoryReadRedisCacheAdapterImpl;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.adapter.cache.inbox.InboxRepositoryWriteRedisCacheAdapterImpl;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.cache.RedisCacheNames;
-import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisTestApplication;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisIT;
+import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisTestApplication;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.repository.inbox.InboxRedisReadRepository;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.repository.inbox.InboxRedisWriteRepository;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import org.assertj.core.api.Assertions;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cache.CacheManager;
 import org.springframework.data.redis.cache.RedisCacheManager;
-import org.springframework.aop.support.AopUtils;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest(
@@ -64,8 +61,9 @@ class InboxRepositoryWriteRedisCacheAdapterImplTestIT extends RedisIT {
 
   @Test
   void writeRepositoryShouldUseRedisCacheManagerAndAopProxy() {
-    assertThat(cacheManager).isInstanceOf(RedisCacheManager.class);
-    assertThat(AopUtils.isAopProxy(writeCacheRepository)).isTrue();
+    Assertions.assertThat(
+            List.of(cacheManager instanceof RedisCacheManager, AopUtils.isAopProxy(writeCacheRepository)))
+        .containsExactly(true, true);
   }
 
   @Test
@@ -86,27 +84,26 @@ class InboxRepositoryWriteRedisCacheAdapterImplTestIT extends RedisIT {
                 .status(StatusVo.PENDING)
                 .build()
                 .inbox());
-    when(mongodbReadPort.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
+    Mockito.when(mongodbReadPort.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
         .thenReturn(initialResult, afterSaveResult);
-    when(mongodbWritePort.save(inbox)).thenReturn(inbox);
+    Mockito.when(mongodbWritePort.save(inbox)).thenReturn(inbox);
 
-    assertThat(readAdapter.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
-        .usingRecursiveComparison()
-        .isEqualTo(initialResult);
-    assertThat(writeAdapter.save(inbox)).usingRecursiveComparison().isEqualTo(inbox);
+    final List<Inbox> before = readAdapter.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER);
+    final Inbox saved = writeAdapter.save(inbox);
     Awaitility.await()
         .atMost(Duration.ofSeconds(5))
         .until(
             () ->
                 Objects.isNull(
                     cacheManager.getCache(RedisCacheNames.INBOX_READ).get("PENDING:USER")));
-    assertThat(readAdapter.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
+    final List<Inbox> after = readAdapter.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER);
+    Assertions.assertThat(List.of(before, saved, after))
         .usingRecursiveComparison()
-        .isEqualTo(afterSaveResult);
+        .isEqualTo(List.of(initialResult, inbox, afterSaveResult));
 
-    verify(mongodbReadPort, times(2))
+    Mockito.verify(mongodbReadPort, Mockito.times(2))
         .findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER);
-    verify(mongodbWritePort).save(inbox);
+    Mockito.verify(mongodbWritePort).save(inbox);
   }
 
   @Test
@@ -127,27 +124,26 @@ class InboxRepositoryWriteRedisCacheAdapterImplTestIT extends RedisIT {
                 .status(StatusVo.PENDING)
                 .build()
                 .inbox());
-    when(mongodbReadPort.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
+    Mockito.when(mongodbReadPort.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
         .thenReturn(initialResult, afterClaimResult);
-    when(mongodbWritePort.claimPendingForProcessing(inbox)).thenReturn(Optional.of(inbox));
+    Mockito.when(mongodbWritePort.claimPendingForProcessing(inbox)).thenReturn(Optional.of(inbox));
 
-    assertThat(readAdapter.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
-        .usingRecursiveComparison()
-        .isEqualTo(initialResult);
-    assertThat(writeAdapter.claimPendingForProcessing(inbox)).isEqualTo(Optional.of(inbox));
+    final List<Inbox> before = readAdapter.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER);
+    final Optional<Inbox> claimed = writeAdapter.claimPendingForProcessing(inbox);
     Awaitility.await()
         .atMost(Duration.ofSeconds(5))
         .until(
             () ->
                 Objects.isNull(
                     cacheManager.getCache(RedisCacheNames.INBOX_READ).get("PENDING:USER")));
-    assertThat(readAdapter.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
+    final List<Inbox> after = readAdapter.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER);
+    Assertions.assertThat(List.of(before, claimed, after))
         .usingRecursiveComparison()
-        .isEqualTo(afterClaimResult);
+        .isEqualTo(List.of(initialResult, Optional.of(inbox), afterClaimResult));
 
-    verify(mongodbReadPort, times(2))
+    Mockito.verify(mongodbReadPort, Mockito.times(2))
         .findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER);
-    verify(mongodbWritePort).claimPendingForProcessing(inbox);
+    Mockito.verify(mongodbWritePort).claimPendingForProcessing(inbox);
   }
 
   @Test
@@ -168,28 +164,25 @@ class InboxRepositoryWriteRedisCacheAdapterImplTestIT extends RedisIT {
                 .status(StatusVo.PENDING)
                 .build()
                 .inbox());
-    when(mongodbReadPort.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
+    Mockito.when(mongodbReadPort.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
         .thenReturn(initialResult, afterUpsertResult);
-    when(mongodbWritePort.upsertByMessageIdentity(inbox)).thenReturn(inbox);
+    Mockito.when(mongodbWritePort.upsertByMessageIdentity(inbox)).thenReturn(inbox);
 
-    assertThat(readAdapter.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
-        .usingRecursiveComparison()
-        .isEqualTo(initialResult);
-    assertThat(writeAdapter.upsertByMessageIdentity(inbox))
-        .usingRecursiveComparison()
-        .isEqualTo(inbox);
+    final List<Inbox> before = readAdapter.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER);
+    final Inbox saved = writeAdapter.upsertByMessageIdentity(inbox);
     Awaitility.await()
         .atMost(Duration.ofSeconds(5))
         .until(
             () ->
                 Objects.isNull(
                     cacheManager.getCache(RedisCacheNames.INBOX_READ).get("PENDING:USER")));
-    assertThat(readAdapter.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
+    final List<Inbox> after = readAdapter.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER);
+    Assertions.assertThat(List.of(before, saved, after))
         .usingRecursiveComparison()
-        .isEqualTo(afterUpsertResult);
+        .isEqualTo(List.of(initialResult, inbox, afterUpsertResult));
 
-    verify(mongodbReadPort, times(2))
+    Mockito.verify(mongodbReadPort, Mockito.times(2))
         .findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER);
-    verify(mongodbWritePort).upsertByMessageIdentity(inbox);
+    Mockito.verify(mongodbWritePort).upsertByMessageIdentity(inbox);
   }
 }

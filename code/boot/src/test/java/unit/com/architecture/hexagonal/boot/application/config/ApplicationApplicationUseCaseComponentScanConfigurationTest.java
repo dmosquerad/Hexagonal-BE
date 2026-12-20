@@ -1,6 +1,8 @@
 package com.architecture.hexagonal.boot.application.config;
 
 import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl.GetBlockedRulesUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentAsynchronousUseCaseImpl;
+import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentSynchronousUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.inbox.command.persist.impl.PersistInboxUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.inbox.command.retry.impl.RetryInboxUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.outbox.command.retry.impl.RetryOutboxUseCaseImpl;
@@ -42,6 +44,8 @@ class ApplicationApplicationUseCaseComponentScanConfigurationTest {
                 UpdateUserUseCaseImpl.class.getName(),
                 RetryOutboxUseCaseImpl.class.getName(),
                 PersistInboxUseCaseImpl.class.getName(),
-                RetryInboxUseCaseImpl.class.getName()));
+                RetryInboxUseCaseImpl.class.getName(),
+                ProcessIdempotentAsynchronousUseCaseImpl.class.getName(),
+                ProcessIdempotentSynchronousUseCaseImpl.class.getName()));
   }
 }
