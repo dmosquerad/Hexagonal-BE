@@ -320,6 +320,13 @@ Exposes the HTTP API. Controllers implement the generated OpenAPI interfaces and
 - MapStruct DTO mappers, one per operation (e.g. `CreateUserCommandDtoMapper`, `UserReadDtoMapper`, `EmailBlockRulesDtoMapper`)
 - Centralized REST exception handling
 
+Each user and email endpoint has an independent, per-instance rate limit of 60 controller
+invocations per minute and a semaphore bulkhead of 20 concurrent invocations. These limits
+are shared by clients of the same endpoint, not across application instances; rejected calls
+return HTTP 429 or 503, respectively. The controller annotations select the shared `rest`
+configuration, whose numerical limits are configured in
+`code/infrastructure/inbound/endpoint/rest/src/main/resources/application-restserver.yml`.
+
 #### Outbound — Database (`code/infrastructure/outbound/database`)
 Implements persistence with PostgreSQL and MongoDB through modular adapters.
 

@@ -24,7 +24,7 @@
             <artifactId>contract-outbound-rabbitmq</artifactId>
         </dependency>
         <!-- ============================================ -->
-        <!-- SPRINGBOOT -->
+        <!-- SPRINGCLOUD -->
         <!-- ============================================ -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>

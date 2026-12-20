@@ -65,14 +65,14 @@ class IdempotencyAsynchronousRedisDataTest {
   void returnsErrorForInvalidStoredStatuses() {
     final List<String> storedValues =
         Arrays.asList(
-          "PROCESSING",
-          "UNKNOWN",
-          "COMPLETED:legacy:fingerprint",
-          "{\"status\":\"UNKNOWN\"}",
-          "{\"status\":null}",
-          "{\"status\":",
-          "{}",
-          null);
+            "PROCESSING",
+            "UNKNOWN",
+            "COMPLETED:legacy:fingerprint",
+            "{\"status\":\"UNKNOWN\"}",
+            "{\"status\":null}",
+            "{\"status\":",
+            "{}",
+            null);
     Assertions.assertThat(
             storedValues.stream()
                 .map(IdempotencyAsynchronousRedisValueVo::deserializeValue)

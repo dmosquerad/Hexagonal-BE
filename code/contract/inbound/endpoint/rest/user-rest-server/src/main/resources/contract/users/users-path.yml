@@ -32,6 +32,18 @@ user:
           application/json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
+      '429':
+        description: Too Many Requests
+        content:
+          application/json:
+            schema:
+              $ref: '../common-schema.yml#/schemas/responseError'
+      '503':
+        description: Service Unavailable
+        content:
+          application/json:
+            schema:
+              $ref: '../common-schema.yml#/schemas/responseError'
   head:
     tags:
       - users
@@ -52,6 +64,10 @@ user:
           application/json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
+      '429':
+        description: Too Many Requests
+      '503':
+        description: Service Unavailable
   delete:
     tags:
       - users
@@ -72,6 +88,18 @@ user:
               $ref: '../common-schema.yml#/schemas/responseError'
       '500':
         description: Error
+        content:
+          application/json:
+            schema:
+              $ref: '../common-schema.yml#/schemas/responseError'
+      '429':
+        description: Too Many Requests
+        content:
+          application/json:
+            schema:
+              $ref: '../common-schema.yml#/schemas/responseError'
+      '503':
+        description: Service Unavailable
         content:
           application/json:
             schema:
@@ -115,6 +143,18 @@ user:
               $ref: '../common-schema.yml#/schemas/responseError'
       '500':
         description: Error
+        content:
+          application/json:
+            schema:
+              $ref: '../common-schema.yml#/schemas/responseError'
+      '429':
+        description: Too Many Requests
+        content:
+          application/json:
+            schema:
+              $ref: '../common-schema.yml#/schemas/responseError'
+      '503':
+        description: Service Unavailable
         content:
           application/json:
             schema:
@@ -170,6 +210,18 @@ user:
           application/json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
+      '429':
+        description: Too Many Requests
+        content:
+          application/json:
+            schema:
+              $ref: '../common-schema.yml#/schemas/responseError'
+      '503':
+        description: Service Unavailable
+        content:
+          application/json:
+            schema:
+              $ref: '../common-schema.yml#/schemas/responseError'
 
 users:
   get:
@@ -201,6 +253,18 @@ users:
               $ref: '#/components/schemas/usersResponse'
       '500':
         description: Error
+        content:
+          application/json:
+            schema:
+              $ref: '../common-schema.yml#/schemas/responseError'
+      '429':
+        description: Too Many Requests
+        content:
+          application/json:
+            schema:
+              $ref: '../common-schema.yml#/schemas/responseError'
+      '503':
+        description: Service Unavailable
         content:
           application/json:
             schema:
@@ -246,6 +310,18 @@ users:
               $ref: '../common-schema.yml#/schemas/responseError'
       '500':
         description: Error
+        content:
+          application/json:
+            schema:
+              $ref: '../common-schema.yml#/schemas/responseError'
+      '429':
+        description: Too Many Requests
+        content:
+          application/json:
+            schema:
+              $ref: '../common-schema.yml#/schemas/responseError'
+      '503':
+        description: Service Unavailable
         content:
           application/json:
             schema:
