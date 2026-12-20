@@ -1,13 +1,16 @@
-package com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.event;
+package com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.adapter;
 
-import com.architecture.hexagonal.contract.outbound.event.rabbitmq.model.UserDeleted;
-import com.architecture.hexagonal.domain.databuilder.model.event.user.UserDeletedEventTestDataBuilder;
+import com.architecture.hexagonal.contract.outbound.event.rabbitmq.model.UserUpdated;
+import com.architecture.hexagonal.domain.databuilder.model.event.user.UserUpdatedEventTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.time.TestTime;
-import com.architecture.hexagonal.domain.model.event.user.UserDeletedEvent;
+import com.architecture.hexagonal.domain.model.event.user.UserUpdatedEvent;
+import com.architecture.hexagonal.domain.port.out.repository.outbox.OutboxRepositoryWritePort;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databuilder.message.MessageHeaderTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databuilder.message.UserDataTestDataBuilder;
-import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databuilder.message.UserDeletedTestDataBuilder;
+import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databuilder.message.UserUpdatedTestDataBuilder;
+import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.user.PayloadMapper;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.user.UserEventMessageMapper;
+import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.sender.CircuitBreakingRabbitMqMessageSender;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import org.assertj.core.api.Assertions;
@@ -23,33 +26,38 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
-class UserDeletedEventPublisherTest {
+class UserUpdatedEventPublisherTest {
 
   @Mock private ApplicationEventPublisher publisher;
+  @Mock private CircuitBreakingRabbitMqMessageSender messageSender;
+  @Mock private PayloadMapper payloadMapper;
+  @Mock private OutboxRepositoryWritePort outboxRepositoryWritePort;
 
   @Spy private UserEventMessageMapper mapper = Mappers.getMapper(UserEventMessageMapper.class);
 
   @Spy private Clock clock = TestTime.FIXED_CLOCK;
 
-  private UserDeletedEventPublisher userDeletedEventHandler;
+  private UserUpdatedEventPublisher userUpdatedEventHandler;
 
   @BeforeEach
   void setUp() {
-    userDeletedEventHandler = new UserDeletedEventPublisher(publisher, mapper, clock);
+    userUpdatedEventHandler =
+        new UserUpdatedEventPublisher(
+            publisher, mapper, clock, messageSender, payloadMapper, outboxRepositoryWritePort);
   }
 
   @Test
-  void deletedHandlerShouldPublishUserDeletedMessage() {
-    final UserDeletedEvent event =
-        UserDeletedEventTestDataBuilder.builder().build().userDeletedEvent();
+  void updatedHandlerShouldPublishUserUpdatedMessage() {
+    final UserUpdatedEvent event =
+        UserUpdatedEventTestDataBuilder.builder().build().userUpdatedEvent();
 
-    userDeletedEventHandler.publish(event);
+    userUpdatedEventHandler.publish(event);
 
-    final ArgumentCaptor<UserDeleted> captor = ArgumentCaptor.forClass(UserDeleted.class);
+    final ArgumentCaptor<UserUpdated> captor = ArgumentCaptor.forClass(UserUpdated.class);
     Mockito.verify(publisher).publishEvent(captor.capture());
     Assertions.assertThat(captor.getValue().getMessageHeader().getMessageId()).isNotNull();
-    final UserDeleted expected =
-        UserDeletedTestDataBuilder.builder()
+    final UserUpdated expected =
+        UserUpdatedTestDataBuilder.builder()
             .messageHeader(
                 MessageHeaderTestDataBuilder.builder()
                     .messageId(captor.getValue().getMessageHeader().getMessageId())
@@ -62,7 +70,7 @@ class UserDeletedEventPublisherTest {
                     .build()
                     .userData())
             .build()
-            .userDeleted();
+            .userUpdated();
 
     Assertions.assertThat(captor.getValue()).usingRecursiveComparison().isEqualTo(expected);
   }

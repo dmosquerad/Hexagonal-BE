@@ -1,4 +1,4 @@
-package com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.producer;
+package com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.adapter;
 
 import com.architecture.hexagonal.contract.outbound.event.rabbitmq.model.UserCreated;
 import com.architecture.hexagonal.contract.outbound.event.rabbitmq.model.UserDeleted;
@@ -11,6 +11,9 @@ import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databui
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databuilder.message.UserDeletedTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.databuilder.message.UserUpdatedTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.user.PayloadMapper;
+import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper.user.UserEventMessageMapper;
+import com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.sender.CircuitBreakingRabbitMqMessageSender;
+import java.time.Clock;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,39 +24,65 @@ import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.cloud.stream.function.StreamBridge;
-import org.springframework.messaging.Message;
+import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
-class UserEventsProducerImplTest {
+class UserEventDeliveryTest {
 
-  @Mock private StreamBridge streamBridge;
+  @Mock private CircuitBreakingRabbitMqMessageSender messageSender;
   @Spy private PayloadMapper payloadMapper = Mappers.getMapper(PayloadMapper.class);
   @Mock private OutboxRepositoryWritePort outboxRepositoryWritePort;
+  @Mock private ApplicationEventPublisher applicationEventPublisher;
+  @Mock private UserEventMessageMapper userEventMessageMapper;
+  @Mock private Clock clock;
 
-  private UserEventsProducerImpl userEventsProducerImpl;
+  private UserCreatedEventPublisher createdPublisher;
+  private UserUpdatedEventPublisher updatedPublisher;
+  private UserDeletedEventPublisher deletedPublisher;
 
   @BeforeEach
   void setUp() {
-    userEventsProducerImpl =
-        new UserEventsProducerImpl(streamBridge, payloadMapper, outboxRepositoryWritePort);
+    createdPublisher =
+        new UserCreatedEventPublisher(
+            applicationEventPublisher,
+            userEventMessageMapper,
+            clock,
+            messageSender,
+            payloadMapper,
+            outboxRepositoryWritePort);
+    updatedPublisher =
+        new UserUpdatedEventPublisher(
+            applicationEventPublisher,
+            userEventMessageMapper,
+            clock,
+            messageSender,
+            payloadMapper,
+            outboxRepositoryWritePort);
+    deletedPublisher =
+        new UserDeletedEventPublisher(
+            applicationEventPublisher,
+            userEventMessageMapper,
+            clock,
+            messageSender,
+            payloadMapper,
+            outboxRepositoryWritePort);
   }
 
   @Test
   void publishUserCreatedShouldSendOnBindingDeclaredByContract() {
     final UserCreated event = UserCreatedTestDataBuilder.builder().build().userCreated();
     Mockito.when(
-            streamBridge.send(
+            messageSender.send(
                 Mockito.eq(UserEventsProducerBinding.PUBLISH_USER_CREATED_OUT_0.getBindingName()),
-                Mockito.any(Message.class)))
+                Mockito.eq(event)))
         .thenReturn(true);
 
-    userEventsProducerImpl.publishUserCreated(event);
+    createdPublisher.publishUserCreated(event);
 
-    Mockito.verify(streamBridge)
+    Mockito.verify(messageSender)
         .send(
             Mockito.eq(UserEventsProducerBinding.PUBLISH_USER_CREATED_OUT_0.getBindingName()),
-            Mockito.any(Message.class));
+            Mockito.eq(event));
     Mockito.verifyNoInteractions(outboxRepositoryWritePort);
   }
 
@@ -61,17 +90,17 @@ class UserEventsProducerImplTest {
   void publishUserUpdatedShouldSendOnBindingDeclaredByContract() {
     final UserUpdated event = UserUpdatedTestDataBuilder.builder().build().userUpdated();
     Mockito.when(
-            streamBridge.send(
+            messageSender.send(
                 Mockito.eq(UserEventsProducerBinding.PUBLISH_USER_UPDATED_OUT_0.getBindingName()),
-                Mockito.any(Message.class)))
+                Mockito.eq(event)))
         .thenReturn(true);
 
-    userEventsProducerImpl.publishUserUpdated(event);
+    updatedPublisher.publishUserUpdated(event);
 
-    Mockito.verify(streamBridge)
+    Mockito.verify(messageSender)
         .send(
             Mockito.eq(UserEventsProducerBinding.PUBLISH_USER_UPDATED_OUT_0.getBindingName()),
-            Mockito.any(Message.class));
+            Mockito.eq(event));
     Mockito.verifyNoInteractions(outboxRepositoryWritePort);
   }
 
@@ -79,30 +108,30 @@ class UserEventsProducerImplTest {
   void publishUserDeletedShouldSendOnBindingDeclaredByContract() {
     final UserDeleted event = UserDeletedTestDataBuilder.builder().build().userDeleted();
     Mockito.when(
-            streamBridge.send(
+            messageSender.send(
                 Mockito.eq(UserEventsProducerBinding.PUBLISH_USER_DELETED_OUT_0.getBindingName()),
-                Mockito.any(Message.class)))
+                Mockito.eq(event)))
         .thenReturn(true);
 
-    userEventsProducerImpl.publishUserDeleted(event);
+    deletedPublisher.publishUserDeleted(event);
 
-    Mockito.verify(streamBridge)
+    Mockito.verify(messageSender)
         .send(
             Mockito.eq(UserEventsProducerBinding.PUBLISH_USER_DELETED_OUT_0.getBindingName()),
-            Mockito.any(Message.class));
+            Mockito.eq(event));
     Mockito.verifyNoInteractions(outboxRepositoryWritePort);
   }
 
   @Test
-  void publishUserCreatedShouldSaveOutboxWhenStreamBridgeReturnsFalse() {
+  void publishUserCreatedShouldSaveOutboxWhenSenderReturnsFalse() {
     final UserCreated event = UserCreatedTestDataBuilder.builder().build().userCreated();
     Mockito.when(
-            streamBridge.send(
+            messageSender.send(
                 Mockito.eq(UserEventsProducerBinding.PUBLISH_USER_CREATED_OUT_0.getBindingName()),
-                Mockito.any(Message.class)))
+                Mockito.eq(event)))
         .thenReturn(false);
 
-    Assertions.assertThat(userEventsProducerImpl.publishUserCreated(event)).isFalse();
+    Assertions.assertThat(createdPublisher.publishUserCreated(event)).isFalse();
 
     Mockito.verify(payloadMapper).toPayload(event);
     final ArgumentCaptor<Outbox> outboxCaptor = ArgumentCaptor.forClass(Outbox.class);
@@ -114,45 +143,15 @@ class UserEventsProducerImplTest {
   }
 
   @Test
-  void publishUserCreatedShouldSaveOutboxWhenStreamBridgeThrows() {
-    final UserCreated event = UserCreatedTestDataBuilder.builder().build().userCreated();
-    Mockito.doThrow(new IllegalStateException("broker unavailable"))
-        .when(streamBridge)
-        .send(
-            Mockito.eq(UserEventsProducerBinding.PUBLISH_USER_CREATED_OUT_0.getBindingName()),
-            Mockito.any(Message.class));
-
-    Assertions.assertThat(userEventsProducerImpl.publishUserCreated(event)).isFalse();
-
-    Mockito.verify(payloadMapper).toPayload(event);
-    Mockito.verify(outboxRepositoryWritePort).upsertByEventIdentity(Mockito.any(Outbox.class));
-  }
-
-  @Test
-  void publishUserUpdatedShouldSaveOutboxWhenStreamBridgeReturnsFalse() {
+  void publishUserUpdatedShouldSaveOutboxWhenSenderReturnsFalse() {
     final UserUpdated event = UserUpdatedTestDataBuilder.builder().build().userUpdated();
     Mockito.when(
-            streamBridge.send(
+            messageSender.send(
                 Mockito.eq(UserEventsProducerBinding.PUBLISH_USER_UPDATED_OUT_0.getBindingName()),
-                Mockito.any(Message.class)))
+                Mockito.eq(event)))
         .thenReturn(false);
 
-    Assertions.assertThat(userEventsProducerImpl.publishUserUpdated(event)).isFalse();
-
-    Mockito.verify(payloadMapper).toPayload(event);
-    Mockito.verify(outboxRepositoryWritePort).upsertByEventIdentity(Mockito.any(Outbox.class));
-  }
-
-  @Test
-  void publishUserUpdatedShouldSaveOutboxWhenStreamBridgeThrows() {
-    final UserUpdated event = UserUpdatedTestDataBuilder.builder().build().userUpdated();
-    Mockito.doThrow(new IllegalStateException("broker unavailable"))
-        .when(streamBridge)
-        .send(
-            Mockito.eq(UserEventsProducerBinding.PUBLISH_USER_UPDATED_OUT_0.getBindingName()),
-            Mockito.any(Message.class));
-
-    Assertions.assertThat(userEventsProducerImpl.publishUserUpdated(event)).isFalse();
+    Assertions.assertThat(updatedPublisher.publishUserUpdated(event)).isFalse();
 
     Mockito.verify(payloadMapper).toPayload(event);
     final ArgumentCaptor<Outbox> outboxCaptor = ArgumentCaptor.forClass(Outbox.class);
@@ -164,30 +163,15 @@ class UserEventsProducerImplTest {
   }
 
   @Test
-  void publishUserDeletedShouldSaveOutboxWhenStreamBridgeReturnsFalse() {
+  void publishUserDeletedShouldSaveOutboxWhenSenderReturnsFalse() {
     final UserDeleted event = UserDeletedTestDataBuilder.builder().build().userDeleted();
     Mockito.when(
-            streamBridge.send(
+            messageSender.send(
                 Mockito.eq(UserEventsProducerBinding.PUBLISH_USER_DELETED_OUT_0.getBindingName()),
-                Mockito.any(Message.class)))
+                Mockito.eq(event)))
         .thenReturn(false);
 
-    Assertions.assertThat(userEventsProducerImpl.publishUserDeleted(event)).isFalse();
-
-    Mockito.verify(payloadMapper).toPayload(event);
-    Mockito.verify(outboxRepositoryWritePort).upsertByEventIdentity(Mockito.any(Outbox.class));
-  }
-
-  @Test
-  void publishUserDeletedShouldSaveOutboxWhenStreamBridgeThrows() {
-    final UserDeleted event = UserDeletedTestDataBuilder.builder().build().userDeleted();
-    Mockito.doThrow(new IllegalStateException("broker unavailable"))
-        .when(streamBridge)
-        .send(
-            Mockito.eq(UserEventsProducerBinding.PUBLISH_USER_DELETED_OUT_0.getBindingName()),
-            Mockito.any(Message.class));
-
-    Assertions.assertThat(userEventsProducerImpl.publishUserDeleted(event)).isFalse();
+    Assertions.assertThat(deletedPublisher.publishUserDeleted(event)).isFalse();
 
     Mockito.verify(payloadMapper).toPayload(event);
     final ArgumentCaptor<Outbox> outboxCaptor = ArgumentCaptor.forClass(Outbox.class);

@@ -27,3 +27,14 @@ spring:
           publish-user-deleted-out-0:
             producer:
               exchangeType: topic
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      rabbitmq-publisher:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 3

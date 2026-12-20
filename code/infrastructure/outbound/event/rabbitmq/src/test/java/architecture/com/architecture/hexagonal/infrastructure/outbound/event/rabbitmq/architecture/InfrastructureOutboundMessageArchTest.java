@@ -13,11 +13,20 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
 class InfrastructureOutboundMessageArchTest {
 
     @ArchTest
+    static final ArchRule publishers_should_reside_in_adapter_package =
+        ArchRuleDefinition.classes()
+            .that()
+            .haveSimpleNameEndingWith("EventPublisher")
+            .should()
+            .resideInAPackage("..infrastructure.outbound.event.rabbitmq.adapter..")
+            .because("Domain event adapters must be grouped under the adapter package");
+
+    @ArchTest
     static final ArchRule senders_should_reside_in_sender_package =
         ArchRuleDefinition.classes()
             .that()
-            .haveSimpleNameEndingWith("ProducerImpl")
+            .haveSimpleNameEndingWith("MessageSender")
             .should()
-            .resideInAPackage("..infrastructure.outbound.event.rabbitmq.producer..")
-            .because("Message producer classes must be grouped under the producer package");
+            .resideInAPackage("..infrastructure.outbound.event.rabbitmq.sender..")
+            .because("Message senders must be grouped under the sender package");
 }

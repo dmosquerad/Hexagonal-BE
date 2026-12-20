@@ -43,7 +43,7 @@ Hexagonal-BE/
 │   │   │   ├── endpoint/rest/               # OpenAPI server stubs (user-rest-server, email-rest-server)
 │   │   │   └── messaging/kafka/             # AsyncAPI consumer contract for user events
 │   │   └── outbound/
-│   │       └── event/rabbitmq/              # AsyncAPI event payloads and UserEventsProducer port
+│   │       └── event/rabbitmq/              # AsyncAPI event payloads and bindings
 │   ├── domain/                              # Framework-agnostic domain model and outbound ports
 │   │   └── src/main/java/.../domain/
 │   │       ├── annotation/                  # Application component stereotypes
@@ -137,7 +137,7 @@ flowchart TB
             POSTGRES_CONNECTION["PostgreSQL"]
             MONGO_CONNECTION["MongoDB"]
             REDIS_CONNECTION["Redis"]
-            PRODUCER["Event producer"]
+            PRODUCER["RabbitMQ sender<br/>Circuit breaker"]
         end
     end
 
@@ -177,7 +177,7 @@ flowchart TB
     PORTS --> INBOX
     PORTS --> OUTBOX
     INBOX --> UC
-    OUTBOX --> PRODUCER
+    OUTBOX --> EVENT
     UC --> SERVICES
     UC -. "transaction" .-> PORTS
     SERVICES --> MODEL
@@ -201,7 +201,7 @@ flowchart TB
     MONGO_CONNECTION --> MONGO
     REDIS_CONNECTION --> REDIS
     PRODUCER --> RABBIT
-    PRODUCER -. "failure: retry" .-> PORTS
+    EVENT -. "failure: retry" .-> PORTS
 
     BOOT_APP -. "wires" .-> INBOUND
     BOOT_APP -.-> APP
@@ -292,7 +292,7 @@ The AsyncAPI specification defines the user events consumed from Kafka. During `
 
 
 #### Outbound — RabbitMQ (`code/contract/outbound/event/rabbitmq`)
-The AsyncAPI specification defines user event payloads and `send` operations. During `generate-sources`, the evryfs AsyncAPI Maven plugin generates the Java payload models. `UserEventsProducer` remains a handwritten application port because the plugin's client contract generator targets Spring Kafka, not Spring Cloud Stream or RabbitMQ. The RabbitMQ adapter implements the port using Spring Cloud Stream's Rabbit binder and `StreamBridge`; broker bindings and the Outbox fallback remain configured in the application.
+The AsyncAPI specification defines user event payloads and `send` operations. During `generate-sources`, the evryfs AsyncAPI Maven plugin generates the Java payload models. RabbitMQ adapters handle domain events and, after commit, delegate to the circuit-breaking sender using Spring Cloud Stream's Rabbit binder and `StreamBridge`; broker bindings and the Outbox fallback remain configured in the application.
 
 The evryfs plugin supports local external references in AsyncAPI documents. AsyncAPI generation is part of Maven's `generate-sources` phase and requires no Node.js or npm.
 
@@ -354,8 +354,16 @@ Publishes persisted outbox events to external messaging systems.
 **Modules:**
 - Outbox processing service (`OutboxProcessService`) and message serialization/routing
 - `OutboxProcessService` maps persisted Outbox records to user event payloads and raises Spring application events
-- RabbitMQ producer handles those events after commit and publishes with Spring Cloud Stream / `StreamBridge`
+- RabbitMQ adapters handle those events after commit and delegate to the sender using Spring Cloud Stream / `StreamBridge`
 - Failed broker sends are persisted to MongoDB Outbox for retry by the scheduled Outbox worker
+- The current fallback is not a transactional outbox: the user transaction commits before a
+  failed send is written to MongoDB, and an outbox retry can be marked processed before its
+  after-commit send runs. A crash or persistence failure can therefore lose an event.
+- The RabbitMQ sender uses a local circuit breaker shared by user-event bindings. It opens at 50%
+  failures over 10 calls, waits 30 seconds, then permits 3 trial calls. The sender returns `false`
+  for a rejected or failed send so the adapter follows the existing Outbox path. These thresholds
+  are configured in `application-rabbitmq.yml`.
+  A successful `StreamBridge.send` result does not itself guarantee broker confirmation.
 - RabbitMQ payloads and bindings are defined by the outbound AsyncAPI contract
 
 **Content:**
