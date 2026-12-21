@@ -20,7 +20,7 @@
             <artifactId>contract-inbound-kafka</artifactId>
         </dependency>
         <!-- ============================================ -->
-        <!-- SPRINGBOOT -->
+        <!-- SPRINGCLOUD -->
         <!-- ============================================ -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>

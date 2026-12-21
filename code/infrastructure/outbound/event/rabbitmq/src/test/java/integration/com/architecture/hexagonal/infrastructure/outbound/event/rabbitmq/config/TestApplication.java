@@ -10,8 +10,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 @ComponentScan(basePackages = {
     "com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.config",
     "com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.mapper",
-    "com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.event",
-    "com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.producer",
+    "com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.adapter",
+    "com.architecture.hexagonal.infrastructure.outbound.event.rabbitmq.sender",
     "com.architecture.hexagonal.contract.outbound.event.rabbitmq"
 })
 public class TestApplication {

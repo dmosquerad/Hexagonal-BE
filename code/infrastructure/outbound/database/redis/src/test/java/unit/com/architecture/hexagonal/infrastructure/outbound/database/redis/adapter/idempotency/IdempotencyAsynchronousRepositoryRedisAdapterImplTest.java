@@ -28,7 +28,8 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTest {
 
   private static final Duration PROCESSING_TTL = Duration.ofSeconds(60);
   private static final Duration COMPLETED_TTL = Duration.ofHours(24);
-  private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().findAndAddModules().build();
+  private static final ObjectMapper OBJECT_MAPPER =
+      JsonMapper.builder().findAndAddModules().build();
   private static final IdempotencyAsynchronousRedisValueVo PROCESSING =
       IdempotencyAsynchronousRedisValueVoTestDataBuilder.builder()
           .status(IdempotencyClaimStatus.PROCESSING)
@@ -161,5 +162,4 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTest {
 
     Mockito.verify(stringRedisTemplate).delete(idempotencyKey);
   }
-
 }

@@ -2,3 +2,16 @@ server:
   port: 8080
   servlet:
     context-path: /api
+
+resilience4j:
+  ratelimiter:
+    configs:
+      rest:
+        limit-for-period: 60
+        limit-refresh-period: 1m
+        timeout-duration: 0
+  bulkhead:
+    configs:
+      rest:
+        max-concurrent-calls: 20
+        max-wait-duration: 0

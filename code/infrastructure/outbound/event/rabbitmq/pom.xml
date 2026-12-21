@@ -24,11 +24,15 @@
             <artifactId>contract-outbound-rabbitmq</artifactId>
         </dependency>
         <!-- ============================================ -->
-        <!-- SPRINGBOOT -->
+        <!-- SPRINGCLOUD -->
         <!-- ============================================ -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-stream-binder-rabbit</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-circuitbreaker-resilience4j</artifactId>
         </dependency>
         <!-- ============================================ -->
         <!-- TEST -->

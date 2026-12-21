@@ -5,6 +5,8 @@ import com.architecture.hexagonal.domain.exception.DomainException;
 import com.architecture.hexagonal.domain.exception.IdempotencyRequestConflictException;
 import com.architecture.hexagonal.domain.exception.ResourceNotFoundException;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig.RestBeanNaming;
+import io.github.resilience4j.bulkhead.BulkheadFullException;
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Clock;
 import java.time.OffsetDateTime;
@@ -84,6 +86,26 @@ public class RestControllerExceptionHandler extends ResponseEntityExceptionHandl
         ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     return this.handleExceptionInternal(
         ex, problemDetail, new HttpHeaders(), HttpStatus.BAD_REQUEST, request);
+  }
+
+  @ExceptionHandler(RequestNotPermitted.class)
+  public ResponseEntity<Object> handleRequestNotPermitted(
+      final RequestNotPermitted ex, final WebRequest request) {
+    final ProblemDetail problem =
+        ProblemDetail.forStatusAndDetail(
+            HttpStatus.TOO_MANY_REQUESTS, "Request rate limit exceeded");
+    return handleExceptionInternal(
+        ex, problem, new HttpHeaders(), HttpStatus.TOO_MANY_REQUESTS, request);
+  }
+
+  @ExceptionHandler(BulkheadFullException.class)
+  public ResponseEntity<Object> handleBulkheadFull(
+      final BulkheadFullException ex, final WebRequest request) {
+    final ProblemDetail problem =
+        ProblemDetail.forStatusAndDetail(
+            HttpStatus.SERVICE_UNAVAILABLE, "Service is temporarily at capacity");
+    return handleExceptionInternal(
+        ex, problem, new HttpHeaders(), HttpStatus.SERVICE_UNAVAILABLE, request);
   }
 
   @ExceptionHandler(DomainException.class)

@@ -27,7 +27,8 @@ import tools.jackson.databind.json.JsonMapper;
 @ExtendWith(MockitoExtension.class)
 class IdempotencySynchronousRepositoryRedisAdapterImplTest {
 
-  private static final ObjectMapper OBJECT_MAPPER = JsonMapper.builder().findAndAddModules().build();
+  private static final ObjectMapper OBJECT_MAPPER =
+      JsonMapper.builder().findAndAddModules().build();
 
   @Mock private StringRedisTemplate stringRedisTemplate;
   @Mock private ValueOperations<String, String> valueOperations;
@@ -142,5 +143,4 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
                 .constructParametricType(IdempotencySynchronousRedisValueVo.class, String.class));
     Assertions.assertThat(actual).isEqualTo(expected);
   }
-
 }
