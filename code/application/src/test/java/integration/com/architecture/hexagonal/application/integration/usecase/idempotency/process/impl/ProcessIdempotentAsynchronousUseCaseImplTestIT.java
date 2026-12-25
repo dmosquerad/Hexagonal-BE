@@ -5,9 +5,12 @@ import com.architecture.hexagonal.application.exception.IdempotencyInProgressExc
 import com.architecture.hexagonal.application.model.command.idempotency.ExecuteIdempotentAsynchronousCommand;
 import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyAsynchronousServiceImpl;
 import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentAsynchronousUseCaseImpl;
+import com.architecture.hexagonal.domain.databuilder.model.vo.idempotency.IdempotencyResultTestDataBuilder;
+import com.architecture.hexagonal.domain.databuilder.model.vo.idempotency.IdempotencyResultValueTestDataBuilder;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
 import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencyAsynchronousRepositoryPort;
+import java.util.Optional;
 import java.util.UUID;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,13 +44,12 @@ class ProcessIdempotentAsynchronousUseCaseImplTestIT {
             .action(action)
             .build()
             .executeIdempotentAsynchronousCommand();
-    Mockito.when(idempotencyAsynchronousRepositoryPort.claim(idempotencyId))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
+    Mockito.when(idempotencyAsynchronousRepositoryPort.reserve(idempotencyId)).thenReturn(true);
 
     useCase.execute(command);
 
     Mockito.verify(action).run();
-    Mockito.verify(idempotencyAsynchronousRepositoryPort).complete(idempotencyId);
+    Mockito.verify(idempotencyAsynchronousRepositoryPort).save(idempotencyId);
   }
 
   @Test
@@ -59,13 +61,23 @@ class ProcessIdempotentAsynchronousUseCaseImplTestIT {
             .action(action)
             .build()
             .executeIdempotentAsynchronousCommand();
-    Mockito.when(idempotencyAsynchronousRepositoryPort.claim(idempotencyId))
-        .thenReturn(IdempotencyClaimStatus.COMPLETED);
+    Mockito.when(idempotencyAsynchronousRepositoryPort.reserve(idempotencyId)).thenReturn(false);
+    Mockito.when(idempotencyAsynchronousRepositoryPort.find(idempotencyId))
+        .thenReturn(
+            Optional.of(
+                IdempotencyResultTestDataBuilder.<Void>builder()
+                    .idempotencyKey(idempotencyId)
+                    .value(
+                        IdempotencyResultValueTestDataBuilder.<Void>builder()
+                            .status(IdempotencyClaimStatus.COMPLETED)
+                            .build())
+                    .build()
+                    .idempotencyResult()));
 
     useCase.execute(command);
 
     Mockito.verifyNoInteractions(action);
-    Mockito.verify(idempotencyAsynchronousRepositoryPort).claim(idempotencyId);
+    Mockito.verify(idempotencyAsynchronousRepositoryPort).find(idempotencyId);
   }
 
   @Test
@@ -77,13 +89,23 @@ class ProcessIdempotentAsynchronousUseCaseImplTestIT {
             .action(action)
             .build()
             .executeIdempotentAsynchronousCommand();
-    Mockito.when(idempotencyAsynchronousRepositoryPort.claim(idempotencyId))
-        .thenReturn(IdempotencyClaimStatus.PROCESSING);
+    Mockito.when(idempotencyAsynchronousRepositoryPort.reserve(idempotencyId)).thenReturn(false);
+    Mockito.when(idempotencyAsynchronousRepositoryPort.find(idempotencyId))
+        .thenReturn(
+            Optional.of(
+                IdempotencyResultTestDataBuilder.<Void>builder()
+                    .idempotencyKey(idempotencyId)
+                    .value(
+                        IdempotencyResultValueTestDataBuilder.<Void>builder()
+                            .status(IdempotencyClaimStatus.PROCESSING)
+                            .build())
+                    .build()
+                    .idempotencyResult()));
 
     Assertions.assertThatThrownBy(() -> useCase.execute(command))
         .isInstanceOf(IdempotencyInProgressException.class)
         .hasMessageContaining(
-            ExceptionMessage.ASYNCHRONOUS_OPERATION_ALREADY_BEING_PROCESSED_MESSAGE
+            ExceptionMessage.IDEMPOTENCY_OPERATION_ALREADY_BEING_PROCESSED_MESSAGE
                 + idempotencyId);
 
     Mockito.verifyNoInteractions(action);
@@ -105,11 +127,10 @@ class ProcessIdempotentAsynchronousUseCaseImplTestIT {
             .action(failingAction)
             .build()
             .executeIdempotentAsynchronousCommand();
-    Mockito.when(idempotencyAsynchronousRepositoryPort.claim(idempotencyId))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
+    Mockito.when(idempotencyAsynchronousRepositoryPort.reserve(idempotencyId)).thenReturn(true);
     Mockito.doThrow(releaseFailure)
         .when(idempotencyAsynchronousRepositoryPort)
-        .release(idempotencyId);
+        .delete(idempotencyId);
 
     Assertions.assertThatThrownBy(() -> useCase.execute(command))
         .isSameAs(actionFailure)
@@ -118,6 +139,6 @@ class ProcessIdempotentAsynchronousUseCaseImplTestIT {
                 Assertions.assertThat(failure.getSuppressed())
                     .containsExactly(releaseFailure));
 
-    Mockito.verify(idempotencyAsynchronousRepositoryPort).release(idempotencyId);
+    Mockito.verify(idempotencyAsynchronousRepositoryPort).delete(idempotencyId);
   }
 }

@@ -1,8 +1,11 @@
 package com.architecture.hexagonal.application.service.idempotency.impl;
 
 import com.architecture.hexagonal.domain.databuilder.model.vo.idempotency.IdempotencyRequestTestDataBuilder;
+import com.architecture.hexagonal.domain.databuilder.model.vo.idempotency.IdempotencyResultTestDataBuilder;
+import com.architecture.hexagonal.domain.databuilder.model.vo.idempotency.IdempotencyResultValueTestDataBuilder;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequest;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyResult;
 import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencySynchronousRepositoryPort;
 import java.util.Optional;
 import org.assertj.core.api.Assertions;
@@ -27,61 +30,86 @@ class IdempotencySynchronousServiceImplTest {
   }
 
   @Test
-  void claimShouldDelegateToRepository() {
+  void reserveShouldDelegateToRepository() {
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.<String>builder()
             .body("test@example.com|Test User")
             .build()
             .idempotencyRequest();
-    Mockito.when(idempotencySynchronousRepositoryPort.claim(requestSnapshot, String.class))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
+    Mockito.when(idempotencySynchronousRepositoryPort.reserve(requestSnapshot)).thenReturn(true);
 
-    Assertions.assertThat(idempotencySynchronousServiceImpl.claim(requestSnapshot, String.class))
-        .isEqualTo(IdempotencyClaimStatus.CLAIMED);
-    Mockito.verify(idempotencySynchronousRepositoryPort).claim(requestSnapshot, String.class);
+    Assertions.assertThat(idempotencySynchronousServiceImpl.reserve(requestSnapshot)).isTrue();
+    Mockito.verify(idempotencySynchronousRepositoryPort).reserve(requestSnapshot);
   }
 
   @Test
-  void completeShouldDelegateToRepository() {
+  void saveShouldDelegateToRepository() {
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.<String>builder()
             .body("test@example.com|Test User")
             .build()
             .idempotencyRequest();
     final String result = "result";
-    idempotencySynchronousServiceImpl.complete(requestSnapshot, result);
+    idempotencySynchronousServiceImpl.save(requestSnapshot, result);
 
-    Mockito.verify(idempotencySynchronousRepositoryPort).complete(requestSnapshot, result);
+    Mockito.verify(idempotencySynchronousRepositoryPort).save(requestSnapshot, result);
   }
 
   @Test
-  void getCompletedResultShouldDelegateToRepository() {
+  void findShouldDelegateToRepository() {
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.<String>builder()
             .body("test@example.com|Test User")
             .build()
             .idempotencyRequest();
     final String result = "result";
-    Mockito.when(
-            idempotencySynchronousRepositoryPort.getCompletedResult(requestSnapshot, String.class))
-        .thenReturn(Optional.of(result));
+    final Optional<IdempotencyResult<String>> expected =
+        Optional.of(
+            IdempotencyResultTestDataBuilder.<String>builder()
+                .idempotencyKey(requestSnapshot.idempotencyId())
+                .value(
+                    IdempotencyResultValueTestDataBuilder.<String>builder()
+                        .status(IdempotencyClaimStatus.COMPLETED)
+                        .result(Optional.of(result))
+                        .build())
+                .build()
+                .idempotencyResult());
+    Mockito.when(idempotencySynchronousRepositoryPort.find(requestSnapshot, String.class))
+        .thenReturn(expected);
 
-    Assertions.assertThat(
-            idempotencySynchronousServiceImpl.getCompletedResult(requestSnapshot, String.class))
-        .contains(result);
-    Mockito.verify(idempotencySynchronousRepositoryPort)
-        .getCompletedResult(requestSnapshot, String.class);
+    Assertions.assertThat(idempotencySynchronousServiceImpl.find(requestSnapshot, String.class))
+        .isEqualTo(expected);
+    Mockito.verify(idempotencySynchronousRepositoryPort).find(requestSnapshot, String.class);
   }
 
   @Test
-  void releaseShouldDelegateToRepository() {
+  void deleteShouldDelegateToRepository() {
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.<String>builder()
             .body("test@example.com|Test User")
             .build()
             .idempotencyRequest();
-    idempotencySynchronousServiceImpl.release(requestSnapshot);
+    idempotencySynchronousServiceImpl.delete(requestSnapshot);
 
-    Mockito.verify(idempotencySynchronousRepositoryPort).release(requestSnapshot);
+    Mockito.verify(idempotencySynchronousRepositoryPort).delete(requestSnapshot);
+  }
+
+  @Test
+  void releaseReservationAfterFailureShouldSuppressDeleteFailure() {
+    final IdempotencyRequest requestSnapshot =
+        IdempotencyRequestTestDataBuilder.<String>builder()
+            .body("test@example.com|Test User")
+            .build()
+            .idempotencyRequest();
+    final Exception actionFailure = new IllegalArgumentException();
+    final IllegalStateException releaseFailure = new IllegalStateException();
+    Mockito.doThrow(releaseFailure)
+        .when(idempotencySynchronousRepositoryPort)
+        .delete(requestSnapshot);
+
+    idempotencySynchronousServiceImpl.releaseReservationAfterFailure(
+        requestSnapshot, actionFailure);
+
+    Assertions.assertThat(actionFailure.getSuppressed()).containsExactly(releaseFailure);
   }
 }

@@ -28,7 +28,7 @@ class EmailControllerImplTest {
     Mockito.when(emailControllerAdapterImpl.getBlockedRules()).thenReturn(responseDto);
 
     final ResponseEntity<EmailBlockRulesResponseDto> response =
-        emailControllerImpl.getBlockedRules();
+        emailControllerImpl.getBlockedRules(null);
 
     Assertions.assertThat(response).isEqualTo(ResponseEntity.ok(responseDto));
     Mockito.verify(emailControllerAdapterImpl).getBlockedRules();

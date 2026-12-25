@@ -1,18 +1,21 @@
 package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.exception;
 
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.ResponseErrorDto;
+import com.architecture.hexagonal.application.exception.IdempotencyInProgressException;
 import com.architecture.hexagonal.domain.exception.DomainException;
 import com.architecture.hexagonal.domain.exception.IdempotencyRequestConflictException;
+import com.architecture.hexagonal.domain.exception.InvalidIdempotencyStatusException;
 import com.architecture.hexagonal.domain.exception.ResourceNotFoundException;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig.RestBeanNaming;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.constant.RestHeaderNames;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.constant.RestProblemDetailTypes;
 import io.github.resilience4j.bulkhead.BulkheadFullException;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
+import io.micrometer.tracing.Span;
+import io.micrometer.tracing.Tracer;
 import jakarta.validation.ConstraintViolationException;
-import java.time.Clock;
-import java.time.OffsetDateTime;
+import java.net.URI;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -21,6 +24,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.lang.Nullable;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
@@ -28,28 +32,33 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 @RequiredArgsConstructor
 public class RestControllerExceptionHandler extends ResponseEntityExceptionHandler {
 
-  @Qualifier(RestBeanNaming.REST_CLOCK)
-  private final Clock clock;
+  private final ObjectProvider<Tracer> tracerProvider;
 
   @Override
-  public ResponseEntity<Object> createResponseEntity(
+  protected ResponseEntity<Object> createResponseEntity(
       @Nullable final Object body,
       final HttpHeaders headers,
       final HttpStatusCode statusCode,
       final WebRequest request) {
-    final ResponseErrorDto responseErrorDto = new ResponseErrorDto();
-    responseErrorDto.setDate(OffsetDateTime.now(clock));
-    responseErrorDto.setStatus(statusCode.value());
-
-    if (statusCode instanceof HttpStatus status) {
-      responseErrorDto.setTitle(status.getReasonPhrase());
+    if (body instanceof ProblemDetail problem) {
+      if (Objects.isNull(problem.getType())) {
+        problem.setType(RestProblemDetailTypes.ABOUT_BLANK);
+      }
+      if (Objects.isNull(problem.getInstance())
+          && request instanceof ServletWebRequest servletRequest) {
+        problem.setInstance(URI.create(servletRequest.getRequest().getRequestURI()));
+      }
+      final Tracer tracer = tracerProvider.getIfAvailable();
+      final Span span = Objects.nonNull(tracer) ? tracer.currentSpan() : null;
+      if (Objects.nonNull(span)) {
+        final String traceId = span.context().traceId();
+        final HttpHeaders responseHeaders = new HttpHeaders();
+        responseHeaders.putAll(headers);
+        responseHeaders.set(RestHeaderNames.TRACE_ID_HEADER, traceId);
+        return super.createResponseEntity(body, responseHeaders, statusCode, request);
+      }
     }
-
-    if (Objects.nonNull(body) && body instanceof ProblemDetail problem) {
-      responseErrorDto.setDetail(problem.getDetail());
-    }
-
-    return new ResponseEntity<>(responseErrorDto, headers, statusCode);
+    return super.createResponseEntity(body, headers, statusCode, request);
   }
 
   @ExceptionHandler(IllegalArgumentException.class)
@@ -77,6 +86,24 @@ public class RestControllerExceptionHandler extends ResponseEntityExceptionHandl
         ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
     return this.handleExceptionInternal(
         ex, problemDetail, new HttpHeaders(), HttpStatus.CONFLICT, request);
+  }
+
+  @ExceptionHandler(IdempotencyInProgressException.class)
+  public ResponseEntity<Object> handleIdempotencyInProgressException(
+      final IdempotencyInProgressException ex, final WebRequest request) {
+    final ProblemDetail problemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    return this.handleExceptionInternal(
+        ex, problemDetail, new HttpHeaders(), HttpStatus.CONFLICT, request);
+  }
+
+  @ExceptionHandler(InvalidIdempotencyStatusException.class)
+  public ResponseEntity<Object> handleInvalidIdempotencyStatusException(
+      final InvalidIdempotencyStatusException ex, final WebRequest request) {
+    final ProblemDetail problemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage());
+    return this.handleExceptionInternal(
+        ex, problemDetail, new HttpHeaders(), HttpStatus.UNPROCESSABLE_ENTITY, request);
   }
 
   @ExceptionHandler(ConstraintViolationException.class)

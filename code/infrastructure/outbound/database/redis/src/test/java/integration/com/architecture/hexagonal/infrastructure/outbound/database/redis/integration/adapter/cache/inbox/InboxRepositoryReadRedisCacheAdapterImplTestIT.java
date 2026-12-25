@@ -13,8 +13,11 @@ import com.architecture.hexagonal.infrastructure.outbound.database.redis.data.da
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisIT;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisTestApplication;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.repository.inbox.InboxRedisReadRepository;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import org.awaitility.Awaitility;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -74,6 +77,12 @@ class InboxRepositoryReadRedisCacheAdapterImplTestIT extends RedisIT {
         .thenReturn(pendingResult, uncachedResult);
 
     final List<Inbox> first = adapter.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER);
+    Awaitility.await()
+        .atMost(Duration.ofSeconds(5))
+        .until(
+            () ->
+                Objects.nonNull(
+                    cacheManager.getCache(RedisCacheNames.INBOX_READ).get("PENDING:USER")));
     final Object cached = cacheManager.getCache(RedisCacheNames.INBOX_READ).get("PENDING:USER").get();
     final boolean containsDao =
         cached instanceof List<?> values && values.size() == 1 && values.getFirst() instanceof InboxDao;
@@ -91,11 +100,16 @@ class InboxRepositoryReadRedisCacheAdapterImplTestIT extends RedisIT {
     Mockito.when(mongodbReadPort.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER))
         .thenReturn(List.of());
 
-    Assertions.assertThat(
-            List.of(
-                adapter.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER),
-                adapter.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER)))
-        .containsExactly(List.of(), List.of());
+    final List<Inbox> first = adapter.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER);
+    Awaitility.await()
+        .atMost(Duration.ofSeconds(5))
+        .until(
+            () ->
+                Objects.nonNull(
+                    cacheManager.getCache(RedisCacheNames.INBOX_READ).get("PENDING:USER")));
+    final List<Inbox> second = adapter.findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER);
+
+    Assertions.assertThat(List.of(first, second)).containsExactly(List.of(), List.of());
     Mockito.verify(mongodbReadPort)
         .findByStatusAndAggregateType(StatusVo.PENDING, AggregateTypeVo.USER);
   }
@@ -122,8 +136,11 @@ class InboxRepositoryReadRedisCacheAdapterImplTestIT extends RedisIT {
     Assertions.assertThat(
             List.of(
                 failure instanceof SerializationException,
-                failure != null && NestedExceptionUtils.getMostSpecificCause(failure) instanceof java.io.NotSerializableException,
-                cacheManager.getCache(RedisCacheNames.INBOX_READ).get("PENDING:USER") == null))
+                Objects.nonNull(failure)
+                    && NestedExceptionUtils.getMostSpecificCause(failure)
+                        instanceof java.io.NotSerializableException,
+                Objects.isNull(
+                    cacheManager.getCache(RedisCacheNames.INBOX_READ).get("PENDING:USER"))))
         .containsExactly(true, true, true);
   }
 

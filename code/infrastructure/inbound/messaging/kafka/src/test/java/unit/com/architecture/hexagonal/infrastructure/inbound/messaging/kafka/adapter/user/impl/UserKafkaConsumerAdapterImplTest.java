@@ -16,6 +16,8 @@ import com.architecture.hexagonal.application.usecase.user.command.update.impl.U
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCreatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedPayload;
+import com.architecture.hexagonal.domain.databuilder.model.vo.idempotency.IdempotencyResultTestDataBuilder;
+import com.architecture.hexagonal.domain.databuilder.model.vo.idempotency.IdempotencyResultValueTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.time.TestTime;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
 import com.architecture.hexagonal.domain.model.vo.payload.ActionType;
@@ -28,6 +30,7 @@ import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.mapper.UserCommandMapper;
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.Optional;
 import java.util.UUID;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -79,14 +82,13 @@ class UserKafkaConsumerAdapterImplTest {
     final UserCreatedPayload message =
         UserCreatedPayloadTestDataBuilder.builder().build().userCreatedPayload();
     final UUID idempotencyId = message.getMessageHeader().getIdempotencyId();
-    Mockito.when(idempotencyRepositoryWritePort.claim(idempotencyId))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
+    Mockito.when(idempotencyRepositoryWritePort.reserve(idempotencyId)).thenReturn(true);
 
     userKafkaConsumerAdapterImpl.listenUserCreated(message);
 
     Mockito.verify(createUserUseCaseImpl).execute(Mockito.any(CreateUserCommand.class));
     Mockito.verifyNoInteractions(persistInboxUseCaseImpl);
-    Mockito.verify(idempotencyRepositoryWritePort).complete(idempotencyId);
+    Mockito.verify(idempotencyRepositoryWritePort).save(idempotencyId);
   }
 
   @Test
@@ -94,8 +96,7 @@ class UserKafkaConsumerAdapterImplTest {
     final UserCreatedPayload message =
         UserCreatedPayloadTestDataBuilder.builder().build().userCreatedPayload();
     final UUID idempotencyId = message.getMessageHeader().getIdempotencyId();
-    Mockito.when(idempotencyRepositoryWritePort.claim(idempotencyId))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
+    Mockito.when(idempotencyRepositoryWritePort.reserve(idempotencyId)).thenReturn(true);
     final OffsetDateTime dateTime = OffsetDateTime.now(clock);
     final Date createdAt =
         DateTestDataBuilder.builder()
@@ -103,7 +104,7 @@ class UserKafkaConsumerAdapterImplTest {
             .zone(dateTime.getOffset().getId())
             .build()
             .date();
-    Mockito.doThrow(new IllegalStateException("command failed"))
+    Mockito.doThrow(new IllegalStateException())
         .when(createUserUseCaseImpl)
         .execute(Mockito.any(CreateUserCommand.class));
 
@@ -121,7 +122,7 @@ class UserKafkaConsumerAdapterImplTest {
             .build()
             .registerInboxCommand();
     Assertions.assertThat(inboxCaptor.getValue()).usingRecursiveComparison().isEqualTo(expected);
-    Mockito.verify(idempotencyRepositoryWritePort).complete(idempotencyId);
+    Mockito.verify(idempotencyRepositoryWritePort).save(idempotencyId);
   }
 
   @Test
@@ -129,14 +130,13 @@ class UserKafkaConsumerAdapterImplTest {
     final UserUpdatedPayload message =
         UserUpdatedPayloadTestDataBuilder.builder().build().userUpdatedPayload();
     final UUID idempotencyId = message.getMessageHeader().getIdempotencyId();
-    Mockito.when(idempotencyRepositoryWritePort.claim(idempotencyId))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
+    Mockito.when(idempotencyRepositoryWritePort.reserve(idempotencyId)).thenReturn(true);
 
     userKafkaConsumerAdapterImpl.listenUserUpdated(message);
 
     Mockito.verify(updateUserUseCaseImpl).execute(Mockito.any(UpdateUserCommand.class));
     Mockito.verifyNoInteractions(persistInboxUseCaseImpl);
-    Mockito.verify(idempotencyRepositoryWritePort).complete(idempotencyId);
+    Mockito.verify(idempotencyRepositoryWritePort).save(idempotencyId);
   }
 
   @Test
@@ -144,8 +144,7 @@ class UserKafkaConsumerAdapterImplTest {
     final UserUpdatedPayload message =
         UserUpdatedPayloadTestDataBuilder.builder().build().userUpdatedPayload();
     final UUID idempotencyId = message.getMessageHeader().getIdempotencyId();
-    Mockito.when(idempotencyRepositoryWritePort.claim(idempotencyId))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
+    Mockito.when(idempotencyRepositoryWritePort.reserve(idempotencyId)).thenReturn(true);
     final OffsetDateTime dateTime = OffsetDateTime.now(clock);
     final Date createdAt =
         DateTestDataBuilder.builder()
@@ -153,7 +152,7 @@ class UserKafkaConsumerAdapterImplTest {
             .zone(dateTime.getOffset().getId())
             .build()
             .date();
-    Mockito.doThrow(new IllegalStateException("command failed"))
+    Mockito.doThrow(new IllegalStateException())
         .when(updateUserUseCaseImpl)
         .execute(Mockito.any(UpdateUserCommand.class));
 
@@ -172,7 +171,7 @@ class UserKafkaConsumerAdapterImplTest {
             .build()
             .registerInboxCommand();
     Assertions.assertThat(inboxCaptor.getValue()).usingRecursiveComparison().isEqualTo(expected);
-    Mockito.verify(idempotencyRepositoryWritePort).complete(idempotencyId);
+    Mockito.verify(idempotencyRepositoryWritePort).save(idempotencyId);
   }
 
   @Test
@@ -180,14 +179,13 @@ class UserKafkaConsumerAdapterImplTest {
     final UserDeletedPayload message =
         UserDeletedPayloadTestDataBuilder.builder().build().userDeletedPayload();
     final UUID idempotencyId = message.getMessageHeader().getIdempotencyId();
-    Mockito.when(idempotencyRepositoryWritePort.claim(idempotencyId))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
+    Mockito.when(idempotencyRepositoryWritePort.reserve(idempotencyId)).thenReturn(true);
 
     userKafkaConsumerAdapterImpl.listenUserDeleted(message);
 
     Mockito.verify(deleteUserUseCaseImpl).execute(Mockito.any(DeleteUserCommand.class));
     Mockito.verifyNoInteractions(persistInboxUseCaseImpl);
-    Mockito.verify(idempotencyRepositoryWritePort).complete(idempotencyId);
+    Mockito.verify(idempotencyRepositoryWritePort).save(idempotencyId);
   }
 
   @Test
@@ -195,8 +193,7 @@ class UserKafkaConsumerAdapterImplTest {
     final UserDeletedPayload message =
         UserDeletedPayloadTestDataBuilder.builder().build().userDeletedPayload();
     final UUID idempotencyId = message.getMessageHeader().getIdempotencyId();
-    Mockito.when(idempotencyRepositoryWritePort.claim(idempotencyId))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
+    Mockito.when(idempotencyRepositoryWritePort.reserve(idempotencyId)).thenReturn(true);
     final OffsetDateTime dateTime = OffsetDateTime.now(clock);
     final Date createdAt =
         DateTestDataBuilder.builder()
@@ -204,7 +201,7 @@ class UserKafkaConsumerAdapterImplTest {
             .zone(dateTime.getOffset().getId())
             .build()
             .date();
-    Mockito.doThrow(new IllegalStateException("command failed"))
+    Mockito.doThrow(new IllegalStateException())
         .when(deleteUserUseCaseImpl)
         .execute(Mockito.any(DeleteUserCommand.class));
 
@@ -223,7 +220,7 @@ class UserKafkaConsumerAdapterImplTest {
             .build()
             .registerInboxCommand();
     Assertions.assertThat(inboxCaptor.getValue()).usingRecursiveComparison().isEqualTo(expected);
-    Mockito.verify(idempotencyRepositoryWritePort).complete(idempotencyId);
+    Mockito.verify(idempotencyRepositoryWritePort).save(idempotencyId);
   }
 
   @Test
@@ -231,13 +228,24 @@ class UserKafkaConsumerAdapterImplTest {
     final UserCreatedPayload message =
         UserCreatedPayloadTestDataBuilder.builder().build().userCreatedPayload();
     final UUID idempotencyId = message.getMessageHeader().getIdempotencyId();
-    Mockito.when(idempotencyRepositoryWritePort.claim(idempotencyId))
-        .thenReturn(IdempotencyClaimStatus.PROCESSING);
+    Mockito.when(idempotencyRepositoryWritePort.reserve(idempotencyId)).thenReturn(false);
+    Mockito.when(idempotencyRepositoryWritePort.find(idempotencyId))
+        .thenReturn(
+            Optional.of(
+                IdempotencyResultTestDataBuilder.<Void>builder()
+                    .idempotencyKey(idempotencyId)
+                    .value(
+                        IdempotencyResultValueTestDataBuilder.<Void>builder()
+                            .status(IdempotencyClaimStatus.PROCESSING)
+                            .build())
+                    .build()
+                    .idempotencyResult()));
 
     Assertions.assertThatThrownBy(() -> userKafkaConsumerAdapterImpl.listenUserCreated(message))
         .isInstanceOf(IdempotencyInProgressException.class);
 
     Mockito.verifyNoInteractions(createUserUseCaseImpl, persistInboxUseCaseImpl);
-    Mockito.verify(idempotencyRepositoryWritePort).claim(idempotencyId);
+    Mockito.verify(idempotencyRepositoryWritePort).reserve(idempotencyId);
+    Mockito.verify(idempotencyRepositoryWritePort).find(idempotencyId);
   }
 }

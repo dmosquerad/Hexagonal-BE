@@ -1,6 +1,5 @@
 package com.architecture.hexagonal.infrastructure.outbound.database.redis.data.vo.idempotency;
 
-import com.architecture.hexagonal.infrastructure.outbound.database.redis.naming.RedisIdempotencyNames;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.UUID;
@@ -14,10 +13,6 @@ public record IdempotencyAsynchronousRedisKeyVo(@NonNull UUID idempotencyId)
   @Serial private static final long serialVersionUID = 1L;
 
   public String getRedisKey() {
-    return RedisIdempotencyNames.KEY_PREFIX_ASYNCHRONOUS + idempotencyId;
-  }
-
-  public String getRedisResultKey() {
-    return getRedisKey() + RedisIdempotencyNames.KEY_SUFFIX_RESULT;
+    return idempotencyId.toString();
   }
 }

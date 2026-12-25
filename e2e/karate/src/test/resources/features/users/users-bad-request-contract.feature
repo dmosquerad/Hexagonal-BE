@@ -12,8 +12,10 @@ Feature: Users Bad Request Contract - 400 responses
     When method POST
     Then status 400
     And match response.status == 400
-    And match response.date == '#string'
+    And match response.type == 'about:blank'
     And match response.title == 'Bad Request'
+    And match response.instance == '/api/users'
+    And match header Content-Type contains 'application/problem+json'
 
   Scenario: POST without name returns 400
     Given url baseUrl + '/users'
@@ -22,7 +24,7 @@ Feature: Users Bad Request Contract - 400 responses
     When method POST
     Then status 400
     And match response.status == 400
-    And match response.date == '#string'
+    And match response.type == 'about:blank'
     And match response.title == 'Bad Request'
 
   Scenario: POST with invalid email format returns 400
@@ -32,7 +34,7 @@ Feature: Users Bad Request Contract - 400 responses
     When method POST
     Then status 400
     And match response.status == 400
-    And match response.date == '#string'
+    And match response.type == 'about:blank'
     And match response.title == 'Bad Request'
 
   Scenario: PUT without email returns 400
@@ -42,7 +44,7 @@ Feature: Users Bad Request Contract - 400 responses
     When method PUT
     Then status 400
     And match response.status == 400
-    And match response.date == '#string'
+    And match response.type == 'about:blank'
     And match response.title == 'Bad Request'
 
   Scenario: PUT without name returns 400
@@ -52,7 +54,7 @@ Feature: Users Bad Request Contract - 400 responses
     When method PUT
     Then status 400
     And match response.status == 400
-    And match response.date == '#string'
+    And match response.type == 'about:blank'
     And match response.title == 'Bad Request'
 
   Scenario: PUT with invalid email format returns 400
@@ -62,7 +64,7 @@ Feature: Users Bad Request Contract - 400 responses
     When method PUT
     Then status 400
     And match response.status == 400
-    And match response.date == '#string'
+    And match response.type == 'about:blank'
     And match response.title == 'Bad Request'
 
   Scenario: PATCH with invalid email format returns 400
@@ -72,5 +74,5 @@ Feature: Users Bad Request Contract - 400 responses
     When method PATCH
     Then status 400
     And match response.status == 400
-    And match response.date == '#string'
+    And match response.type == 'about:blank'
     And match response.title == 'Bad Request'

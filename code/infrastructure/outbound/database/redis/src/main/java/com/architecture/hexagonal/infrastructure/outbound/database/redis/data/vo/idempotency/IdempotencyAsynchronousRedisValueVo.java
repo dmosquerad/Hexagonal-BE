@@ -1,6 +1,7 @@
 package com.architecture.hexagonal.infrastructure.outbound.database.redis.data.vo.idempotency;
 
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
+import com.architecture.hexagonal.infrastructure.outbound.database.redis.message.IdempotencyRedisMessage;
 import lombok.Builder;
 import lombok.NonNull;
 import tools.jackson.core.JacksonException;
@@ -16,18 +17,18 @@ public record IdempotencyAsynchronousRedisValueVo(@NonNull IdempotencyClaimStatu
   public String serializeValue() {
     try {
       return OBJECT_MAPPER.writeValueAsString(this);
-    } catch (final JacksonException _) {
-      return "{}";
+    } catch (final JacksonException e) {
+      throw new IllegalStateException(
+          IdempotencyRedisMessage.UNABLE_TO_SERIALIZE_IDEMPOTENCY_VALUE_MESSAGE, e);
     }
   }
 
   public static IdempotencyAsynchronousRedisValueVo deserializeValue(final String storedValue) {
     try {
       return OBJECT_MAPPER.readValue(storedValue, IdempotencyAsynchronousRedisValueVo.class);
-    } catch (final Exception _) {
-      return IdempotencyAsynchronousRedisValueVo.builder()
-          .status(IdempotencyClaimStatus.ERROR)
-          .build();
+    } catch (final JacksonException | IllegalArgumentException e) {
+      throw new IllegalStateException(
+          IdempotencyRedisMessage.UNABLE_TO_DESERIALIZE_IDEMPOTENCY_VALUE_MESSAGE, e);
     }
   }
 }

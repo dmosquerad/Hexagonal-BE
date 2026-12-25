@@ -1,4 +1,6 @@
 emails:
+  parameters:
+    - $ref: '../common-schema.yml#/parameters/X-Trace-Id'
   get:
     tags:
       - emails
@@ -7,26 +9,38 @@ emails:
     responses:
       '200':
         description: Block rules response
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/emailBlockRulesResponse'
       '500':
         description: Error
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '429':
         description: Too Many Requests
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '503':
         description: Service Unavailable
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
 

@@ -24,7 +24,11 @@ public class UserControllerImpl implements UsersApi {
   @Bulkhead(name = "get-all-users", configuration = "rest", type = Bulkhead.Type.SEMAPHORE)
   @RateLimiter(name = "get-all-users", configuration = "rest", permits = 1)
   public ResponseEntity<UsersResponseDto> getAllUsers(
-      final String host, final Boolean blockEmail, final Integer page, final Integer size) {
+      final String traceId,
+      final String host,
+      final Boolean blockEmail,
+      final Integer page,
+      final Integer size) {
     return ResponseEntity.ok(userControllerAdapterImpl.getAllUsers(host, blockEmail, page, size));
   }
 
@@ -32,21 +36,22 @@ public class UserControllerImpl implements UsersApi {
   @Bulkhead(name = "create-user", configuration = "rest", type = Bulkhead.Type.SEMAPHORE)
   @RateLimiter(name = "create-user", configuration = "rest", permits = 1)
   public ResponseEntity<UserResponseDto> createUser(
-      final UserCreateDto userCreateDto, final UUID idempotencyKey) {
+      final UserCreateDto userCreateDto, final String traceId, final UUID idempotencyKey) {
     return ResponseEntity.ok(userControllerAdapterImpl.createUser(userCreateDto, idempotencyKey));
   }
 
   @Override
   @Bulkhead(name = "get-user-by-uuid", configuration = "rest", type = Bulkhead.Type.SEMAPHORE)
   @RateLimiter(name = "get-user-by-uuid", configuration = "rest", permits = 1)
-  public ResponseEntity<UserResponseDto> getUserByUuid(final UUID userUuid) {
+  public ResponseEntity<UserResponseDto> getUserByUuid(final UUID userUuid, final String traceId) {
     return ResponseEntity.ok(userControllerAdapterImpl.getUserByUuid(userUuid));
   }
 
   @Override
   @Bulkhead(name = "delete-user-by-uuid", configuration = "rest", type = Bulkhead.Type.SEMAPHORE)
   @RateLimiter(name = "delete-user-by-uuid", configuration = "rest", permits = 1)
-  public ResponseEntity<UserResponseDto> deleteUserByUuid(final UUID userUuid) {
+  public ResponseEntity<UserResponseDto> deleteUserByUuid(
+      final UUID userUuid, final String traceId) {
     return ResponseEntity.ok(userControllerAdapterImpl.deleteUserByUuid(userUuid));
   }
 
@@ -54,7 +59,7 @@ public class UserControllerImpl implements UsersApi {
   @Bulkhead(name = "update-user-by-uuid", configuration = "rest", type = Bulkhead.Type.SEMAPHORE)
   @RateLimiter(name = "update-user-by-uuid", configuration = "rest", permits = 1)
   public ResponseEntity<UserResponseDto> updateUserByUuid(
-      final UUID userUuid, final UserUpdateDto userUpdateDto) {
+      final UUID userUuid, final UserUpdateDto userUpdateDto, final String traceId) {
     return ResponseEntity.ok(userControllerAdapterImpl.updateUserByUuid(userUuid, userUpdateDto));
   }
 
@@ -62,7 +67,10 @@ public class UserControllerImpl implements UsersApi {
   @Bulkhead(name = "patch-user-by-uuid", configuration = "rest", type = Bulkhead.Type.SEMAPHORE)
   @RateLimiter(name = "patch-user-by-uuid", configuration = "rest", permits = 1)
   public ResponseEntity<UserResponseDto> patchUserByUuid(
-      final UUID userUuid, final UserPatchDto userPatchDto, final UUID idempotencyKey) {
+      final UUID userUuid,
+      final UserPatchDto userPatchDto,
+      final String traceId,
+      final UUID idempotencyKey) {
     return ResponseEntity.ok(
         userControllerAdapterImpl.patchUserByUuid(userUuid, userPatchDto, idempotencyKey));
   }
@@ -70,7 +78,7 @@ public class UserControllerImpl implements UsersApi {
   @Override
   @Bulkhead(name = "head-user-by-uuid", configuration = "rest", type = Bulkhead.Type.SEMAPHORE)
   @RateLimiter(name = "head-user-by-uuid", configuration = "rest", permits = 1)
-  public ResponseEntity<Void> headUserByUuid(final UUID userUuid) {
+  public ResponseEntity<Void> headUserByUuid(final UUID userUuid, final String traceId) {
     userControllerAdapterImpl.headUserByUuid(userUuid);
     return ResponseEntity.ok().build();
   }

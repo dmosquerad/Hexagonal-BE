@@ -25,7 +25,10 @@ public class CircuitBreakingRabbitMqMessageSender {
   private boolean sendFallback(
       final String bindingName, final Object payload, final RuntimeException ex) {
     log.warn(
-        "RabbitMQ send failed for binding {} with payload {}: {}", bindingName, payload, ex.toString());
+        "RabbitMQ send failed for binding {} with payload {}: {}",
+        bindingName,
+        payload,
+        ex.toString());
     return false;
   }
 }

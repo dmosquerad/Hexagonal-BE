@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class IdempotencyAsynchronousRedisDataTest {
 
   @Test
-  void buildsExistingRedisKeysAndStatusValue() {
+  void buildsRedisKeyAndStatusValue() {
     final IdempotencyAsynchronousRedisData redisDao =
         IdempotencyAsynchronousRedisDataTestDataBuilder.builder()
             .build()
@@ -24,7 +24,6 @@ class IdempotencyAsynchronousRedisDataTest {
                 redisDao.key(),
                 redisDao.value(),
                 redisDao.key().getRedisKey(),
-                redisDao.key().getRedisResultKey(),
                 redisDao.value().serializeValue()))
         .containsExactly(
             IdempotencyAsynchronousRedisKeyVoTestDataBuilder.builder()
@@ -34,8 +33,7 @@ class IdempotencyAsynchronousRedisDataTest {
                 .status(IdempotencyClaimStatus.PROCESSING)
                 .build()
                 .idempotencyAsynchronousRedisValueVo(),
-            "asynchronous:idempotency:00000000-0000-0000-0000-000000000001",
-            "asynchronous:idempotency:00000000-0000-0000-0000-000000000001:result",
+            "00000000-0000-0000-0000-000000000001",
             "{\"status\":\"PROCESSING\"}");
   }
 
@@ -44,8 +42,7 @@ class IdempotencyAsynchronousRedisDataTest {
     Assertions.assertThat(
             List.of(
                 IdempotencyAsynchronousRedisValueVo.deserializeValue("{\"status\":\"PROCESSING\"}"),
-                IdempotencyAsynchronousRedisValueVo.deserializeValue("{\"status\":\"COMPLETED\"}"),
-                IdempotencyAsynchronousRedisValueVo.deserializeValue("{\"status\":\"ERROR\"}")))
+                IdempotencyAsynchronousRedisValueVo.deserializeValue("{\"status\":\"COMPLETED\"}")))
         .containsExactly(
             IdempotencyAsynchronousRedisValueVoTestDataBuilder.builder()
                 .status(IdempotencyClaimStatus.PROCESSING)
@@ -54,31 +51,27 @@ class IdempotencyAsynchronousRedisDataTest {
             IdempotencyAsynchronousRedisValueVoTestDataBuilder.builder()
                 .status(IdempotencyClaimStatus.COMPLETED)
                 .build()
-                .idempotencyAsynchronousRedisValueVo(),
-            IdempotencyAsynchronousRedisValueVoTestDataBuilder.builder()
-                .status(IdempotencyClaimStatus.ERROR)
-                .build()
                 .idempotencyAsynchronousRedisValueVo());
   }
 
   @Test
-  void returnsErrorForInvalidStoredStatuses() {
+  void rejectsInvalidStoredStatuses() {
     final List<String> storedValues =
         Arrays.asList(
             "PROCESSING",
             "UNKNOWN",
             "COMPLETED:legacy:fingerprint",
             "{\"status\":\"UNKNOWN\"}",
+            "{\"status\":\"ERROR\"}",
             "{\"status\":null}",
             "{\"status\":",
             "{}",
             null);
-    Assertions.assertThat(
-            storedValues.stream()
-                .map(IdempotencyAsynchronousRedisValueVo::deserializeValue)
-                .map(IdempotencyAsynchronousRedisValueVo::status)
-                .toList())
-        .containsOnly(IdempotencyClaimStatus.ERROR)
-        .hasSize(storedValues.size());
+    for (final String storedValue : storedValues) {
+      Assertions.assertThatThrownBy(
+              () -> IdempotencyAsynchronousRedisValueVo.deserializeValue(storedValue))
+          .isInstanceOf(IllegalStateException.class)
+          .hasMessageContaining("Unable to deserialize idempotency value");
+    }
   }
 }

@@ -9,7 +9,7 @@ import lombok.NonNull;
 
 @Builder
 public record IdempotencySynchronousRedisData<B, T>(
-    @NonNull IdempotencySynchronousRedisKeyVo<B> key, IdempotencySynchronousRedisValueVo<T> value)
+    @NonNull IdempotencySynchronousRedisKeyVo key, IdempotencySynchronousRedisValueVo<B, T> value)
     implements Serializable {
 
   @Serial private static final long serialVersionUID = 1L;

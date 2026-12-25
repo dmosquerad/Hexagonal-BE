@@ -20,7 +20,7 @@ Feature: Users Unprocessable Entity Contract - 422 responses
     When method POST
     Then status 422
     And match response.status == 422
-    And match response.date == '#string'
+    And match response.type == 'about:blank'
     And match response.title == '#string'
     And match response.detail == '#string'
 
@@ -49,7 +49,7 @@ Feature: Users Unprocessable Entity Contract - 422 responses
     When method PUT
     Then status 422
     And match response.status == 422
-    And match response.date == '#string'
+    And match response.type == 'about:blank'
     And match response.title == '#string'
     And match response.detail == '#string'
 

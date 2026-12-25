@@ -7,13 +7,13 @@ public enum IdempotencyClaimStatus {
   CLAIMED,
   PROCESSING,
   COMPLETED,
-  ERROR;
+  REQUEST_MISMATCH;
 
   @NoArgsConstructor(access = AccessLevel.PRIVATE)
   public static final class Naming {
     public static final String CLAIMED = "CLAIMED";
     public static final String PROCESSING = "PROCESSING";
     public static final String COMPLETED = "COMPLETED";
-    public static final String ERROR = "ERROR";
+    public static final String REQUEST_MISMATCH = "REQUEST_MISMATCH";
   }
 }

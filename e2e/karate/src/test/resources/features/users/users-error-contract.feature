@@ -10,9 +10,12 @@ Feature: Users Error Contract - 404 responses
     When method GET
     Then status 404
     And match response.status == 404
-    And match response.date == '#string'
+    And match response.type == 'about:blank'
     And match response.title == 'Not Found'
     And match response.detail == '#string'
+    And match response.instance == '/api/users/' + nonExistentId
+    And match response.date == '#notpresent'
+    And match header Content-Type contains 'application/problem+json'
 
   Scenario: HEAD non-existing user returns 404
     Given url baseUrl + '/users/' + nonExistentId
@@ -27,7 +30,7 @@ Feature: Users Error Contract - 404 responses
     When method PUT
     Then status 404
     And match response.status == 404
-    And match response.date == '#string'
+    And match response.type == 'about:blank'
     And match response.title == 'Not Found'
     And match response.detail == '#string'
 
@@ -38,7 +41,7 @@ Feature: Users Error Contract - 404 responses
     When method PATCH
     Then status 404
     And match response.status == 404
-    And match response.date == '#string'
+    And match response.type == 'about:blank'
     And match response.title == 'Not Found'
     And match response.detail == '#string'
 
@@ -47,6 +50,6 @@ Feature: Users Error Contract - 404 responses
     When method DELETE
     Then status 404
     And match response.status == 404
-    And match response.date == '#string'
+    And match response.type == 'about:blank'
     And match response.title == 'Not Found'
     And match response.detail == '#string'

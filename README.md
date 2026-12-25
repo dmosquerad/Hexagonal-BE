@@ -1,6 +1,6 @@
 # Hexagonal Architecture - Java Project
 
-This is a production-ready example project implementing **hexagonal architecture** (ports and adapters pattern) using **Java** and **Spring Boot** with **PostgreSQL**.
+This is an example project implementing **hexagonal architecture** (ports and adapters pattern) using **Java** and **Spring Boot**.
 
 ## 📋 Description
 
@@ -18,13 +18,14 @@ It is organized around these main Maven modules:
 
 Shared test fixtures are provided by the `domain` and `application` test JARs; there is no separate `test-kit` Maven module.
 
-The API follows a **contract-first** approach with OpenAPI, includes unit/integration/E2E testing, and is prepared to run with PostgreSQL via Docker Compose.
+The API follows a **contract-first** approach with OpenAPI. The project also demonstrates synchronous and asynchronous idempotency backed by Redis, and includes unit, integration, architecture, and E2E tests.
 
 ### Tech Stack
 
-- **Java** and **Spring Boot** (Maven multi-module build)
+- **Java 25**, **Spring Boot 4.2.1**, and **Maven 3.9.15** (multi-module build)
 - **PostgreSQL** (user data), **MongoDB** (Outbox/Inbox events), **Redis** (key-value storage for Spring Cache and ShedLock)
 - **RabbitMQ** (user events published through Spring Cloud Stream) and **Apache Kafka** (user events consumed through Spring Cloud Stream)
+- **Redis-backed idempotency** for synchronous result replay and asynchronous request tracking
 - **MapStruct** and **Lombok** for mapping and boilerplate
 - **springdoc-openapi** for API documentation
 - **ArchUnit** for architecture tests, **JaCoCo** for coverage, **Spotless** (google-java-format) for formatting, and **Karate** for E2E tests
@@ -38,7 +39,6 @@ Hexagonal-BE/
 ├── code/                                    # Maven multi-module workspace
 │   ├── pom.xml                              # Parent POM (dependency management, plugins, profiles)
 │   ├── contract/                            # External and bus contracts
-│   │   ├── bus/                             # CQRS bus contracts
 │   │   ├── inbound/
 │   │   │   ├── endpoint/rest/               # OpenAPI server stubs (user-rest-server, email-rest-server)
 │   │   │   └── messaging/kafka/             # AsyncAPI consumer contract for user events
@@ -48,9 +48,9 @@ Hexagonal-BE/
 │   │   └── src/main/java/.../domain/
 │   │       ├── annotation/                  # Application component stereotypes
 │   │       ├── model/aggregate, entity/      # Domain types (User, Inbox, Outbox, Order, OrderLine)
-│   │       ├── model/criteria, vo/           # Repository criteria and value objects
+│   │       ├── model/criteria, vo/           # Repository criteria and value objects, including idempotency
 │   │       ├── model/event/                  # User domain events
-│   │       ├── port/out/                    # Repository, configuration, transaction, Inbox/Outbox and event-publisher ports
+│   │       ├── port/out/                    # Repository, configuration, transaction, idempotency, Inbox/Outbox and event-publisher ports
 │   │       ├── service/                     # Domain services (EmailBlockPolicy)
 │   │       └── exception/                   # Domain exceptions
 │   ├── application/                         # Use cases and application services
@@ -71,17 +71,17 @@ Hexagonal-BE/
 │   │   │   ├── database/
 │   │   │   │   ├── postgresql/              # User persistence (JPA / PostgreSQL)
 │   │   │   │   └── mongodb/                 # Outbox and Inbox event storage (MongoDB)
-│   │   │   │   └── redis/                   # Redis datastore, Spring Cache and scheduler locks
+│   │   │   │   ├── redis/                   # Redis datastore, Spring Cache, idempotency and scheduler locks
 │   │   │   └── event/rabbitmq/              # RabbitMQ publisher adapter (Spring Cloud Stream)
 │   │   └── transaction/                     # Read/write transaction boundaries
 │   └── boot/                                # Spring Boot composition root and runtime configuration
 ├── e2e/
 │   └── karate/                              # End-to-end API tests (Karate)
 └── deployment/
-    └── docker/                              # Docker Compose and init scripts (PostgreSQL, MongoDB, Redis, Kafka)
+    └── docker/                              # Docker Compose and init scripts (PostgreSQL, MongoDB, Redis, RabbitMQ, Kafka)
 ```
 
-Each Maven module uses `src/main/java` for production code and `src/test/java` for tests, organized into `unit`, `integration`, `architecture`, and `databuilder` directories. Integration tests use the `*TestIT` naming convention and run with the `integration-tests` profile.
+Each Maven module uses `src/main/java` for production code and `src/test/java` for tests, organized into `unit`, `integration`, `architecture`, and `databuilder` directories. Integration tests use the `*TestIT` naming convention and run with the `integration-tests` profile. The `CommandBus` and `QueryBus` input contracts live in the Application module, not in a separate Contract module.
 
 ## 🔄 Module Communication
 
@@ -228,14 +228,13 @@ Read top to bottom: entry points → inbound adapters → application → domain
 ## 🚀 Quick Start
 
 ### Prerequisites
-- **JDK** (version defined in the parent POM)
-- **Maven**
+- **JDK 25**
+- **Maven 3.9.15**
 - **Docker** with Docker Compose
 
 ### 1. Start infrastructure
 ```bash
-cd deployment/docker
-docker compose up -d
+docker compose -f deployment/docker/docker-compose.yml up -d
 ```
 
 This starts **PostgreSQL** (port 5432), **MongoDB** (port 27017), **Redis** (port 6379), **RabbitMQ** (ports 5672 / 15672), **Kafka** (port 9092), and Kafka UI (port 8090). The `kafka-init` service creates the `user` topic (3 partitions). PostgreSQL schema, seed data, indexes, and functions are loaded from `deployment/docker/postgres/`, and MongoDB initialization runs from `deployment/docker/mongo/`.
@@ -258,9 +257,10 @@ Framework-agnostic module containing the core business model and its outbound po
 **Content:**
 - Entities (`User`, `Inbox`, `Outbox`, `OrderLine`) and aggregates (`Order`, `AggregateRoot`)
 - Email value objects (`EmailVo`, `EmailBlockRulesVo`) with factories and predicates
+- Idempotency models and ports for synchronous and asynchronous request handling
 - Scheduler configuration value objects for Outbox and Inbox
 - Criteria for repository queries, such as user email and Outbox status/aggregate
-- Ports Out: user, Inbox and Outbox repositories; configuration; transaction boundaries; Inbox/Outbox processing; typed event publishers
+- Ports Out: user, Inbox, Outbox and idempotency repositories; configuration; transaction boundaries; Inbox/Outbox processing; typed event publishers
 - Domain exceptions (`DomainException`, `InvalidValueException`, `ResourceNotFoundException`)
 
 ### Application
@@ -269,6 +269,7 @@ Orchestrates the domain through use cases and services. Use cases implement the 
 **Content:**
 - Use cases for User CRUD (create, get all, find by id, exists, update, patch, delete) and email block-rules retrieval
 - Use cases for Outbox retry and Inbox persist/retry
+- Synchronous idempotency with completed-result replay, and asynchronous idempotency request processing
 - Use case classes implement the typed `CommandBus` or `QueryBus` contract directly; they are named `*UseCaseImpl` and live in feature-specific `impl` packages
 - Application services for user, email, inbox, and outbox are named `*ServiceImpl` and live in `impl` packages
 
@@ -346,7 +347,9 @@ Implements persistence with PostgreSQL and MongoDB through modular adapters.
 - Database-specific adapters and configurations
 
 #### Outbound — Redis Database (`code/infrastructure/outbound/database/redis`)
-Provides Redis for Spring Cache, MongoDB Inbox/Outbox read-through caching, and ShedLock-based distributed scheduler locks under the `lock/` package. Separate primary Redis read and write adapters implement the Inbox/Outbox ports. The read adapters convert cached `InboxDao`/`OutboxDao` results into domain objects; their cache repositories load MongoDB on a miss and store DAO lists using Java serialization. Values in the dynamic `aggregateId` and `payload.data` fields, including nested values, must be serializable. The Inbox and Outbox caches use new namespaces to avoid reading entries in the previous format; during a rolling upgrade, old and new application versions do not share cache invalidations. Write adapters delegate to write cache repositories, which call MongoDB and evict the matching read cache after a successful operation. The module also owns the shared `redisson.yaml` connection configuration. Hibernate's second-level cache for `UserDao` remains configured in the PostgreSQL module and uses Redisson as its Hibernate cache provider. PostgreSQL integration tests generate a temporary Redisson configuration for the Redis Testcontainer and register its path through Spring's dynamic properties. Schedulers provide the lock name and duration through the shared lock port; Inbox and Outbox lock durations are configured independently under `scheduler.inbox.lock-at-most-for` and `scheduler.outbox.lock-at-most-for` in `application-configuration.yml`.
+Provides Redis for Spring Cache, MongoDB Inbox/Outbox read-through caching, synchronous and asynchronous idempotency storage, and ShedLock-based distributed scheduler locks under the `lock/` package. Idempotency processing and completed-result TTLs are configurable in `application-configuration.yml`. Synchronous idempotency stores the request body and its fingerprint in the value, keyed by idempotency key, HTTP method and path; reusing that combination with a different body returns HTTP 422 until the entry expires. Request bodies may contain sensitive data, so protect Redis access and persistence accordingly. This key format differs from the previous one: old entries cannot be replayed by the new version, and old and new instances do not share reservations. Plan deployment around the previous entries' TTLs to avoid duplicate execution. Separate primary Redis read and write adapters implement the Inbox/Outbox ports. The read adapters convert cached `InboxDao`/`OutboxDao` results into domain objects; their cache repositories load MongoDB on a miss and store DAO lists using Java serialization. Values in the dynamic `aggregateId` and `payload.data` fields, including nested values, must be serializable. The Inbox and Outbox caches use new namespaces to avoid reading entries in the previous format; during a rolling upgrade, old and new application versions do not share cache invalidations. Write adapters delegate to write cache repositories, which call MongoDB and evict the matching read cache after a successful operation. The module also owns the shared `redisson.yaml` connection configuration. Hibernate's second-level cache for `UserDao` remains configured in the PostgreSQL module and uses Redisson as its Hibernate cache provider. PostgreSQL integration tests generate a temporary Redisson configuration for the Redis Testcontainer and register its path through Spring's dynamic properties. Schedulers provide the lock name and duration through the shared lock port; Inbox and Outbox lock durations are configured independently under `scheduler.inbox.lock-at-most-for` and `scheduler.outbox.lock-at-most-for` in `application-configuration.yml`.
+
+The synchronous Redis key is `<idempotency-key>:<method>:<path>`; the asynchronous key is `<idempotency-key>`. Both formats omit the previous prefixes, so existing synchronous and asynchronous reservations are not visible after deployment. UUID-only asynchronous keys share Redis's global namespace with other applications; avoid using conflicting keys.
 
 #### Outbox (`code/infrastructure/outbox`)
 Publishes persisted outbox events to external messaging systems.
@@ -380,11 +383,11 @@ Persists Kafka messages that could not be applied immediately, then processes th
 
 
 #### Outbound — Configuration (`code/infrastructure/outbound/configuration`)
-Implements configuration-driven business rules loaded from `application.yml`.
+Provides runtime configuration values imported by the Boot application, including email block rules, idempotency TTLs, and scheduler policies.
 
 **Content:**
 - Repository adapters implementing Ports Out
-- Configuration reader for email block-rules
+- Configuration adapters for email block rules and idempotency/scheduler settings
 
 ### Boot
 Application composition root that wires all modules and launches Spring Boot.
@@ -419,10 +422,16 @@ This separation keeps business logic independent from HTTP, database, and framew
 Once the application is running, you can access the interactive API documentation:
 - **Swagger UI**: http://localhost:8080/api/swagger-ui/index.html
 - **OpenAPI JSON**: http://localhost:8080/api/v3/api-docs
-- **Redoc**: http://localhost:8080/api/redoc.html
 
 The API follows an **OpenAPI contract-first** approach.
 Contracts are defined in `code/contract/inbound/endpoint/rest/`.
+
+Errors from the REST exception handler use Spring's RFC 9457 `ProblemDetail` format
+(`application/problem+json`): `type`, `title`, `status`, `detail`, and `instance`.
+The former `date` error field is no longer returned; successful responses are unchanged.
+Clients may propagate an existing trace with the optional W3C `traceparent` request header.
+When a Micrometer trace is active, errors include its ID in the `X-Trace-Id` response
+header and correlated logs. Tracing uses Brave; no trace exporter is configured by default.
 
 ## 🧪 Testing
 
@@ -478,14 +487,6 @@ Optional: override the API base URL if needed:
 mvn -f e2e/karate/pom.xml clean test -DbaseUrl=http://localhost:8080/api
 ```
 
-#### Error Contract Consolidation
-
-`404` non-existing-user contract checks were consolidated into a dedicated feature:
-
-- `e2e/karate/src/test/resources/features/users/users-error-contract.feature`
-
-This keeps endpoint features focused on happy paths and centralizes negative contract validation.
-
 ## 🔁 CI/CD
 
 GitHub Actions workflows live in `.github/workflows/`:
@@ -511,6 +512,6 @@ Application configuration is organized by concerns:
 - **Redis**: `code/infrastructure/outbound/database/redis/src/main/resources/application-redis.yml` - Redis connection and Spring Cache TTL
 - **Hibernate cache (Redisson)**: `code/infrastructure/outbound/database/redis/src/main/resources/redisson.yaml` - shared Redisson configuration for Hibernate's second-level cache, defaulting to `localhost:6379`; PostgreSQL integration tests use a generated configuration for the Redis Testcontainer
 - **Message**: `code/infrastructure/outbound/event/rabbitmq/src/main/resources/application-rabbitmq.yml` - RabbitMQ / Spring Cloud Stream bindings
-- **Configuration**: `code/infrastructure/outbound/configuration/src/main/resources/application-configuration.yml` - Email block rules, scheduler policies and ShedLock TTL
+- **Configuration**: `code/infrastructure/outbound/configuration/src/main/resources/application-configuration.yml` - Email block rules, idempotency TTLs, scheduler policies and ShedLock TTL
 
 **Built as a practical Hexagonal Architecture example in Java.**

@@ -113,7 +113,8 @@ class UserControllerAdapterImplTest {
 
   @Test
   void springShouldInjectTheSameGenericUseCaseForBothRequestTypes() {
-    try (var context = new AnnotationConfigApplicationContext()) {
+    try (final AnnotationConfigApplicationContext context =
+        new AnnotationConfigApplicationContext()) {
       context.registerBean(
           IdempotencySynchronousServiceImpl.class,
           () -> Mockito.mock(IdempotencySynchronousServiceImpl.class));

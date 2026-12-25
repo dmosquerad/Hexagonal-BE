@@ -2,6 +2,8 @@ package com.architecture.hexagonal.infrastructure.outbound.database.redis.integr
 
 import com.architecture.hexagonal.domain.databuilder.model.vo.idempotency.IdempotencyTtlConfigurationVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyResult;
+import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyResultValue;
 import com.architecture.hexagonal.domain.port.out.configuration.IdempotencyConfigurationPort;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.adapter.idempotency.IdempotencyAsynchronousRepositoryRedisAdapterImpl;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.data.dao.idempotency.IdempotencyAsynchronousRedisData;
@@ -11,8 +13,8 @@ import com.architecture.hexagonal.infrastructure.outbound.database.redis.databui
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.databuilder.data.vo.idempotency.IdempotencyAsynchronousRedisValueVoTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisIT;
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisTestApplication;
-import com.architecture.hexagonal.infrastructure.outbound.database.redis.naming.RedisIdempotencyNames;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -41,9 +43,9 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
   @MockitoBean private IdempotencyConfigurationPort idempotencyConfigurationPort;
 
   @Test
-  void claimShouldClaimNewIdempotencyKey() {
+  void reserveShouldClaimNewIdempotencyKey() {
     final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000091");
-    final String key = RedisIdempotencyNames.KEY_PREFIX_ASYNCHRONOUS + idempotencyId;
+    final String key = idempotencyId.toString();
     final IdempotencyAsynchronousRedisData expected =
         IdempotencyAsynchronousRedisDataTestDataBuilder.builder()
             .key(
@@ -64,66 +66,69 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
                 .build()
                 .idempotencyTtlConfigurationVo());
 
-    final IdempotencyClaimStatus firstClaim = redisAdapter.claim(idempotencyId);
+    final boolean firstReservation = redisAdapter.reserve(idempotencyId);
     final IdempotencyAsynchronousRedisValueVo actual =
         objectMapper.readValue(
             stringRedisTemplate.opsForValue().get(key),
             IdempotencyAsynchronousRedisValueVo.class);
-    Assertions.assertThat(List.of(firstClaim, actual, redisAdapter.claim(idempotencyId)))
-        .containsExactly(IdempotencyClaimStatus.CLAIMED, expected.value(), IdempotencyClaimStatus.PROCESSING);
+    final boolean secondReservation = redisAdapter.reserve(idempotencyId);
+    Assertions.assertThat(
+            List.of(
+                firstReservation,
+                actual,
+                secondReservation,
+                redisAdapter.find(idempotencyId)))
+        .containsExactly(
+            true,
+            expected.value(),
+            false,
+            Optional.of(
+                IdempotencyResult.<Void>builder()
+                    .idempotencyKey(idempotencyId)
+                    .value(
+                        IdempotencyResultValue.<Void>builder()
+                            .status(IdempotencyClaimStatus.PROCESSING)
+                            .result(Optional.empty())
+                            .build())
+                    .build()));
   }
 
   @Test
-  void claimShouldReturnErrorForLegacyPlainStatus() {
+  void findShouldTreatLegacyPlainStatusAsAbsent() {
     final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000092");
-    final String key = RedisIdempotencyNames.KEY_PREFIX_ASYNCHRONOUS + idempotencyId;
-    Mockito.when(idempotencyConfigurationPort.getTtlConfiguration())
-        .thenReturn(
-            IdempotencyTtlConfigurationVoTestDataBuilder.builder()
-                .build()
-                .idempotencyTtlConfigurationVo());
+    final String key = idempotencyId.toString();
     stringRedisTemplate
         .opsForValue()
         .set(key, IdempotencyClaimStatus.PROCESSING.name());
 
-    Assertions.assertThat(redisAdapter.claim(idempotencyId)).isEqualTo(IdempotencyClaimStatus.ERROR);
+    Assertions.assertThat(redisAdapter.find(idempotencyId)).isEmpty();
   }
 
   @Test
-  void claimShouldReturnErrorForLegacyStatusWithFingerprint() {
+  void findShouldTreatLegacyStatusWithFingerprintAsAbsent() {
     final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000093");
-    final String key = RedisIdempotencyNames.KEY_PREFIX_ASYNCHRONOUS + idempotencyId;
-    Mockito.when(idempotencyConfigurationPort.getTtlConfiguration())
-        .thenReturn(
-            IdempotencyTtlConfigurationVoTestDataBuilder.builder()
-                .build()
-                .idempotencyTtlConfigurationVo());
+    final String key = idempotencyId.toString();
     stringRedisTemplate
         .opsForValue()
         .set(key, IdempotencyClaimStatus.COMPLETED.name() + ":" + REQUEST_FINGERPRINT);
 
-    Assertions.assertThat(redisAdapter.claim(idempotencyId)).isEqualTo(IdempotencyClaimStatus.ERROR);
+    Assertions.assertThat(redisAdapter.find(idempotencyId)).isEmpty();
   }
 
   @Test
-  void claimShouldReturnErrorForUnknownStatus() {
+  void findShouldTreatUnknownStatusAsAbsent() {
     final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000094");
-    final String key = RedisIdempotencyNames.KEY_PREFIX_ASYNCHRONOUS + idempotencyId;
-    Mockito.when(idempotencyConfigurationPort.getTtlConfiguration())
-        .thenReturn(
-            IdempotencyTtlConfigurationVoTestDataBuilder.builder()
-                .build()
-                .idempotencyTtlConfigurationVo());
+    final String key = idempotencyId.toString();
     stringRedisTemplate.opsForValue().set(key, "UNKNOWN");
 
-    Assertions.assertThat(redisAdapter.claim(idempotencyId)).isEqualTo(IdempotencyClaimStatus.ERROR);
+    Assertions.assertThat(redisAdapter.find(idempotencyId)).isEmpty();
   }
 
   @Test
-  void completeShouldMarkStatusAndKeepSeparateResult() {
+  void saveShouldMarkStatusAndKeepOtherKey() {
     final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000095");
-    final String key = RedisIdempotencyNames.KEY_PREFIX_ASYNCHRONOUS + idempotencyId;
-    final String resultKey = key + RedisIdempotencyNames.KEY_SUFFIX_RESULT;
+    final String key = idempotencyId.toString();
+    final String otherKey = key + ":other";
     final IdempotencyAsynchronousRedisData expected =
         IdempotencyAsynchronousRedisDataTestDataBuilder.builder()
             .key(
@@ -143,9 +148,9 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
             IdempotencyTtlConfigurationVoTestDataBuilder.builder()
                 .build()
                 .idempotencyTtlConfigurationVo());
-    stringRedisTemplate.opsForValue().set(resultKey, "stale");
+    stringRedisTemplate.opsForValue().set(otherKey, "unchanged");
 
-    redisAdapter.complete(idempotencyId);
+    redisAdapter.save(idempotencyId);
 
     final IdempotencyAsynchronousRedisValueVo actual =
         objectMapper.readValue(
@@ -154,15 +159,15 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
     Assertions.assertThat(
             List.of(
                 actual,
-                redisAdapter.claim(idempotencyId),
-                stringRedisTemplate.opsForValue().get(resultKey)))
-        .containsExactly(expected.value(), IdempotencyClaimStatus.COMPLETED, "stale");
+                redisAdapter.find(idempotencyId).orElseThrow().value().status(),
+                stringRedisTemplate.opsForValue().get(otherKey)))
+        .containsExactly(expected.value(), IdempotencyClaimStatus.COMPLETED, "unchanged");
   }
 
   @Test
-  void completeShouldOverwriteLegacyStatusWithCompletedStatus() {
+  void saveShouldOverwriteLegacyStatusWithCompletedStatus() {
     final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000096");
-    final String key = RedisIdempotencyNames.KEY_PREFIX_ASYNCHRONOUS + idempotencyId;
+    final String key = idempotencyId.toString();
     final IdempotencyAsynchronousRedisData expected =
         IdempotencyAsynchronousRedisDataTestDataBuilder.builder()
             .key(
@@ -186,7 +191,7 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
         .opsForValue()
         .set(key, IdempotencyClaimStatus.PROCESSING.name() + ":" + REQUEST_FINGERPRINT);
 
-    redisAdapter.complete(idempotencyId);
+    redisAdapter.save(idempotencyId);
 
     final IdempotencyAsynchronousRedisValueVo actual =
         objectMapper.readValue(
@@ -196,20 +201,20 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
   }
 
   @Test
-  void releaseShouldDeleteStatusKeyAndKeepResultKey() {
+  void deleteShouldDeleteStatusKeyAndKeepOtherKey() {
     final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000097");
-    final String key = RedisIdempotencyNames.KEY_PREFIX_ASYNCHRONOUS + idempotencyId;
-    final String resultKey = key + RedisIdempotencyNames.KEY_SUFFIX_RESULT;
+    final String key = idempotencyId.toString();
+    final String otherKey = key + ":other";
     stringRedisTemplate.opsForValue().set(key, IdempotencyClaimStatus.PROCESSING.name());
-    stringRedisTemplate.opsForValue().set(resultKey, "stale");
+    stringRedisTemplate.opsForValue().set(otherKey, "unchanged");
 
-    redisAdapter.release(idempotencyId);
+    redisAdapter.delete(idempotencyId);
 
     Assertions.assertThat(
             List.of(
                 stringRedisTemplate.hasKey(key),
-                stringRedisTemplate.opsForValue().get(resultKey)))
-        .containsExactly(false, "stale");
+                stringRedisTemplate.opsForValue().get(otherKey)))
+        .containsExactly(false, "unchanged");
   }
 
 }

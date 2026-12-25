@@ -38,7 +38,7 @@ class UserControllerImplTest {
         .thenReturn(responseDto);
 
     final ResponseEntity<UsersResponseDto> response =
-        userControllerImpl.getAllUsers(host, blockEmail, page, size);
+        userControllerImpl.getAllUsers(null, host, blockEmail, page, size);
 
     Assertions.assertThat(response).isEqualTo(ResponseEntity.ok(responseDto));
     Mockito.verify(userControllerAdapterImpl).getAllUsers(host, blockEmail, page, size);
@@ -53,7 +53,7 @@ class UserControllerImplTest {
         .thenReturn(responseDto);
 
     final ResponseEntity<UserResponseDto> response =
-        userControllerImpl.createUser(request, idempotencyKey);
+        userControllerImpl.createUser(request, null, idempotencyKey);
 
     Assertions.assertThat(response).isEqualTo(ResponseEntity.ok(responseDto));
     Mockito.verify(userControllerAdapterImpl).createUser(request, idempotencyKey);
@@ -65,7 +65,8 @@ class UserControllerImplTest {
     final UserResponseDto responseDto = new UserResponseDto();
     Mockito.when(userControllerAdapterImpl.createUser(request, null)).thenReturn(responseDto);
 
-    final ResponseEntity<UserResponseDto> response = userControllerImpl.createUser(request, null);
+    final ResponseEntity<UserResponseDto> response =
+        userControllerImpl.createUser(request, null, null);
 
     Assertions.assertThat(response).isEqualTo(ResponseEntity.ok(responseDto));
     Mockito.verify(userControllerAdapterImpl).createUser(request, null);
@@ -77,7 +78,8 @@ class UserControllerImplTest {
     final UserResponseDto responseDto = new UserResponseDto();
     Mockito.when(userControllerAdapterImpl.getUserByUuid(userUuid)).thenReturn(responseDto);
 
-    final ResponseEntity<UserResponseDto> response = userControllerImpl.getUserByUuid(userUuid);
+    final ResponseEntity<UserResponseDto> response =
+        userControllerImpl.getUserByUuid(userUuid, null);
 
     Assertions.assertThat(response).isEqualTo(ResponseEntity.ok(responseDto));
     Mockito.verify(userControllerAdapterImpl).getUserByUuid(userUuid);
@@ -89,7 +91,8 @@ class UserControllerImplTest {
     final UserResponseDto responseDto = new UserResponseDto();
     Mockito.when(userControllerAdapterImpl.deleteUserByUuid(userUuid)).thenReturn(responseDto);
 
-    final ResponseEntity<UserResponseDto> response = userControllerImpl.deleteUserByUuid(userUuid);
+    final ResponseEntity<UserResponseDto> response =
+        userControllerImpl.deleteUserByUuid(userUuid, null);
 
     Assertions.assertThat(response).isEqualTo(ResponseEntity.ok(responseDto));
     Mockito.verify(userControllerAdapterImpl).deleteUserByUuid(userUuid);
@@ -104,7 +107,7 @@ class UserControllerImplTest {
         .thenReturn(responseDto);
 
     final ResponseEntity<UserResponseDto> response =
-        userControllerImpl.updateUserByUuid(userUuid, request);
+        userControllerImpl.updateUserByUuid(userUuid, request, null);
 
     Assertions.assertThat(response).isEqualTo(ResponseEntity.ok(responseDto));
     Mockito.verify(userControllerAdapterImpl).updateUserByUuid(userUuid, request);
@@ -120,7 +123,7 @@ class UserControllerImplTest {
         .thenReturn(responseDto);
 
     final ResponseEntity<UserResponseDto> response =
-        userControllerImpl.patchUserByUuid(userUuid, request, idempotencyKey);
+        userControllerImpl.patchUserByUuid(userUuid, request, null, idempotencyKey);
 
     Assertions.assertThat(response).isEqualTo(ResponseEntity.ok(responseDto));
     Mockito.verify(userControllerAdapterImpl).patchUserByUuid(userUuid, request, idempotencyKey);
@@ -130,7 +133,7 @@ class UserControllerImplTest {
   void headUserByUuidShouldReturnOkAfterAdapterCall() {
     final UUID userUuid = UUID.fromString("00000000-0000-0000-0000-000000000047");
 
-    final ResponseEntity<Void> response = userControllerImpl.headUserByUuid(userUuid);
+    final ResponseEntity<Void> response = userControllerImpl.headUserByUuid(userUuid, null);
 
     Assertions.assertThat(response).isEqualTo(ResponseEntity.ok().build());
     Mockito.verify(userControllerAdapterImpl).headUserByUuid(userUuid);

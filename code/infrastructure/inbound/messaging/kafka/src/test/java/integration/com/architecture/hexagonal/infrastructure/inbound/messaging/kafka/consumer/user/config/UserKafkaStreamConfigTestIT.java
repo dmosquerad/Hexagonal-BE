@@ -14,7 +14,6 @@ import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserCre
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDeletedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.naming.router.UserMessageConsumerBinding;
-import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
 import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencyAsynchronousRepositoryPort;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config.TestApplication;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.consumer.user.impl.UserKafkaConsumerImpl;
@@ -57,9 +56,8 @@ class UserKafkaStreamConfigTestIT {
         UserCreatedPayloadTestDataBuilder.builder().build().userCreatedPayload();
     final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000024");
     Mockito.when(
-            idempotencyRepositoryWritePort.claim(
-                message.getMessageHeader().getIdempotencyId()))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
+            idempotencyRepositoryWritePort.reserve(message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(true);
 
     inputDestination.send(
         MessageBuilder.withPayload(message)
@@ -81,9 +79,8 @@ class UserKafkaStreamConfigTestIT {
         UserUpdatedPayloadTestDataBuilder.builder().build().userUpdatedPayload();
     final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000025");
     Mockito.when(
-            idempotencyRepositoryWritePort.claim(
-                message.getMessageHeader().getIdempotencyId()))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
+            idempotencyRepositoryWritePort.reserve(message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(true);
 
     inputDestination.send(
         MessageBuilder.withPayload(message)
@@ -105,9 +102,8 @@ class UserKafkaStreamConfigTestIT {
         UserDeletedPayloadTestDataBuilder.builder().build().userDeletedPayload();
     final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000026");
     Mockito.when(
-            idempotencyRepositoryWritePort.claim(
-                message.getMessageHeader().getIdempotencyId()))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
+            idempotencyRepositoryWritePort.reserve(message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(true);
 
     inputDestination.send(
         MessageBuilder.withPayload(message)
