@@ -18,7 +18,7 @@ public class EmailControllerImpl implements EmailsApi {
   @Override
   @Bulkhead(name = "get-blocked-rules", configuration = "rest", type = Bulkhead.Type.SEMAPHORE)
   @RateLimiter(name = "get-blocked-rules", configuration = "rest", permits = 1)
-  public ResponseEntity<EmailBlockRulesResponseDto> getBlockedRules() {
+  public ResponseEntity<EmailBlockRulesResponseDto> getBlockedRules(final String traceId) {
     return ResponseEntity.ok(emailControllerAdapterImpl.getBlockedRules());
   }
 }

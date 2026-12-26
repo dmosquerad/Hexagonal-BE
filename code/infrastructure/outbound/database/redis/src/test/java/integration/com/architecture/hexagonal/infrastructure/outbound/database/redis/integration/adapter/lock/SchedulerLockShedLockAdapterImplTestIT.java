@@ -7,7 +7,9 @@ import com.architecture.hexagonal.infrastructure.outbound.database.redis.integra
 import com.architecture.hexagonal.infrastructure.outbound.database.redis.integration.config.RedisTestApplication;
 import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.assertj.core.api.Assertions;
@@ -52,17 +54,18 @@ class SchedulerLockShedLockAdapterImplTestIT extends RedisIT {
                   started.countDown();
                   try {
                     if (!release.await(10, TimeUnit.SECONDS)) {
-                      throw new IllegalStateException("Timed out waiting to release test lock");
+                      throw new IllegalStateException();
                     }
                   } catch (final InterruptedException failure) {
                     Thread.currentThread().interrupt();
-                    throw new IllegalStateException("Interrupted while holding test lock", failure);
+                    throw new IllegalStateException();
                   }
                 })
             .build();
 
-    try (var executor = Executors.newSingleThreadExecutor()) {
-      final var first = executor.submit(() -> schedulerLockPort.executeWithLock(lockConfiguration));
+    try (final ExecutorService executor = Executors.newSingleThreadExecutor()) {
+      final Future<?> first =
+          executor.submit(() -> schedulerLockPort.executeWithLock(lockConfiguration));
       try {
         Awaitility.await().atMost(Duration.ofSeconds(5)).until(() -> started.getCount() == 0);
         schedulerLockPort.executeWithLock(lockConfiguration);

@@ -19,16 +19,17 @@ schemas:
         type: object
         nullable: true
   responseError:
+    type: object
+    description: HTTP problem details (RFC 9457).
     required:
-      - date
+      - type
       - status
       - title
-      - detail
     properties:
-      date:
+      type:
         type: string
-        format: date-time
-        nullable: false
+        format: uri
+        example: about:blank
       status:
         type: integer
         format: int32
@@ -40,4 +41,22 @@ schemas:
         nullable: false
       detail:
         type: string
-        nullable: false
+      instance:
+        type: string
+        format: uri-reference
+
+headers:
+  X-Trace-Id:
+    description: Trace ID returned for request correlation; echoes X-Trace-Id when supplied.
+    schema:
+      type: string
+
+parameters:
+  X-Trace-Id:
+    name: X-Trace-Id
+    in: header
+    required: false
+    description: Caller-provided trace ID for request correlation, echoed in the response.
+    schema:
+      type: string
+      example: 4bf92f3577b34da6a3ce929d0e0e4736

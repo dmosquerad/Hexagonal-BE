@@ -6,6 +6,8 @@ import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl.GetBlockedRulesUseCaseImpl;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.EmailBlockRulesResponseDto;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.TestApplication;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.constant.RestHeaderNames;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.constant.RestProblemDetailTypes;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig.RestBeanNaming;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller.email.impl.EmailControllerImpl;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.mail.impl.EmailControllerAdapterImpl;
@@ -89,9 +91,33 @@ class EmailControllerImplTestIT {
         .andExpect(MockMvcResultMatchers.content()
                 .json(emailBlockRulesResponseDtoJson.write(expectedResponse).getJson()));
 
-    Mockito.verify(emailControllerImpl).getBlockedRules();
+    Mockito.verify(emailControllerImpl).getBlockedRules(null);
     Mockito.verify(getBlockedRulesUseCaseImpl).query();
     Mockito.verify(emailBlockRulesDtoMapper).toEmailBlockRulesDto(emailBlockRulesVo);
     Mockito.verify(clock).instant();
+  }
+
+  @Test
+  void getBlockedRulesShouldReturnProblemDetailWhenProcessingFails() throws Exception {
+    Mockito.when(getBlockedRulesUseCaseImpl.query())
+        .thenThrow(new IllegalStateException("failure"));
+
+    mockMvc.perform(
+            MockMvcRequestBuilders.get("/emails/blocks")
+                .header(RestHeaderNames.TRACE_ID_HEADER, "4bf92f3577b34da6a3ce929d0e0e4736")
+                .accept(MediaType.APPLICATION_JSON))
+        .andExpect(MockMvcResultMatchers.status().isInternalServerError())
+        .andExpect(MockMvcResultMatchers.header()
+            .string(RestHeaderNames.TRACE_ID_HEADER, ""))
+        .andExpect(MockMvcResultMatchers.content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(
+            MockMvcResultMatchers.jsonPath("$.type")
+                .value(RestProblemDetailTypes.ABOUT_BLANK.toString()))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.title").value("Internal Server Error"))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.status").value(500))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.detail").value("failure"))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.instance").value("/emails/blocks"))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.traceId").doesNotExist())
+        .andExpect(MockMvcResultMatchers.jsonPath("$.date").doesNotExist());
   }
 }

@@ -7,6 +7,7 @@ import org.springframework.context.annotation.ComponentScan;
 @ComponentScan(basePackages = {
         "com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config",
         "com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.exception",
+        "com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.filter",
         "com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper"})
 public class TestApplication {
 }

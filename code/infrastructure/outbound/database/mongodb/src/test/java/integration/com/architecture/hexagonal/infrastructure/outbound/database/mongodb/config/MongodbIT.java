@@ -3,7 +3,6 @@ package com.architecture.hexagonal.infrastructure.outbound.database.mongodb.conf
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.BeforeAll;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.MongoDBContainer;
@@ -18,7 +17,6 @@ import java.io.IOException;
 public abstract class MongodbIT {
 
   @Container
-  @ServiceConnection
   static MongoDBContainer mongo = new MongoDBContainer("mongo:9.0.4")
           .withCopyFileToContainer(
                     MountableFile.forClasspathResource("init-mongo.js"),
@@ -36,7 +34,7 @@ public abstract class MongodbIT {
 
   @DynamicPropertySource
   static void configure(final DynamicPropertyRegistry registry) {
-    registry.add("spring.data.mongodb.uri", mongo::getReplicaSetUrl);
+    registry.add("spring.mongodb.uri", mongo::getReplicaSetUrl);
   }
 
 }

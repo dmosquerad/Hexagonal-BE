@@ -94,7 +94,7 @@ class UserServiceImplTest {
   void createShouldReturnCreatedUserWhenEventPublisherFails() {
     final User user = UserTestDataBuilder.builder().build().user();
     Mockito.when(userRepositoryWritePort.saveUser(user)).thenReturn(user);
-    Mockito.doThrow(new IllegalStateException("publisher failed"))
+    Mockito.doThrow(new IllegalStateException())
         .when(userCreatedEventPublisher)
         .publish(Mockito.any(UserCreatedEvent.class));
 

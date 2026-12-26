@@ -26,11 +26,13 @@ import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.Re
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.integration.resources.user.UserRequestResource;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.*;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
+import com.architecture.hexagonal.domain.exception.IdempotencyRequestMismatchException;
 import com.architecture.hexagonal.domain.model.vo.exception.FailureType;
 import com.architecture.hexagonal.domain.exception.ResourceNotFoundException;
 import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.TestApplication;
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.ResponseErrorDto;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.constant.RestHeaderNames;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.constant.RestProblemDetailTypes;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserCreateDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserPatchDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserResponseDto;
@@ -38,7 +40,6 @@ import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.ResponsePaginationDto;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UsersResponseDto;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.resources.user.UserResponseResource;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.ResponseErrorDtoTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UsersResponseDtoTestDataBuilder;
 import java.time.Clock;
 import java.util.Collections;
@@ -55,7 +56,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.json.JacksonTester;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -92,9 +92,6 @@ class UserControllerImplTestIT {
 
   @Autowired
   JacksonTester<UserPatchDto> userPatchDtoJson;
-
-  @Autowired
-  JacksonTester<ResponseErrorDto> responseErrorDtoJson;
 
   @Autowired
   UserRequestResource userRequestResource;
@@ -158,7 +155,7 @@ class UserControllerImplTestIT {
         .andExpect(MockMvcResultMatchers.content()
             .json(usersResponseDtoJson.write(getAllUsersResponse).getJson()));
 
-    Mockito.verify(userControllerImpl).getAllUsers(host, blockEmail, 0, 100);
+    Mockito.verify(userControllerImpl).getAllUsers(null, host, blockEmail, 0, 100);
     Mockito.verify(userRequestDtoMapper).toGetAllUserQuery(host, blockEmail, PaginationVoTestDataBuilder.builder().build().paginationVo());
     Mockito.verify(getAllUsersUseCaseImpl).query(Mockito.any(GetUsersFilteredQuery.class));
     Mockito.verify(userResponseDtoMapper).toUserReadDto(user);
@@ -185,7 +182,7 @@ class UserControllerImplTestIT {
         .andExpect(MockMvcResultMatchers.content()
             .json(userResponseDtoJson.write(createUserResponse).getJson()));
 
-    Mockito.verify(userControllerImpl).createUser(createUserRequest, idempotencyKey);
+    Mockito.verify(userControllerImpl).createUser(createUserRequest, null, idempotencyKey);
     Mockito.verify(userControllerAdapterImpl).createUser(createUserRequest, idempotencyKey);
     Mockito.verify(createUserIdempotentUseCase)
         .execute(
@@ -222,7 +219,7 @@ class UserControllerImplTestIT {
             MockMvcResultMatchers.content()
                 .json(userResponseDtoJson.write(createUserResponse).getJson()));
 
-    Mockito.verify(userControllerImpl).createUser(createUserRequest, null);
+    Mockito.verify(userControllerImpl).createUser(createUserRequest, null, null);
     Mockito.verifyNoInteractions(createUserIdempotentUseCase);
     Mockito.verify(createUserUseCaseImpl).execute(Mockito.any(CreateUserCommand.class));
   }
@@ -263,7 +260,7 @@ class UserControllerImplTestIT {
         .andExpect(MockMvcResultMatchers.status().isOk())
         .andExpect(MockMvcResultMatchers.content()
             .json(usersResponseDtoJson.write(expectedBody).getJson()));
-    Mockito.verify(userControllerImpl).getAllUsers(null, null, page, size);
+    Mockito.verify(userControllerImpl).getAllUsers(null, null, null, page, size);
     Mockito.verify(userRequestDtoMapper).toGetAllUserQuery(
         null, null, PaginationVoTestDataBuilder.builder().page(page).size(size).build().paginationVo());
     Mockito.verify(getAllUsersUseCaseImpl).query(Mockito.any(GetUsersFilteredQuery.class));
@@ -271,6 +268,7 @@ class UserControllerImplTestIT {
 
   @Test
   void getUserByUuidShouldReturnOkWhenUserExists() throws Exception {
+    final String traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
     final UserResponseDto getUserByUuidResponse = userResponseDtoJson
         .readObject(userResponseResource.getUserByUuid);
 
@@ -286,13 +284,16 @@ class UserControllerImplTestIT {
 
     mockMvc.perform(
             MockMvcRequestBuilders.get("/users/{userUuid}", user.userId())
+                .header(RestHeaderNames.TRACE_ID_HEADER, traceId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON))
         .andExpect(MockMvcResultMatchers.status().isOk())
+        .andExpect(
+            MockMvcResultMatchers.header().string(RestHeaderNames.TRACE_ID_HEADER, traceId))
         .andExpect(MockMvcResultMatchers.content()
             .json(userResponseDtoJson.write(getUserByUuidResponse).getJson()));
 
-    Mockito.verify(userControllerImpl).getUserByUuid(user.userId());
+    Mockito.verify(userControllerImpl).getUserByUuid(user.userId(), traceId);
     Mockito.verify(userRequestDtoMapper).toFindUserByUserIdQuery(user.userId());
     Mockito.verify(findUserByUserIdUseCaseImpl).query(Mockito.any(FindUserByUserIdQuery.class));
     Mockito.verify(userResponseDtoMapper).toUserReadDto(user);
@@ -322,7 +323,7 @@ class UserControllerImplTestIT {
         .andExpect(MockMvcResultMatchers.content()
             .json(userResponseDtoJson.write(deleteUserByUuidResponse).getJson()));
 
-    Mockito.verify(userControllerImpl).deleteUserByUuid(user.getId());
+    Mockito.verify(userControllerImpl).deleteUserByUuid(user.getId(), null);
     Mockito.verify(userRequestDtoMapper).toDeleteUserCommand(user.getId());
     Mockito.verify(deleteUserUseCaseImpl).execute(Mockito.any(DeleteUserCommand.class));
     Mockito.verify(userResponseDtoMapper).toUserReadDto(user);
@@ -355,7 +356,7 @@ class UserControllerImplTestIT {
         .andExpect(MockMvcResultMatchers.content()
             .json(userResponseDtoJson.write(updateUserByUuidResponse).getJson()));
 
-    Mockito.verify(userControllerImpl).updateUserByUuid(user.getId(), updateUserByUuidRequest);
+    Mockito.verify(userControllerImpl).updateUserByUuid(user.getId(), updateUserByUuidRequest, null);
     Mockito.verify(userRequestDtoMapper)
         .toUpdateUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(updateUserUseCaseImpl).execute(Mockito.any(UpdateUserCommand.class));
@@ -390,7 +391,7 @@ class UserControllerImplTestIT {
             .json(userResponseDtoJson.write(patchUserByUuidResponse).getJson()));
 
     Mockito.verify(userControllerImpl)
-        .patchUserByUuid(user.getId(), patchUserByUuidRequest, null);
+        .patchUserByUuid(user.getId(), patchUserByUuidRequest, null, null);
     Mockito.verify(userControllerAdapterImpl)
         .patchUserByUuid(user.getId(), patchUserByUuidRequest, null);
     Mockito.verify(userRequestDtoMapper)
@@ -425,7 +426,7 @@ class UserControllerImplTestIT {
                 .json(userResponseDtoJson.write(patchUserByUuidResponse).getJson()));
 
     Mockito.verify(userControllerImpl)
-        .patchUserByUuid(userUuid, patchUserByUuidRequest, idempotencyKey);
+        .patchUserByUuid(userUuid, patchUserByUuidRequest, null, idempotencyKey);
     Mockito.verify(userControllerAdapterImpl)
         .patchUserByUuid(userUuid, patchUserByUuidRequest, idempotencyKey);
     Mockito.verify(patchUserIdempotentUseCase)
@@ -464,14 +465,6 @@ class UserControllerImplTestIT {
   @Test
   void getUserByUuidShouldReturn404WhenUserNotFound() throws Exception {
     final User user = UserTestDataBuilder.builder().build().user();
-    final ResponseErrorDto expected = ResponseErrorDtoTestDataBuilder.builder()
-        .status(HttpStatus.NOT_FOUND.value())
-        .title(HttpStatus.NOT_FOUND.getReasonPhrase())
-        .detail(ExceptionMessage.NOT_FOUND_DATA_MESSAGE + user.getId())
-        .build()
-        .responseErrorDto();
-
-    Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
     Mockito.when(
         findUserByUserIdUseCaseImpl.query(Mockito.any(FindUserByUserIdQuery.class)))
         .thenThrow(new ResourceNotFoundException(
@@ -482,25 +475,63 @@ class UserControllerImplTestIT {
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON))
         .andExpect(MockMvcResultMatchers.status().isNotFound())
-        .andExpect(MockMvcResultMatchers.content()
-            .json(responseErrorDtoJson.write(expected).getJson()));
+        .andExpect(MockMvcResultMatchers.content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(
+            MockMvcResultMatchers.jsonPath("$.type")
+                .value(RestProblemDetailTypes.ABOUT_BLANK.toString()))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.title").value("Not Found"))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.status").value(404))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.detail").value(ExceptionMessage.NOT_FOUND_DATA_MESSAGE + user.getId()))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.instance").value("/users/" + user.getId()))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.date").doesNotExist());
 
-    Mockito.verify(userControllerImpl).getUserByUuid(user.getId());
+    Mockito.verify(userControllerImpl).getUserByUuid(user.getId(), null);
     Mockito.verify(findUserByUserIdUseCaseImpl).query(Mockito.any(FindUserByUserIdQuery.class));
-    Mockito.verify(clock).instant();
+  }
+
+  @Test
+  void getUserByUuidShouldReturnProblemDetailWhenUuidIsInvalid() throws Exception {
+    mockMvc.perform(
+            MockMvcRequestBuilders.get("/users/{userUuid}", "invalid")
+                .accept(MediaType.APPLICATION_JSON))
+        .andExpect(MockMvcResultMatchers.status().isBadRequest())
+        .andExpect(MockMvcResultMatchers.content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(
+            MockMvcResultMatchers.jsonPath("$.type")
+                .value(RestProblemDetailTypes.ABOUT_BLANK.toString()))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.title").value("Bad Request"))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.status").value(400))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.detail").isString())
+        .andExpect(MockMvcResultMatchers.jsonPath("$.instance").value("/users/invalid"));
+  }
+
+  @Test
+  void getUserByUuidShouldNotEchoTraceIdWhenUuidIsInvalid() throws Exception {
+    final String traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+    mockMvc.perform(
+            MockMvcRequestBuilders.get("/users/{userUuid}", "invalid")
+                .header(RestHeaderNames.TRACE_ID_HEADER, traceId)
+                .accept(MediaType.APPLICATION_JSON))
+        .andExpect(MockMvcResultMatchers.status().isBadRequest())
+        .andExpect(
+            MockMvcResultMatchers.header().string(RestHeaderNames.TRACE_ID_HEADER, ""))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.traceId").doesNotExist());
+  }
+
+  @Test
+  void getUserByUuidShouldReturnEmptyTraceIdWhenUuidIsInvalid() throws Exception {
+    mockMvc.perform(
+            MockMvcRequestBuilders.get("/users/{userUuid}", "invalid")
+                .accept(MediaType.APPLICATION_JSON))
+        .andExpect(MockMvcResultMatchers.status().isBadRequest())
+        .andExpect(
+            MockMvcResultMatchers.header().string(RestHeaderNames.TRACE_ID_HEADER, ""))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.traceId").doesNotExist());
   }
 
   @Test
   void deleteUserByUuidShouldReturn404WhenUserNotFound() throws Exception {
     final User user = UserTestDataBuilder.builder().build().user();
-    final ResponseErrorDto expected = ResponseErrorDtoTestDataBuilder.builder()
-        .status(HttpStatus.NOT_FOUND.value())
-        .title(HttpStatus.NOT_FOUND.getReasonPhrase())
-        .detail(ExceptionMessage.NOT_FOUND_DATA_MESSAGE + user.getId())
-        .build()
-        .responseErrorDto();
-
-    Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
     Mockito.when(
         deleteUserUseCaseImpl.execute(Mockito.any(DeleteUserCommand.class)))
         .thenThrow(new ResourceNotFoundException(
@@ -511,12 +542,12 @@ class UserControllerImplTestIT {
                 .contentType(MediaType.APPLICATION_JSON)
                 .accept(MediaType.APPLICATION_JSON))
         .andExpect(MockMvcResultMatchers.status().isNotFound())
-        .andExpect(MockMvcResultMatchers.content()
-            .json(responseErrorDtoJson.write(expected).getJson()));
+        .andExpect(MockMvcResultMatchers.content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.status").value(404))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.detail").value(ExceptionMessage.NOT_FOUND_DATA_MESSAGE + user.getId()));
 
-    Mockito.verify(userControllerImpl).deleteUserByUuid(user.getId());
+    Mockito.verify(userControllerImpl).deleteUserByUuid(user.getId(), null);
     Mockito.verify(deleteUserUseCaseImpl).execute(Mockito.any(DeleteUserCommand.class));
-    Mockito.verify(clock).instant();
   }
 
   @Test
@@ -524,14 +555,6 @@ class UserControllerImplTestIT {
     final UUID idempotencyKey = UUID.fromString("00000000-0000-0000-0000-000000000064");
     final UserCreateDto createUserRequest = userCreateDtoJson
         .readObject(userRequestResource.createUser);
-    final ResponseErrorDto expected = ResponseErrorDtoTestDataBuilder.builder()
-        .status(HttpStatus.BAD_REQUEST.value())
-        .title(HttpStatus.BAD_REQUEST.getReasonPhrase())
-        .detail(ExceptionMessage.INVALID_EMAIL_FORMAT)
-        .build()
-        .responseErrorDto();
-
-    Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
     Mockito.when(createUserIdempotentUseCase.execute(Mockito.any()))
         .thenThrow(new IllegalArgumentException(ExceptionMessage.INVALID_EMAIL_FORMAT));
 
@@ -542,12 +565,31 @@ class UserControllerImplTestIT {
                 .accept(MediaType.APPLICATION_JSON)
                 .content(userCreateDtoJson.write(createUserRequest).getJson()))
         .andExpect(MockMvcResultMatchers.status().isBadRequest())
-        .andExpect(MockMvcResultMatchers.content()
-            .json(responseErrorDtoJson.write(expected).getJson()));
+        .andExpect(MockMvcResultMatchers.content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.status").value(400))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.detail").value(ExceptionMessage.INVALID_EMAIL_FORMAT));
 
-    Mockito.verify(userControllerImpl).createUser(Mockito.any(), Mockito.eq(idempotencyKey));
+    Mockito.verify(userControllerImpl).createUser(Mockito.any(), Mockito.isNull(), Mockito.eq(idempotencyKey));
     Mockito.verify(createUserIdempotentUseCase).execute(Mockito.any());
-    Mockito.verify(clock).instant();
+  }
+
+  @Test
+  void createUserShouldReturn422WhenIdempotencyBodyDiffers() throws Exception {
+    final UserCreateDto request = userCreateDtoJson.readObject(userRequestResource.createUser);
+    Mockito.when(createUserIdempotentUseCase.execute(Mockito.any()))
+        .thenThrow(new IdempotencyRequestMismatchException("Different request body"));
+
+    mockMvc.perform(
+            MockMvcRequestBuilders.post("/users")
+                .header("Idempotency-Key", UUID.fromString("00000000-0000-0000-0000-000000000065"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON)
+                .content(userCreateDtoJson.write(request).getJson()))
+        .andExpect(MockMvcResultMatchers.status().isUnprocessableEntity())
+        .andExpect(MockMvcResultMatchers.content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.status").value(422))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.detail").value("Different request body"));
+    Mockito.verifyNoInteractions(createUserUseCaseImpl);
   }
 
 }

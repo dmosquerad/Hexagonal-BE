@@ -8,6 +8,7 @@ user:
         type: string
         format: uuid
         nullable: false
+    - $ref: '../common-schema.yml#/parameters/X-Trace-Id'
   get:
     tags:
       - users
@@ -16,32 +17,47 @@ user:
     responses:
       '200':
         description: Expected response to a valid request
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/userResponse'
       '404':
         description: Not Found
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '500':
         description: Error
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '429':
         description: Too Many Requests
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '503':
         description: Service Unavailable
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
   head:
@@ -52,22 +68,29 @@ user:
     responses:
       '200':
         description: User exists
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
       '404':
         description: Not Found
-        content:
-          application/json:
-            schema:
-              $ref: '../common-schema.yml#/schemas/responseError'
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
       '500':
         description: Error
-        content:
-          application/json:
-            schema:
-              $ref: '../common-schema.yml#/schemas/responseError'
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
       '429':
         description: Too Many Requests
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
       '503':
         description: Service Unavailable
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
   delete:
     tags:
       - users
@@ -76,32 +99,47 @@ user:
     responses:
       '200':
         description: Expected response to a valid request
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/userResponse'
       '404':
         description: Not Found
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '500':
         description: Error
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '429':
         description: Too Many Requests
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '503':
         description: Service Unavailable
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
   put:
@@ -119,44 +157,65 @@ user:
     responses:
       '200':
         description: Expected response to a valid request
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/userResponse'
       '400':
         description: Bad Request
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '422':
         description: Unprocessable Entity
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '404':
         description: Not Found
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '500':
         description: Error
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '429':
         description: Too Many Requests
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '503':
         description: Service Unavailable
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
   patch:
@@ -182,48 +241,71 @@ user:
     responses:
       '200':
         description: Expected response to a valid request
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/userResponse'
       '400':
         description: Bad Request
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '422':
         description: Unprocessable Entity
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '404':
         description: Not Found
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '500':
         description: Error
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '429':
         description: Too Many Requests
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '503':
         description: Service Unavailable
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
 
 users:
+  parameters:
+    - $ref: '../common-schema.yml#/parameters/X-Trace-Id'
   get:
     tags:
       - users
@@ -247,26 +329,38 @@ users:
     responses:
       '200':
         description: Expected response
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/usersResponse'
       '500':
         description: Error
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '429':
         description: Too Many Requests
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '503':
         description: Service Unavailable
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
   post:
@@ -292,38 +386,56 @@ users:
     responses:
       '200':
         description: Expected response to a valid request
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
           application/json:
             schema:
               $ref: '#/components/schemas/userResponse'
       '400':
         description: Bad Request
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '422':
         description: Unprocessable Entity
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '500':
         description: Error
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '429':
         description: Too Many Requests
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
       '503':
         description: Service Unavailable
+        headers:
+          X-Trace-Id:
+            $ref: '../common-schema.yml#/headers/X-Trace-Id'
         content:
-          application/json:
+          application/problem+json:
             schema:
               $ref: '../common-schema.yml#/schemas/responseError'
 

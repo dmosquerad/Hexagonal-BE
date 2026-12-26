@@ -12,14 +12,11 @@ public class IdempotencySynchronousRedisKeyVoTestDataBuilder {
 
   @Builder.Default private String method = "POST";
   @Builder.Default private String path = "/users";
-  @Builder.Default private String body = "\"test@example.com|Test User\"";
-
-  public IdempotencySynchronousRedisKeyVo<String> idempotencySynchronousRedisKeyVo() {
-    return IdempotencySynchronousRedisKeyVo.<String>builder()
+  public IdempotencySynchronousRedisKeyVo idempotencySynchronousRedisKeyVo() {
+    return IdempotencySynchronousRedisKeyVo.builder()
         .idempotencyId(idempotencyId)
         .method(method)
         .path(path)
-        .body(body)
         .build();
   }
 }

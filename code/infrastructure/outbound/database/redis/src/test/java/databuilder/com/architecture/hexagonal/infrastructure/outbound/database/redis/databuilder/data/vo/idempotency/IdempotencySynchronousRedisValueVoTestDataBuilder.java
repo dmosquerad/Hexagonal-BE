@@ -8,9 +8,11 @@ import lombok.Builder;
 public class IdempotencySynchronousRedisValueVoTestDataBuilder<T> {
 
   @Builder.Default private IdempotencyClaimStatus status = IdempotencyClaimStatus.PROCESSING;
+  @Builder.Default
+  private Object body = "test@example.com|Test User";
   @Builder.Default private T result = null;
 
-  public IdempotencySynchronousRedisValueVo<T> idempotencySynchronousRedisValueVo() {
-    return IdempotencySynchronousRedisValueVo.<T>builder().status(status).result(result).build();
+  public IdempotencySynchronousRedisValueVo<Object, T> idempotencySynchronousRedisValueVo() {
+    return IdempotencySynchronousRedisValueVo.of(status, body, result);
   }
 }

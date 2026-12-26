@@ -57,7 +57,7 @@ class HandlerExecutionAspectTest {
     Assertions.assertThat(aspect.execute(joinPoint)).isEqualTo("result");
     Mockito.verifyNoInteractions(validator);
 
-    final IllegalStateException failure = new IllegalStateException("failure");
+    final IllegalStateException failure = new IllegalStateException();
     Mockito.doThrow(failure).when(joinPoint).proceed();
     Assertions.assertThatThrownBy(() -> aspect.execute(joinPoint)).isSameAs(failure);
   }

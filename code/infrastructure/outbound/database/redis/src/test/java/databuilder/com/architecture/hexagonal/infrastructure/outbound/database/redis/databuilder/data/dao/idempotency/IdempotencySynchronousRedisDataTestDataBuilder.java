@@ -12,19 +12,19 @@ import lombok.Builder;
 public class IdempotencySynchronousRedisDataTestDataBuilder {
 
   @Builder.Default
-  private IdempotencySynchronousRedisKeyVo<String> key =
+  private IdempotencySynchronousRedisKeyVo key =
       IdempotencySynchronousRedisKeyVoTestDataBuilder.builder()
           .build()
           .idempotencySynchronousRedisKeyVo();
 
   @Builder.Default
-  private IdempotencySynchronousRedisValueVo<String> value =
+  private IdempotencySynchronousRedisValueVo<Object, String> value =
       IdempotencySynchronousRedisValueVoTestDataBuilder.<String>builder()
           .build()
           .idempotencySynchronousRedisValueVo();
 
-  public IdempotencySynchronousRedisData<String, String> idempotencySynchronousRedisData() {
-    return IdempotencySynchronousRedisData.<String, String>builder()
+  public IdempotencySynchronousRedisData<Object, String> idempotencySynchronousRedisData() {
+    return IdempotencySynchronousRedisData.<Object, String>builder()
         .key(key)
         .value(value)
         .build();

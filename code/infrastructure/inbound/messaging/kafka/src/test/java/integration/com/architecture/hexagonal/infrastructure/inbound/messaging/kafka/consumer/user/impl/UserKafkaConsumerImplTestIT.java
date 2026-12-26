@@ -16,7 +16,6 @@ import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDel
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.naming.router.UserMessageConsumerBinding;
 import com.architecture.hexagonal.domain.model.vo.payload.ActionType;
-import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
 import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencyAsynchronousRepositoryPort;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config.TestApplication;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.adapter.user.impl.UserKafkaConsumerAdapterImpl;
@@ -58,9 +57,8 @@ class UserKafkaConsumerImplTestIT {
         UserCreatedPayloadTestDataBuilder.builder().build().userCreatedPayload();
     final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000031");
     Mockito.when(
-            idempotencyRepositoryWritePort.claim(
-                message.getMessageHeader().getIdempotencyId()))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
+            idempotencyRepositoryWritePort.reserve(message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(true);
 
     userKafkaConsumerImpl.listenUserCreated(
         message,
@@ -89,10 +87,9 @@ class UserKafkaConsumerImplTestIT {
         UserCreatedPayloadTestDataBuilder.builder().build().userCreatedPayload();
     final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000032");
     Mockito.when(
-            idempotencyRepositoryWritePort.claim(
-                message.getMessageHeader().getIdempotencyId()))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
-    Mockito.doThrow(new IllegalStateException("command failed"))
+            idempotencyRepositoryWritePort.reserve(message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(true);
+    Mockito.doThrow(new IllegalStateException())
         .when(createUserUseCaseImpl).execute(Mockito.any(CreateUserCommand.class));
 
     userKafkaConsumerImpl.listenUserCreated(
@@ -123,9 +120,8 @@ class UserKafkaConsumerImplTestIT {
         UserUpdatedPayloadTestDataBuilder.builder().build().userUpdatedPayload();
     final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000033");
     Mockito.when(
-            idempotencyRepositoryWritePort.claim(
-                message.getMessageHeader().getIdempotencyId()))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
+            idempotencyRepositoryWritePort.reserve(message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(true);
 
     userKafkaConsumerImpl.listenUserUpdated(
         message,
@@ -156,10 +152,9 @@ class UserKafkaConsumerImplTestIT {
         UserUpdatedPayloadTestDataBuilder.builder().build().userUpdatedPayload();
     final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000034");
     Mockito.when(
-            idempotencyRepositoryWritePort.claim(
-                message.getMessageHeader().getIdempotencyId()))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
-    Mockito.doThrow(new IllegalStateException("command failed"))
+            idempotencyRepositoryWritePort.reserve(message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(true);
+    Mockito.doThrow(new IllegalStateException())
         .when(updateUserUseCaseImpl).execute(Mockito.any(UpdateUserCommand.class));
 
     userKafkaConsumerImpl.listenUserUpdated(
@@ -193,9 +188,8 @@ class UserKafkaConsumerImplTestIT {
         UserDeletedPayloadTestDataBuilder.builder().build().userDeletedPayload();
     final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000035");
     Mockito.when(
-            idempotencyRepositoryWritePort.claim(
-                message.getMessageHeader().getIdempotencyId()))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
+            idempotencyRepositoryWritePort.reserve(message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(true);
 
     userKafkaConsumerImpl.listenUserDeleted(
         message,
@@ -222,10 +216,9 @@ class UserKafkaConsumerImplTestIT {
         UserDeletedPayloadTestDataBuilder.builder().build().userDeletedPayload();
     final UUID eventId = UUID.fromString("00000000-0000-0000-0000-000000000036");
     Mockito.when(
-            idempotencyRepositoryWritePort.claim(
-                message.getMessageHeader().getIdempotencyId()))
-        .thenReturn(IdempotencyClaimStatus.CLAIMED);
-    Mockito.doThrow(new IllegalStateException("command failed"))
+            idempotencyRepositoryWritePort.reserve(message.getMessageHeader().getIdempotencyId()))
+        .thenReturn(true);
+    Mockito.doThrow(new IllegalStateException())
         .when(deleteUserUseCaseImpl).execute(Mockito.any(DeleteUserCommand.class));
 
     userKafkaConsumerImpl.listenUserDeleted(
