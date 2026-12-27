@@ -11,6 +11,7 @@ import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.constant.
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig.RestBeanNaming;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller.email.impl.EmailControllerImpl;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.mail.impl.EmailControllerAdapterImpl;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.exception.RestApiException;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.integration.resources.email.EmailResponseResource;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.email.EmailBlockRulesDtoMapper;
 import java.time.Clock;
@@ -24,6 +25,7 @@ import org.springframework.boot.test.json.JacksonTester;
 import org.springframework.boot.test.autoconfigure.json.AutoConfigureJsonTesters;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -95,6 +97,21 @@ class EmailControllerImplTestIT {
     Mockito.verify(getBlockedRulesUseCaseImpl).query();
     Mockito.verify(emailBlockRulesDtoMapper).toEmailBlockRulesDto(emailBlockRulesVo);
     Mockito.verify(clock).instant();
+  }
+
+  @Test
+  void getBlockedRulesShouldUseRestApiExceptionStatusAndDetail() throws Exception {
+    Mockito.when(getBlockedRulesUseCaseImpl.query())
+        .thenThrow(new RestApiException(HttpStatus.BAD_GATEWAY, "Upstream unavailable"));
+
+    mockMvc.perform(
+            MockMvcRequestBuilders.get("/emails/blocks")
+                .accept(MediaType.APPLICATION_JSON))
+        .andExpect(MockMvcResultMatchers.status().isBadGateway())
+        .andExpect(MockMvcResultMatchers.content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.status").value(502))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.detail").value("Upstream unavailable"))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.instance").value("/emails/blocks"));
   }
 
   @Test

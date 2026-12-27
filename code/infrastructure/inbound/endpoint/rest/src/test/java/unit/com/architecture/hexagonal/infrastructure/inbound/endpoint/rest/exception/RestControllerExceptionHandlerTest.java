@@ -15,6 +15,8 @@ import java.util.Set;
 import java.util.UUID;
 import org.assertj.core.api.AssertionsForClassTypes;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.http.HttpHeaders;
@@ -29,6 +31,17 @@ class RestControllerExceptionHandlerTest {
   private final RestControllerExceptionHandler handler =
       new RestControllerExceptionHandler(
           new StaticListableBeanFactory().getBeanProvider(Tracer.class));
+
+  @ParameterizedTest
+  @EnumSource(value = HttpStatus.class, names = {"CONFLICT", "BAD_GATEWAY"})
+  void handleRestApiExceptionShouldUseTheSpecifiedStatusAndDetail(final HttpStatus status) {
+    final RestApiException exception = new RestApiException(status, "Safe error detail");
+
+    final ResponseEntity<Object> response = handler.handleRestApiException(exception, null);
+
+    AssertionsForClassTypes.assertThat(response.getStatusCode()).isEqualTo(status);
+    assertProblemDetail(response, status, "Safe error detail");
+  }
 
   @Test
   void handleConstraintViolationExceptionShouldReturnProblemDetail() {
