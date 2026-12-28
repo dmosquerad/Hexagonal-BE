@@ -45,7 +45,8 @@ class HandlerExecutionAspectTestIT {
 
   @Test
   void autoConfigurationInterceptsApplicationUseCases() {
-    final CreateUserCommand command = new CreateUserCommand("test@example.com", "Test");
+    final CreateUserCommand command =
+        CreateUserCommand.builder().email("test@example.com").name("Test").build();
     final User user = Mockito.mock(User.class);
     final EmailBlockRulesVo emailBlockRules = Mockito.mock(EmailBlockRulesVo.class);
     Mockito.when(validator.validate(command)).thenReturn(Set.of());
@@ -60,7 +61,8 @@ class HandlerExecutionAspectTestIT {
 
   @Test
   void invalidInputIsRejectedByTheSpringProxy() {
-    final CreateUserCommand command = new CreateUserCommand("invalid", "Test");
+    final CreateUserCommand command =
+        CreateUserCommand.builder().email("invalid").name("Test").build();
     @SuppressWarnings("unchecked")
     final ConstraintViolation<CreateUserCommand> violation = Mockito.mock(ConstraintViolation.class);
     Mockito.when(validator.validate(command)).thenReturn(Set.of(violation));

@@ -50,6 +50,7 @@
     <!-- ============================================ -->
     <maven-enforcer-plugin.version>3.6.2</maven-enforcer-plugin.version>
     <openapi-generator-maven-plugin.version>7.29.0</openapi-generator-maven-plugin.version>
+    <jackson-databind-nullable.version>0.2.13</jackson-databind-nullable.version>
     <asyncapi-generator-maven-plugin.version>0.3.4-BETA</asyncapi-generator-maven-plugin.version>
     <jacoco-maven-plugin.version>0.8.15</jacoco-maven-plugin.version>
     <spotless-maven-plugin.version>3.6.0</spotless-maven-plugin.version>
@@ -199,6 +200,14 @@
         <groupId>org.mapstruct</groupId>
         <artifactId>mapstruct</artifactId>
         <version>${mapstruct.version}</version>
+      </dependency>
+      <!-- ============================================ -->
+      <!-- OPENAPI -->
+      <!-- ============================================ -->
+      <dependency>
+        <groupId>org.openapitools</groupId>
+        <artifactId>jackson-databind-nullable</artifactId>
+        <version>${jackson-databind-nullable.version}</version>
       </dependency>
       <!-- ============================================ -->
       <!-- SPRING DOC -->

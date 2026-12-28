@@ -1,6 +1,6 @@
 package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller.email.impl;
 
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.EmailBlockRulesResponseDto;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.GetBlockedRules200ResponseDto;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.mail.impl.EmailControllerAdapterImpl;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,10 +24,10 @@ class EmailControllerImplTest {
 
   @Test
   void getBlockedRulesShouldReturnAdapterResponse() {
-    final EmailBlockRulesResponseDto responseDto = new EmailBlockRulesResponseDto();
+    final GetBlockedRules200ResponseDto responseDto = new GetBlockedRules200ResponseDto();
     Mockito.when(emailControllerAdapterImpl.getBlockedRules()).thenReturn(responseDto);
 
-    final ResponseEntity<EmailBlockRulesResponseDto> response =
+    final ResponseEntity<GetBlockedRules200ResponseDto> response =
         emailControllerImpl.getBlockedRules(null);
 
     Assertions.assertThat(response).isEqualTo(ResponseEntity.ok(responseDto));

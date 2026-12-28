@@ -19,7 +19,8 @@ class HandlerExecutionAspectTest {
 
   @Test
   void validatesCommandInputBeforeCallingUseCase() throws Throwable {
-    final CreateUserCommand command = new CreateUserCommand("test@example.com", "Test");
+    final CreateUserCommand command =
+        CreateUserCommand.builder().email("test@example.com").name("Test").build();
     final ProceedingJoinPoint joinPoint = Mockito.mock(ProceedingJoinPoint.class);
     Mockito.when(joinPoint.getArgs()).thenReturn(new Object[] {command});
     Mockito.when(joinPoint.getTarget()).thenReturn(new Object());
@@ -33,7 +34,8 @@ class HandlerExecutionAspectTest {
 
   @Test
   void rejectsInvalidInputWithoutCallingUseCase() throws Throwable {
-    final CreateUserCommand command = new CreateUserCommand("invalid", "Test");
+    final CreateUserCommand command =
+        CreateUserCommand.builder().email("invalid").name("Test").build();
     final ProceedingJoinPoint joinPoint = Mockito.mock(ProceedingJoinPoint.class);
     Mockito.when(joinPoint.getArgs()).thenReturn(new Object[] {command});
     Mockito.when(joinPoint.getTarget()).thenReturn(new Object());

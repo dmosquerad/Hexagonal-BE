@@ -19,11 +19,15 @@ public class UserDataTestDataBuilder {
       .build()
       .emailVo();
 
+  @Builder.Default
+  private String description = "Test user description";
+
   public UserData userData() {
     final UserData userData = new UserData();
     userData.setUserId(userId);
     userData.setName(name);
     userData.setEmail(email.getEmail());
+    userData.setDescription(description);
 
     return userData;
   }

@@ -1,7 +1,7 @@
 package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto;
 
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserReadDto;
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UsersResponseDto;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.GetAllUsers200ResponseAllOfDataInnerDto;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.GetAllUsers200ResponseDto;
 import java.time.OffsetDateTime;
 import java.util.Collections;
 import java.util.List;
@@ -10,7 +10,7 @@ import com.architecture.hexagonal.domain.databuilder.model.vo.time.TestTime;
 import lombok.Builder;
 
 @Builder
-public class UsersResponseDtoTestDataBuilder {
+public class GetAllUsers200ResponseDtoTestDataBuilder {
 
   @Builder.Default
   private OffsetDateTime date = OffsetDateTime.now(TestTime.FIXED_CLOCK);
@@ -19,13 +19,13 @@ public class UsersResponseDtoTestDataBuilder {
   private Integer status = 200;
 
   @Builder.Default
-  private List<UserReadDto> userReadDto = Collections.singletonList(UserReadDtoTestDataBuilder
+  private List<GetAllUsers200ResponseAllOfDataInnerDto> userReadDto = Collections.singletonList(GetAllUsers200ResponseAllOfDataInnerDtoTestDataBuilder
       .builder()
       .build()
       .userReadDto());
 
-  public UsersResponseDto usersResponseDto() {
-    final UsersResponseDto usersResponseDto = new UsersResponseDto();
+  public GetAllUsers200ResponseDto usersResponseDto() {
+    final GetAllUsers200ResponseDto usersResponseDto = new GetAllUsers200ResponseDto();
     usersResponseDto.setStatus(status);
     usersResponseDto.setDate(this.date);
     usersResponseDto.setData(this.userReadDto);

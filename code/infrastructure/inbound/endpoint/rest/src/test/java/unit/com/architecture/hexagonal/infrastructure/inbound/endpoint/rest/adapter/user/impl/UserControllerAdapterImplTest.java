@@ -17,11 +17,11 @@ import com.architecture.hexagonal.application.usecase.user.command.update.impl.U
 import com.architecture.hexagonal.application.usecase.user.query.exists.impl.UserExistsUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.query.findbyid.impl.FindUserByUserIdUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.query.getall.impl.GetAllUsersUseCaseImpl;
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.ResponsePaginationDto;
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserCreateDto;
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserPatchDto;
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserResponseDto;
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UsersResponseDto;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.CreateUser200ResponseDto;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.CreateUserRequestDto;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.GetAllUsers200ResponseAllOfPaginationDto;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.GetAllUsers200ResponseDto;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.PatchUserByUuidRequestDto;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.idempotency.IdempotencyRequestTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.pagination.PaginationVoTestDataBuilder;
@@ -34,12 +34,11 @@ import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.domain.model.vo.exception.FailureType;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequest;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationResultVo;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UserCreateDtoTestDataBuilder;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UserPatchDtoTestDataBuilder;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UserReadDtoTestDataBuilder;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UserResponseDtoTestDataBuilder;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UserUpdateDtoTestDataBuilder;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.UsersResponseDtoTestDataBuilder;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.CreateUser200ResponseDtoTestDataBuilder;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.CreateUserRequestDtoTestDataBuilder;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.GetAllUsers200ResponseAllOfDataInnerDtoTestDataBuilder;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.GetAllUsers200ResponseDtoTestDataBuilder;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.PatchUserByUuidRequestDtoTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.user.*;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Clock;
@@ -68,11 +67,12 @@ class UserControllerAdapterImplTest {
   @Mock private CreateUserUseCaseImpl createUserUseCaseImpl;
 
   @Mock
-  private ProcessIdempotentSynchronousUseCaseImpl<UserCreateDto, UserResponseDto>
+  private ProcessIdempotentSynchronousUseCaseImpl<CreateUserRequestDto, CreateUser200ResponseDto>
       createUserIdempotentUseCase;
 
   @Mock
-  private ProcessIdempotentSynchronousUseCaseImpl<UserPatchDto, UserResponseDto>
+  private ProcessIdempotentSynchronousUseCaseImpl<
+          PatchUserByUuidRequestDto, CreateUser200ResponseDto>
       patchUserIdempotentUseCase;
 
   @Mock private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
@@ -128,8 +128,10 @@ class UserControllerAdapterImplTest {
   }
 
   record TypedUseCaseDependencies(
-      ProcessIdempotentSynchronousUseCaseImpl<UserCreateDto, UserResponseDto> create,
-      ProcessIdempotentSynchronousUseCaseImpl<UserPatchDto, UserResponseDto> patch) {
+      ProcessIdempotentSynchronousUseCaseImpl<CreateUserRequestDto, CreateUser200ResponseDto>
+          create,
+      ProcessIdempotentSynchronousUseCaseImpl<PatchUserByUuidRequestDto, CreateUser200ResponseDto>
+          patch) {
     @Autowired
     TypedUseCaseDependencies {}
   }
@@ -155,21 +157,21 @@ class UserControllerAdapterImplTest {
                 .totalPages(totalPages)
                 .build());
 
-    final UsersResponseDto expectedBody =
-        UsersResponseDtoTestDataBuilder.builder().build().usersResponseDto();
+    final GetAllUsers200ResponseDto expectedBody =
+        GetAllUsers200ResponseDtoTestDataBuilder.builder().build().usersResponseDto();
     expectedBody.setPagination(
-        new ResponsePaginationDto()
+        new GetAllUsers200ResponseAllOfPaginationDto()
             .page(page)
             .size(size)
             .totalElements(totalElements)
             .totalPages(totalPages));
-    final UsersResponseDto responseExpected = expectedBody;
+    final GetAllUsers200ResponseDto responseExpected = expectedBody;
     Mockito.when(
-            userResponseDtoMapper.toUsersResponseDto(
+            userResponseDtoMapper.toGetAllUsers200ResponseDto(
                 Mockito.any(), Mockito.any(OffsetDateTime.class)))
         .thenReturn(responseExpected);
 
-    final UsersResponseDto response =
+    final GetAllUsers200ResponseDto response =
         userControllerAdapterImpl.getAllUsers(host, blockEmail, page, size);
 
     AssertionsForClassTypes.assertThat(response)
@@ -183,7 +185,7 @@ class UserControllerAdapterImplTest {
             PaginationVoTestDataBuilder.builder().page(page).size(size).build().paginationVo());
     Mockito.verify(getAllUsersUseCaseImpl).query(Mockito.any(GetUsersFilteredQuery.class));
     Mockito.verify(userResponseDtoMapper)
-        .toUsersResponseDto(
+        .toGetAllUsers200ResponseDto(
             Mockito.<PaginationResultVo<User>>any(),
             Mockito.eq(OffsetDateTime.now(TestTime.FIXED_CLOCK)));
     Mockito.verify(clock).instant();
@@ -192,19 +194,21 @@ class UserControllerAdapterImplTest {
   @Test
   void createUserShouldReturnOkWhenRequestIsValid() {
     final User user = UserTestDataBuilder.builder().build().user();
-    final UserCreateDto createUserDto =
-        UserCreateDtoTestDataBuilder.builder().build().userCreateDto();
+    final CreateUserRequestDto createUserDto =
+        CreateUserRequestDtoTestDataBuilder.builder().build().createUserRequestDto();
 
     Mockito.when(createUserUseCaseImpl.execute(Mockito.any(CreateUserCommand.class)))
         .thenReturn(user);
 
-    final UserResponseDto responseExpected =
-        UserResponseDtoTestDataBuilder.builder().build().userResponseDto();
+    final CreateUser200ResponseDto responseExpected =
+        CreateUser200ResponseDtoTestDataBuilder.builder().build().userResponseDto();
     Mockito.when(
-            userResponseDtoMapper.toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
+            userResponseDtoMapper.toCreateUser200ResponseDto(
+                user, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
         .thenReturn(responseExpected);
 
-    final UserResponseDto response = userControllerAdapterImpl.createUser(createUserDto, null);
+    final CreateUser200ResponseDto response =
+        userControllerAdapterImpl.createUser(createUserDto, null);
 
     AssertionsForClassTypes.assertThat(response)
         .usingRecursiveComparison()
@@ -213,18 +217,21 @@ class UserControllerAdapterImplTest {
     Mockito.verify(userRequestDtoMapper).toCreateUserCommand(createUserDto);
     Mockito.verify(createUserUseCaseImpl).execute(Mockito.any(CreateUserCommand.class));
     Mockito.verify(userResponseDtoMapper)
-        .toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
+        .toCreateUser200ResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
     Mockito.verify(clock).instant();
   }
 
   @Test
   void createUserShouldFingerprintAndCaptureTheRequest() {
     final UUID idempotencyKey = UUID.fromString("00000000-0000-0000-0000-000000000051");
-    final UserResponseDto response = new UserResponseDto();
-    final UserCreateDto firstRequest =
-        UserCreateDtoTestDataBuilder.builder().build().userCreateDto();
-    final UserCreateDto secondRequest =
-        UserCreateDtoTestDataBuilder.builder().name("Different User").build().userCreateDto();
+    final CreateUser200ResponseDto response = new CreateUser200ResponseDto();
+    final CreateUserRequestDto firstRequest =
+        CreateUserRequestDtoTestDataBuilder.builder().build().createUserRequestDto();
+    final CreateUserRequestDto secondRequest =
+        CreateUserRequestDtoTestDataBuilder.builder()
+            .name("Different User")
+            .build()
+            .createUserRequestDto();
     Mockito.when(httpServletRequest.getMethod()).thenReturn("POST");
     Mockito.when(httpServletRequest.getRequestURI()).thenReturn("/users");
     Mockito.when(createUserIdempotentUseCase.execute(Mockito.any()))
@@ -241,7 +248,7 @@ class UserControllerAdapterImplTest {
     final IdempotencyRequest<?> secondSnapshot =
         commandCaptor.getAllValues().get(1).requestSnapshot();
     final IdempotencyRequest<?> expectedFirstSnapshot =
-        IdempotencyRequestTestDataBuilder.<UserCreateDto>builder()
+        IdempotencyRequestTestDataBuilder.<CreateUserRequestDto>builder()
             .idempotencyId(idempotencyKey)
             .method("POST")
             .path("/users")
@@ -249,7 +256,7 @@ class UserControllerAdapterImplTest {
             .build()
             .idempotencyRequest();
     final IdempotencyRequest<?> expectedSecondSnapshot =
-        IdempotencyRequestTestDataBuilder.<UserCreateDto>builder()
+        IdempotencyRequestTestDataBuilder.<CreateUserRequestDto>builder()
             .idempotencyId(idempotencyKey)
             .method("POST")
             .path("/users")
@@ -265,8 +272,8 @@ class UserControllerAdapterImplTest {
 
   @Test
   void createUserShouldPropagateIllegalArgumentExceptionWhenEmailIsInvalid() {
-    final UserCreateDto createUserDto =
-        UserCreateDtoTestDataBuilder.builder().build().userCreateDto();
+    final CreateUserRequestDto createUserDto =
+        CreateUserRequestDtoTestDataBuilder.builder().build().createUserRequestDto();
     final String errorMessage = "Invalid email";
 
     Mockito.when(createUserUseCaseImpl.execute(Mockito.any(CreateUserCommand.class)))
@@ -283,8 +290,8 @@ class UserControllerAdapterImplTest {
 
   @Test
   void createUserShouldPropagateDomainExceptionWhenDomainExceptionOccurs() {
-    final UserCreateDto createUserDto =
-        UserCreateDtoTestDataBuilder.builder().build().userCreateDto();
+    final CreateUserRequestDto createUserDto =
+        CreateUserRequestDtoTestDataBuilder.builder().build().createUserRequestDto();
     final String errorMessage = "domain exception";
 
     Mockito.when(createUserUseCaseImpl.execute(Mockito.any(CreateUserCommand.class)))
@@ -301,8 +308,8 @@ class UserControllerAdapterImplTest {
 
   @Test
   void createUserShouldPropagateRuntimeExceptionWhenUnexpectedExceptionOccurs() {
-    final UserCreateDto createUserDto =
-        UserCreateDtoTestDataBuilder.builder().build().userCreateDto();
+    final CreateUserRequestDto createUserDto =
+        CreateUserRequestDtoTestDataBuilder.builder().build().createUserRequestDto();
     final String errorMessage = "Unexpected error";
 
     Mockito.when(createUserUseCaseImpl.execute(Mockito.any(CreateUserCommand.class)))
@@ -324,13 +331,14 @@ class UserControllerAdapterImplTest {
     Mockito.when(findUserByUserIdUseCaseImpl.query(Mockito.any(FindUserByUserIdQuery.class)))
         .thenReturn(user);
 
-    final UserResponseDto responseExpected =
-        UserResponseDtoTestDataBuilder.builder().build().userResponseDto();
+    final CreateUser200ResponseDto responseExpected =
+        CreateUser200ResponseDtoTestDataBuilder.builder().build().userResponseDto();
     Mockito.when(
-            userResponseDtoMapper.toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
+            userResponseDtoMapper.toCreateUser200ResponseDto(
+                user, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
         .thenReturn(responseExpected);
 
-    final UserResponseDto response = userControllerAdapterImpl.getUserByUuid(user.getId());
+    final CreateUser200ResponseDto response = userControllerAdapterImpl.getUserByUuid(user.getId());
 
     AssertionsForClassTypes.assertThat(response)
         .usingRecursiveComparison()
@@ -339,7 +347,7 @@ class UserControllerAdapterImplTest {
     Mockito.verify(userRequestDtoMapper).toFindUserByUserIdQuery(user.getId());
     Mockito.verify(findUserByUserIdUseCaseImpl).query(Mockito.any(FindUserByUserIdQuery.class));
     Mockito.verify(userResponseDtoMapper)
-        .toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
+        .toCreateUser200ResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
     Mockito.verify(clock).instant();
   }
 
@@ -401,13 +409,15 @@ class UserControllerAdapterImplTest {
     Mockito.when(deleteUserUseCaseImpl.execute(Mockito.any(DeleteUserCommand.class)))
         .thenReturn(user);
 
-    final UserResponseDto responseExpected =
-        UserResponseDtoTestDataBuilder.builder().build().userResponseDto();
+    final CreateUser200ResponseDto responseExpected =
+        CreateUser200ResponseDtoTestDataBuilder.builder().build().userResponseDto();
     Mockito.when(
-            userResponseDtoMapper.toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
+            userResponseDtoMapper.toCreateUser200ResponseDto(
+                user, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
         .thenReturn(responseExpected);
 
-    final UserResponseDto response = userControllerAdapterImpl.deleteUserByUuid(user.getId());
+    final CreateUser200ResponseDto response =
+        userControllerAdapterImpl.deleteUserByUuid(user.getId());
 
     AssertionsForClassTypes.assertThat(response)
         .usingRecursiveComparison()
@@ -416,7 +426,7 @@ class UserControllerAdapterImplTest {
     Mockito.verify(userRequestDtoMapper).toDeleteUserCommand(user.getId());
     Mockito.verify(deleteUserUseCaseImpl).execute(Mockito.any(DeleteUserCommand.class));
     Mockito.verify(userResponseDtoMapper)
-        .toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
+        .toCreateUser200ResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
     Mockito.verify(clock).instant();
   }
 
@@ -461,15 +471,17 @@ class UserControllerAdapterImplTest {
     Mockito.when(updateUserUseCaseImpl.execute(Mockito.any(UpdateUserCommand.class)))
         .thenReturn(user);
 
-    final UserResponseDto responseExpected =
-        UserResponseDtoTestDataBuilder.builder().build().userResponseDto();
+    final CreateUser200ResponseDto responseExpected =
+        CreateUser200ResponseDtoTestDataBuilder.builder().build().userResponseDto();
     Mockito.when(
-            userResponseDtoMapper.toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
+            userResponseDtoMapper.toCreateUser200ResponseDto(
+                user, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
         .thenReturn(responseExpected);
 
-    final UserResponseDto response =
+    final CreateUser200ResponseDto response =
         userControllerAdapterImpl.updateUserByUuid(
-            user.getId(), UserUpdateDtoTestDataBuilder.builder().build().userUpdateDto());
+            user.getId(),
+            CreateUserRequestDtoTestDataBuilder.builder().build().createUserRequestDto());
 
     AssertionsForClassTypes.assertThat(response)
         .usingRecursiveComparison()
@@ -479,7 +491,7 @@ class UserControllerAdapterImplTest {
         .toUpdateUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(updateUserUseCaseImpl).execute(Mockito.any(UpdateUserCommand.class));
     Mockito.verify(userResponseDtoMapper)
-        .toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
+        .toCreateUser200ResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
     Mockito.verify(clock).instant();
   }
 
@@ -494,7 +506,8 @@ class UserControllerAdapterImplTest {
     AssertionsForClassTypes.assertThatThrownBy(
             () ->
                 userControllerAdapterImpl.updateUserByUuid(
-                    user.getId(), UserUpdateDtoTestDataBuilder.builder().build().userUpdateDto()))
+                    user.getId(),
+                    CreateUserRequestDtoTestDataBuilder.builder().build().createUserRequestDto()))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(errorMessage);
 
@@ -514,7 +527,8 @@ class UserControllerAdapterImplTest {
     AssertionsForClassTypes.assertThatThrownBy(
             () ->
                 userControllerAdapterImpl.updateUserByUuid(
-                    user.getId(), UserUpdateDtoTestDataBuilder.builder().build().userUpdateDto()))
+                    user.getId(),
+                    CreateUserRequestDtoTestDataBuilder.builder().build().createUserRequestDto()))
         .isInstanceOf(DomainException.class)
         .hasMessage(errorMessage);
 
@@ -534,7 +548,8 @@ class UserControllerAdapterImplTest {
     AssertionsForClassTypes.assertThatThrownBy(
             () ->
                 userControllerAdapterImpl.updateUserByUuid(
-                    user.getId(), UserUpdateDtoTestDataBuilder.builder().build().userUpdateDto()))
+                    user.getId(),
+                    CreateUserRequestDtoTestDataBuilder.builder().build().createUserRequestDto()))
         .isInstanceOf(RuntimeException.class)
         .hasMessage(errorMessage);
 
@@ -554,7 +569,8 @@ class UserControllerAdapterImplTest {
     AssertionsForClassTypes.assertThatThrownBy(
             () ->
                 userControllerAdapterImpl.updateUserByUuid(
-                    user.getId(), UserUpdateDtoTestDataBuilder.builder().build().userUpdateDto()))
+                    user.getId(),
+                    CreateUserRequestDtoTestDataBuilder.builder().build().createUserRequestDto()))
         .isInstanceOf(ResourceNotFoundException.class)
         .hasMessage(errorMessage);
 
@@ -570,18 +586,23 @@ class UserControllerAdapterImplTest {
     Mockito.when(patchUserUseCaseImpl.execute(Mockito.any(PatchUserCommand.class)))
         .thenReturn(user);
 
-    final UserResponseDto responseExpected =
-        UserResponseDtoTestDataBuilder.builder()
-            .userReadDto(UserReadDtoTestDataBuilder.builder().build().userReadDto())
+    final CreateUser200ResponseDto responseExpected =
+        CreateUser200ResponseDtoTestDataBuilder.builder()
+            .userReadDto(
+                GetAllUsers200ResponseAllOfDataInnerDtoTestDataBuilder.builder()
+                    .build()
+                    .userReadDto())
             .build()
             .userResponseDto();
     Mockito.when(
-            userResponseDtoMapper.toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
+            userResponseDtoMapper.toCreateUser200ResponseDto(
+                user, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
         .thenReturn(responseExpected);
 
-    final UserResponseDto response =
+    final CreateUser200ResponseDto response =
         userControllerAdapterImpl.patchUserByUuid(
-            user.getId(), UserPatchDtoTestDataBuilder.builder().build().userPatchDto());
+            user.getId(),
+            PatchUserByUuidRequestDtoTestDataBuilder.builder().build().userPatchDto());
 
     AssertionsForClassTypes.assertThat(response)
         .usingRecursiveComparison()
@@ -591,7 +612,7 @@ class UserControllerAdapterImplTest {
         .toPatchUserCommand(ArgumentMatchers.eq(user.getId()), Mockito.any());
     Mockito.verify(patchUserUseCaseImpl).execute(Mockito.any(PatchUserCommand.class));
     Mockito.verify(userResponseDtoMapper)
-        .toUserResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
+        .toCreateUser200ResponseDto(user, OffsetDateTime.now(TestTime.FIXED_CLOCK));
     Mockito.verify(clock).instant();
   }
 
@@ -599,23 +620,24 @@ class UserControllerAdapterImplTest {
   void patchUserByUuidShouldCaptureRequestWhenIdempotencyKeyIsProvided() {
     final UUID userUuid = UUID.fromString("00000000-0000-0000-0000-000000000052");
     final UUID idempotencyKey = UUID.fromString("00000000-0000-0000-0000-000000000053");
-    final UserPatchDto request = UserPatchDtoTestDataBuilder.builder().build().userPatchDto();
-    final UserResponseDto response = new UserResponseDto();
+    final PatchUserByUuidRequestDto request =
+        PatchUserByUuidRequestDtoTestDataBuilder.builder().build().userPatchDto();
+    final CreateUser200ResponseDto response = new CreateUser200ResponseDto();
     Mockito.when(httpServletRequest.getMethod()).thenReturn("PATCH");
     Mockito.when(httpServletRequest.getRequestURI()).thenReturn("/users/" + userUuid);
     Mockito.when(patchUserIdempotentUseCase.execute(Mockito.any()))
         .thenReturn(Optional.of(response));
 
-    final UserResponseDto actual =
+    final CreateUser200ResponseDto actual =
         userControllerAdapterImpl.patchUserByUuid(userUuid, request, idempotencyKey);
 
     final ArgumentCaptor<ExecuteIdempotentSynchronousCommand> commandCaptor =
         ArgumentCaptor.forClass(ExecuteIdempotentSynchronousCommand.class);
     Mockito.verify(patchUserIdempotentUseCase).execute(commandCaptor.capture());
-    final ExecuteIdempotentSynchronousCommand<?, UserResponseDto> command =
+    final ExecuteIdempotentSynchronousCommand<?, CreateUser200ResponseDto> command =
         commandCaptor.getValue();
     final IdempotencyRequest<?> expectedSnapshot =
-        IdempotencyRequestTestDataBuilder.<UserPatchDto>builder()
+        IdempotencyRequestTestDataBuilder.<PatchUserByUuidRequestDto>builder()
             .idempotencyId(idempotencyKey)
             .method("PATCH")
             .path("/users/" + userUuid)
@@ -625,7 +647,8 @@ class UserControllerAdapterImplTest {
 
     AssertionsForClassTypes.assertThat(actual).isSameAs(response);
     AssertionsForClassTypes.assertThat(command.requestSnapshot()).isEqualTo(expectedSnapshot);
-    AssertionsForClassTypes.assertThat(command.resultType()).isEqualTo(UserResponseDto.class);
+    AssertionsForClassTypes.assertThat(command.resultType())
+        .isEqualTo(CreateUser200ResponseDto.class);
     AssertionsForClassTypes.assertThat(command.action()).isNotNull();
     AssertionsForClassTypes.assertThat(command.requestSnapshot().body()).isSameAs(request);
   }
@@ -641,7 +664,8 @@ class UserControllerAdapterImplTest {
     AssertionsForClassTypes.assertThatThrownBy(
             () ->
                 userControllerAdapterImpl.patchUserByUuid(
-                    user.getId(), UserPatchDtoTestDataBuilder.builder().build().userPatchDto()))
+                    user.getId(),
+                    PatchUserByUuidRequestDtoTestDataBuilder.builder().build().userPatchDto()))
         .isInstanceOf(ResourceNotFoundException.class)
         .hasMessage(errorMessage);
 
@@ -661,7 +685,8 @@ class UserControllerAdapterImplTest {
     AssertionsForClassTypes.assertThatThrownBy(
             () ->
                 userControllerAdapterImpl.patchUserByUuid(
-                    user.getId(), UserPatchDtoTestDataBuilder.builder().build().userPatchDto()))
+                    user.getId(),
+                    PatchUserByUuidRequestDtoTestDataBuilder.builder().build().userPatchDto()))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage(errorMessage);
 
@@ -681,7 +706,8 @@ class UserControllerAdapterImplTest {
     AssertionsForClassTypes.assertThatThrownBy(
             () ->
                 userControllerAdapterImpl.patchUserByUuid(
-                    user.getId(), UserPatchDtoTestDataBuilder.builder().build().userPatchDto()))
+                    user.getId(),
+                    PatchUserByUuidRequestDtoTestDataBuilder.builder().build().userPatchDto()))
         .isInstanceOf(DomainException.class)
         .hasMessage(errorMessage);
 
@@ -701,7 +727,8 @@ class UserControllerAdapterImplTest {
     AssertionsForClassTypes.assertThatThrownBy(
             () ->
                 userControllerAdapterImpl.patchUserByUuid(
-                    user.getId(), UserPatchDtoTestDataBuilder.builder().build().userPatchDto()))
+                    user.getId(),
+                    PatchUserByUuidRequestDtoTestDataBuilder.builder().build().userPatchDto()))
         .isInstanceOf(RuntimeException.class)
         .hasMessage(errorMessage);
 
@@ -791,21 +818,22 @@ class UserControllerAdapterImplTest {
                 .totalPages(totalPages)
                 .build());
 
-    final UsersResponseDto expectedBody =
-        UsersResponseDtoTestDataBuilder.builder().build().usersResponseDto();
+    final GetAllUsers200ResponseDto expectedBody =
+        GetAllUsers200ResponseDtoTestDataBuilder.builder().build().usersResponseDto();
     expectedBody.setPagination(
-        new ResponsePaginationDto()
+        new GetAllUsers200ResponseAllOfPaginationDto()
             .page(page)
             .size(size)
             .totalElements(totalElements)
             .totalPages(totalPages));
-    final UsersResponseDto responseExpected = expectedBody;
+    final GetAllUsers200ResponseDto responseExpected = expectedBody;
     Mockito.when(
-            userResponseDtoMapper.toUsersResponseDto(
+            userResponseDtoMapper.toGetAllUsers200ResponseDto(
                 Mockito.any(), Mockito.any(OffsetDateTime.class)))
         .thenReturn(responseExpected);
 
-    final UsersResponseDto response = userControllerAdapterImpl.getAllUsers(null, null, page, size);
+    final GetAllUsers200ResponseDto response =
+        userControllerAdapterImpl.getAllUsers(null, null, page, size);
 
     AssertionsForClassTypes.assertThat(response)
         .usingRecursiveComparison()
@@ -818,7 +846,7 @@ class UserControllerAdapterImplTest {
             PaginationVoTestDataBuilder.builder().page(page).size(size).build().paginationVo());
     Mockito.verify(getAllUsersUseCaseImpl).query(Mockito.any(GetUsersFilteredQuery.class));
     Mockito.verify(userResponseDtoMapper)
-        .toUsersResponseDto(
+        .toGetAllUsers200ResponseDto(
             Mockito.<PaginationResultVo<User>>any(),
             Mockito.eq(OffsetDateTime.now(TestTime.FIXED_CLOCK)));
     Mockito.verify(clock).instant();

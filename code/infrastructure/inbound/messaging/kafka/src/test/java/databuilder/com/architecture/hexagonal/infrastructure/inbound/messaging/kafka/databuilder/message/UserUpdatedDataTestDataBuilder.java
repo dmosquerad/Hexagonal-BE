@@ -12,12 +12,14 @@ public class UserUpdatedDataTestDataBuilder {
 
   @Builder.Default private String name = "Updated User";
   @Builder.Default private String email = "updated@example.com";
+  @Builder.Default private String description = "Test user description";
 
   public UserUpdatedData userUpdatedData() {
     final UserUpdatedData data = new UserUpdatedData();
     data.setUserId(userId);
     data.setName(name);
     data.setEmail(email);
+    data.setDescription(description);
     return data;
   }
 }

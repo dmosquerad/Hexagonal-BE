@@ -33,7 +33,9 @@ class RestControllerExceptionHandlerTest {
           new StaticListableBeanFactory().getBeanProvider(Tracer.class));
 
   @ParameterizedTest
-  @EnumSource(value = HttpStatus.class, names = {"CONFLICT", "BAD_GATEWAY"})
+  @EnumSource(
+      value = HttpStatus.class,
+      names = {"CONFLICT", "BAD_GATEWAY"})
   void handleRestApiExceptionShouldUseTheSpecifiedStatusAndDetail(final HttpStatus status) {
     final RestApiException exception = new RestApiException(status, "Safe error detail");
 

@@ -7,4 +7,4 @@ import lombok.Builder;
 
 @Builder
 public record UpdateUserCommand(
-    @NotNull UUID userId, @NotNull String name, @Email @NotNull String email) {}
+    @NotNull UUID userId, @NotNull String name, @Email @NotNull String email, String description) {}

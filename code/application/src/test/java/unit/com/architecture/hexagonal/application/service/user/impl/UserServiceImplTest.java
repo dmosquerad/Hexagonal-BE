@@ -79,6 +79,7 @@ class UserServiceImplTest {
         UserCreatedEventTestDataBuilder.builder()
             .userId(savedUser.userId())
             .name(savedUser.name())
+            .description(savedUser.description())
             .email(savedUser.email().getEmail())
             .build()
             .userCreatedEvent();
@@ -119,6 +120,7 @@ class UserServiceImplTest {
         UserDeletedEventTestDataBuilder.builder()
             .userId(user.userId())
             .name(user.name())
+            .description(user.description())
             .email(user.email().getEmail())
             .build()
             .userDeletedEvent();
@@ -270,49 +272,53 @@ class UserServiceImplTest {
   }
 
   @Test
-  void patchShouldPatchUserUserNameWhenRequestIsValid() {
-    final User user = UserTestDataBuilder.builder().build().user();
-
-    Mockito.when(userRepositoryReadPort.findUserById(user.userId())).thenReturn(Optional.of(user));
-    Mockito.when(userRepositoryWritePort.saveUser(user)).thenReturn(user);
+  void patchShouldPersistResolvedUserAndPublishPersistedResult() {
+    final User user =
+        UserTestDataBuilder.builder().description("Resolved description").build().user();
+    final User persistedUser =
+        UserTestDataBuilder.builder()
+            .userId(user.userId())
+            .name(user.name())
+            .description("Persisted description")
+            .email(user.email())
+            .build()
+            .user();
+    Mockito.when(userRepositoryWritePort.saveUser(user)).thenReturn(persistedUser);
 
     final User result = userServiceImpl.patchUser(user);
 
-    AssertionsForClassTypes.assertThat(result).usingRecursiveComparison().isEqualTo(user);
-
-    Mockito.verify(userRepositoryReadPort).findUserById(user.userId());
+    AssertionsForClassTypes.assertThat(result).isSameAs(persistedUser);
+    Mockito.verifyNoInteractions(userRepositoryReadPort);
     Mockito.verify(userRepositoryWritePort).saveUser(user);
+    final ArgumentCaptor<UserUpdatedEvent> eventCaptor =
+        ArgumentCaptor.forClass(UserUpdatedEvent.class);
+    Mockito.verify(userUpdatedEventPublisher).publish(eventCaptor.capture());
     final UserUpdatedEvent expectedEvent =
         UserUpdatedEventTestDataBuilder.builder()
-            .userId(user.userId())
-            .name(user.name())
-            .email(user.email().getEmail())
+            .userId(persistedUser.userId())
+            .name(persistedUser.name())
+            .description(persistedUser.description())
+            .email(persistedUser.email().getEmail())
             .build()
             .userUpdatedEvent();
-    Mockito.verify(userUpdatedEventPublisher).publish(expectedEvent);
-  }
-
-  @Test
-  void patchUserShouldThrowResourceNotFoundExceptionWhenUserNotFound() {
-    final User patch = UserTestDataBuilder.builder().build().user();
-
-    Mockito.when(userRepositoryReadPort.findUserById(patch.userId())).thenReturn(Optional.empty());
-
-    AssertionsForClassTypes.assertThatThrownBy(() -> userServiceImpl.patchUser(patch))
-        .isInstanceOf(ResourceNotFoundException.class)
-        .hasMessage(ExceptionMessage.NOT_FOUND_DATA_MESSAGE + patch.userId());
-
-    Mockito.verify(userRepositoryReadPort).findUserById(patch.userId());
-    Mockito.verifyNoInteractions(userRepositoryWritePort);
-    Mockito.verifyNoInteractions(
-        userCreatedEventPublisher, userDeletedEventPublisher, userUpdatedEventPublisher);
+    AssertionsForClassTypes.assertThat(eventCaptor.getValue())
+        .usingRecursiveComparison()
+        .isEqualTo(expectedEvent);
   }
 
   @Test
   void updateShouldUpdateUserUserWhenUserExistsUser() {
-    final User user = UserTestDataBuilder.builder().build().user();
+    final User currentUser =
+        UserTestDataBuilder.builder().description("Existing description").build().user();
+    final User user =
+        UserTestDataBuilder.builder()
+            .userId(currentUser.userId())
+            .description("Updated description")
+            .build()
+            .user();
 
-    Mockito.when(userRepositoryReadPort.findUserById(user.userId())).thenReturn(Optional.of(user));
+    Mockito.when(userRepositoryReadPort.findUserById(user.userId()))
+        .thenReturn(Optional.of(currentUser));
     Mockito.when(userRepositoryWritePort.saveUser(user)).thenReturn(user);
 
     final User result = userServiceImpl.updateUser(user);
@@ -325,10 +331,33 @@ class UserServiceImplTest {
         UserUpdatedEventTestDataBuilder.builder()
             .userId(user.userId())
             .name(user.name())
+            .description(user.description())
             .email(user.email().getEmail())
             .build()
             .userUpdatedEvent();
     Mockito.verify(userUpdatedEventPublisher).publish(expectedEvent);
+  }
+
+  @Test
+  void updateShouldPreserveDescriptionWhenRequestOmitsIt() {
+    final User currentUser =
+        UserTestDataBuilder.builder().description("Existing description").build().user();
+    final User update =
+        UserTestDataBuilder.builder().userId(currentUser.userId()).description(null).build().user();
+
+    Mockito.when(userRepositoryReadPort.findUserById(currentUser.userId()))
+        .thenReturn(Optional.of(currentUser));
+    Mockito.when(userRepositoryWritePort.saveUser(currentUser)).thenReturn(currentUser);
+
+    final User result = userServiceImpl.updateUser(update);
+
+    AssertionsForClassTypes.assertThat(result.description()).isEqualTo(currentUser.description());
+    Mockito.verify(userRepositoryWritePort).saveUser(currentUser);
+    final ArgumentCaptor<UserUpdatedEvent> eventCaptor =
+        ArgumentCaptor.forClass(UserUpdatedEvent.class);
+    Mockito.verify(userUpdatedEventPublisher).publish(eventCaptor.capture());
+    AssertionsForClassTypes.assertThat(eventCaptor.getValue().description())
+        .isEqualTo(currentUser.description());
   }
 
   @Test

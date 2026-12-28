@@ -6,7 +6,8 @@ import java.util.UUID;
 import lombok.Builder;
 
 @Builder
-public record User(UUID userId, String name, EmailVo email) implements EntityId<UUID> {
+public record User(UUID userId, String name, String description, EmailVo email)
+    implements EntityId<UUID> {
 
   @Override
   public UUID getId() {

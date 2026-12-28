@@ -74,6 +74,7 @@ class UserKafkaConsumerImplTestIT {
         CreateUserCommand.builder()
             .name(message.getData_().getName())
             .email(message.getData_().getEmail())
+            .description(message.getData_().getDescription())
             .build();
     Assertions.assertThat(commandCaptor.getValue())
         .usingRecursiveComparison()
@@ -139,6 +140,7 @@ class UserKafkaConsumerImplTestIT {
             .userId(message.getData_().getUserId())
             .name(message.getData_().getName())
             .email(message.getData_().getEmail())
+            .description(message.getData_().getDescription())
             .build();
     Assertions.assertThat(commandCaptor.getValue())
         .usingRecursiveComparison()

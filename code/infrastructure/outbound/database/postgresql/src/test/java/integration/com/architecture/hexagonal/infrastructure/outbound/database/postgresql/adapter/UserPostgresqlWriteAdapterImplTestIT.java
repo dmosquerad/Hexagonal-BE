@@ -40,9 +40,7 @@ class UserPostgresqlWriteAdapterImplTestIT extends PostgresqlIT {
 
   @Test
   void saveUserShouldPersistUserWhenUserIsValid() {
-    final User user = UserTestDataBuilder.builder()
-        .build()
-        .user();
+    final User user = UserTestDataBuilder.builder().build().user();
 
     final User result = userPostgresqlWriteAdapterImpl.saveUser(user);
 

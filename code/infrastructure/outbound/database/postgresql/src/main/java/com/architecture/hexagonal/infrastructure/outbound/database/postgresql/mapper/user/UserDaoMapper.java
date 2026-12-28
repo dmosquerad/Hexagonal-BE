@@ -11,6 +11,7 @@ import org.mapstruct.Mapping;
 public interface UserDaoMapper {
   @Mapping(source = "user.userId", target = "userId")
   @Mapping(source = "user.name", target = "name")
+  @Mapping(source = "user.description", target = "description")
   @Mapping(source = "email", target = "email", qualifiedByName = EmailConverter.TO_EMAIL)
   UserDao toUserDao(User user);
 }

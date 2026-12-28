@@ -11,7 +11,8 @@
     {
       "userId": "4059510b-ceb3-4d4c-913e-1759acbd62a4",
       "email": "test@example.com",
-      "name": "Test User"
+      "name": "Test User",
+      "description": "Test user description"
     }
   ]
 }

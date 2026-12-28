@@ -9,6 +9,7 @@ import org.mapstruct.Mapping;
 
 @Mapper(config = MapstructConfig.class, uses = EmailVoConverter.class)
 public interface UserFromPostgresqlMapper {
+  @Mapping(source = "description", target = "description")
   @Mapping(source = "email", target = "email", qualifiedByName = EmailVoConverter.TO_EMAIL_VO)
   User toUser(UserDao userDao);
 }

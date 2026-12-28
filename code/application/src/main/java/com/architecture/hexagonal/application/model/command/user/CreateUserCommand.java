@@ -5,4 +5,5 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Builder;
 
 @Builder
-public record CreateUserCommand(@Email @NotNull String email, @NotNull String name) {}
+public record CreateUserCommand(
+    @Email @NotNull String email, @NotNull String name, String description) {}

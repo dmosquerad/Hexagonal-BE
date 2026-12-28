@@ -1,6 +1,5 @@
 package com.architecture.hexagonal.application.usecase.user.command.create.impl;
 
-import com.architecture.hexagonal.application.mapper.user.UserMapper;
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.port.in.command.CommandBus;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
@@ -9,6 +8,7 @@ import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.exception.InvalidValueException;
 import com.architecture.hexagonal.domain.model.entity.user.User;
+import com.architecture.hexagonal.domain.model.vo.email.factory.EmailVoFactory;
 import com.architecture.hexagonal.domain.model.vo.exception.FailureType;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
 import lombok.NonNull;
@@ -24,7 +24,12 @@ public class CreateUserUseCaseImpl implements CommandBus<CreateUserCommand, User
 
   @Override
   public User execute(final @NonNull CreateUserCommand createUserCommand) {
-    final User user = UserMapper.INSTANCE.toUser(createUserCommand);
+    final User user =
+        User.builder()
+            .name(createUserCommand.name())
+            .description(createUserCommand.description())
+            .email(EmailVoFactory.from(createUserCommand.email()))
+            .build();
     return transactionWriteBoundary.execute(
         () -> {
           if (emailServiceImpl.isEmailBlocked(user.email())) {

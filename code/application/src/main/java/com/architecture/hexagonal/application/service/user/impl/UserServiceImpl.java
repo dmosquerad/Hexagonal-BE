@@ -10,7 +10,6 @@ import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.domain.model.event.user.UserCreatedEvent;
 import com.architecture.hexagonal.domain.model.event.user.UserDeletedEvent;
 import com.architecture.hexagonal.domain.model.event.user.UserUpdatedEvent;
-import com.architecture.hexagonal.domain.model.vo.email.EmailVo;
 import com.architecture.hexagonal.domain.model.vo.exception.FailureType;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationResultVo;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationVo;
@@ -22,7 +21,6 @@ import java.util.UUID;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 
 @ApplicationService
 @RequiredArgsConstructor
@@ -102,6 +100,13 @@ public class UserServiceImpl {
   }
 
   public User patchUser(final @NonNull User user) {
+    final User updatedUser = userRepositoryWritePort.saveUser(user);
+
+    publishUserUpdated(updatedUser);
+    return updatedUser;
+  }
+
+  public User updateUser(final @NonNull User user) {
     final UUID uuid = user.userId();
     final User currentUser =
         userRepositoryReadPort
@@ -111,27 +116,16 @@ public class UserServiceImpl {
                     new ResourceNotFoundException(
                         ExceptionMessage.NOT_FOUND_DATA_MESSAGE + uuid, FailureType.NON_RETRYABLE));
 
-    final EmailVo email = Objects.isNull(user.email()) ? currentUser.email() : user.email();
-
-    final String name = StringUtils.isBlank(user.name()) ? currentUser.name() : user.name();
+    final String description =
+        Objects.isNull(user.description()) ? currentUser.description() : user.description();
     final User updatedUser =
         userRepositoryWritePort.saveUser(
-            User.builder().userId(uuid).name(name).email(email).build());
-
-    publishUserUpdated(updatedUser);
-    return updatedUser;
-  }
-
-  public User updateUser(final @NonNull User user) {
-    final UUID uuid = user.userId();
-    userRepositoryReadPort
-        .findUserById(uuid)
-        .orElseThrow(
-            () ->
-                new ResourceNotFoundException(
-                    ExceptionMessage.NOT_FOUND_DATA_MESSAGE + uuid, FailureType.NON_RETRYABLE));
-
-    final User updatedUser = userRepositoryWritePort.saveUser(user);
+            User.builder()
+                .userId(user.userId())
+                .name(user.name())
+                .description(description)
+                .email(user.email())
+                .build());
 
     publishUserUpdated(updatedUser);
     return updatedUser;

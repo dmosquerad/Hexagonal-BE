@@ -12,6 +12,10 @@
     </parent>
 
     <dependencies>
+        <dependency>
+            <groupId>org.openapitools</groupId>
+            <artifactId>jackson-databind-nullable</artifactId>
+        </dependency>
         <!-- ============================================ -->
         <!-- SPRING DOC -->
         <!-- ============================================ -->
@@ -45,7 +49,7 @@
                                 <java8>false</java8>
                                 <useJakartaEe>true</useJakartaEe>
                                 <interfaceOnly>true</interfaceOnly>
-                                <openApiNullable>false</openApiNullable>
+                                <openApiNullable>true</openApiNullable>
                                 <useBeanValidation>true</useBeanValidation>
                             </configOptions>
                         </configuration>

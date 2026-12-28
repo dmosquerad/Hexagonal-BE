@@ -7,29 +7,34 @@ import com.architecture.hexagonal.application.model.command.user.UpdateUserComma
 import com.architecture.hexagonal.application.model.query.user.FindUserByUserIdQuery;
 import com.architecture.hexagonal.application.model.query.user.GetUsersFilteredQuery;
 import com.architecture.hexagonal.application.model.query.user.UserExistsQuery;
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserCreateDto;
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserPatchDto;
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserUpdateDto;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.CreateUserRequestDto;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.PatchUserByUuidRequestDto;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationVo;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.config.MapstructConfig;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.converter.JsonNullablePatchFieldConverter;
 import java.util.UUID;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-@Mapper(config = MapstructConfig.class)
+@Mapper(config = MapstructConfig.class, uses = JsonNullablePatchFieldConverter.class)
 public interface UserRequestDtoMapper {
 
-  CreateUserCommand toCreateUserCommand(UserCreateDto userCreateDto);
+  CreateUserCommand toCreateUserCommand(CreateUserRequestDto userCreateRequestDto);
 
   @Mapping(source = "userUuid", target = "userId")
-  @Mapping(source = "userPatchDto.name", target = "name")
-  @Mapping(source = "userPatchDto.email", target = "email")
-  PatchUserCommand toPatchUserCommand(UUID userUuid, UserPatchDto userPatchDto);
+  @Mapping(source = "userPatchRequestDto.name", target = "name")
+  @Mapping(source = "userPatchRequestDto.email", target = "email")
+  @Mapping(
+      source = "userPatchRequestDto.description",
+      target = "description",
+      qualifiedByName = JsonNullablePatchFieldConverter.TO_PATCH_FIELD)
+  PatchUserCommand toPatchUserCommand(UUID userUuid, PatchUserByUuidRequestDto userPatchRequestDto);
 
   @Mapping(source = "userUuid", target = "userId")
-  @Mapping(source = "userUpdateDto.name", target = "name")
-  @Mapping(source = "userUpdateDto.email", target = "email")
-  UpdateUserCommand toUpdateUserCommand(UUID userUuid, UserUpdateDto userUpdateDto);
+  @Mapping(source = "userCreateRequestDto.name", target = "name")
+  @Mapping(source = "userCreateRequestDto.email", target = "email")
+  @Mapping(source = "userCreateRequestDto.description", target = "description")
+  UpdateUserCommand toUpdateUserCommand(UUID userUuid, CreateUserRequestDto userCreateRequestDto);
 
   @Mapping(source = "userUuid", target = "userId")
   DeleteUserCommand toDeleteUserCommand(UUID userUuid);
