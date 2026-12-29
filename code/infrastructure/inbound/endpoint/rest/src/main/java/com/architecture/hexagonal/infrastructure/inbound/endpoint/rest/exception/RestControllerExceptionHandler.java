@@ -61,6 +61,15 @@ public class RestControllerExceptionHandler extends ResponseEntityExceptionHandl
     return super.createResponseEntity(body, headers, statusCode, request);
   }
 
+  @ExceptionHandler(RestApiException.class)
+  public ResponseEntity<Object> handleRestApiException(
+      final RestApiException ex, final WebRequest request) {
+    final ProblemDetail problemDetail =
+        ProblemDetail.forStatusAndDetail(ex.getStatus(), ex.getMessage());
+    return this.handleExceptionInternal(
+        ex, problemDetail, new HttpHeaders(), ex.getStatus(), request);
+  }
+
   @ExceptionHandler(IllegalArgumentException.class)
   public ResponseEntity<Object> handleIllegalArgumentException(
       final IllegalArgumentException ex, final WebRequest request) {

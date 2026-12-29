@@ -40,6 +40,8 @@ schemas:
           email:
             type: string
             format: email
+          description:
+            type: string
   UserUpdated:
     title: UserUpdated
     type: object
@@ -67,6 +69,8 @@ schemas:
           email:
             type: string
             format: email
+          description:
+            type: string
   UserDeleted:
     title: UserDeleted
     type: object

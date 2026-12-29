@@ -7,6 +7,8 @@ schemas:
         format: email
       name:
         type: string
+      description:
+        type: string
   userCreate:
     allOf:
       - $ref: './users-schema.yml#/schemas/user'
@@ -24,6 +26,12 @@ schemas:
   userPatch:
     allOf:
       - $ref: './users-schema.yml#/schemas/user'
+      - type: object
+        properties:
+          description:
+            type:
+              - string
+              - 'null'
   userRead:
     allOf:
       - $ref: './users-schema.yml#/schemas/user'

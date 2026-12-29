@@ -1,14 +1,14 @@
 package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.mail.impl;
 
 import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl.GetBlockedRulesUseCaseImpl;
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.EmailBlockRulesResponseDto;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.GetBlockedRules200ResponseDto;
 import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.time.TestTime;
 import com.architecture.hexagonal.domain.exception.DomainException;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import com.architecture.hexagonal.domain.model.vo.exception.FailureType;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.EmailBlockRulesResponseDtoTestDataBuilder;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.email.EmailBlockRulesResponseDtoMapper;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.GetBlockedRules200ResponseDtoTestDataBuilder;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.email.GetBlockedRulesResponseDtoMapper;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Set;
@@ -26,7 +26,7 @@ class EmailControllerAdapterImplTest {
 
   @Mock private GetBlockedRulesUseCaseImpl getBlockedRulesUseCaseImpl;
 
-  @Mock private EmailBlockRulesResponseDtoMapper emailBlockRulesResponseDtoMapper;
+  @Mock private GetBlockedRulesResponseDtoMapper getBlockedRulesResponseDtoMapper;
 
   @Spy private Clock clock = TestTime.FIXED_CLOCK;
   private EmailControllerAdapterImpl emailControllerAdapterImpl;
@@ -35,7 +35,7 @@ class EmailControllerAdapterImplTest {
   void setUp() {
     emailControllerAdapterImpl =
         new EmailControllerAdapterImpl(
-            getBlockedRulesUseCaseImpl, emailBlockRulesResponseDtoMapper, clock);
+            getBlockedRulesUseCaseImpl, getBlockedRulesResponseDtoMapper, clock);
   }
 
   @Test
@@ -50,24 +50,28 @@ class EmailControllerAdapterImplTest {
             .build()
             .emailBlockRulesVo();
 
-    final EmailBlockRulesResponseDto expectedResponse =
-        EmailBlockRulesResponseDtoTestDataBuilder.builder().build().emailBlockRulesResponseDto();
+    final GetBlockedRules200ResponseDto expectedResponse =
+        GetBlockedRules200ResponseDtoTestDataBuilder.builder()
+            .build()
+            .getBlockedRules200ResponseDto();
 
     Mockito.when(getBlockedRulesUseCaseImpl.query()).thenReturn(emailBlockRulesVo);
     Mockito.when(
-            emailBlockRulesResponseDtoMapper.toEmailBlockRulesResponseDto(
+            getBlockedRulesResponseDtoMapper.toGetBlockedRules200ResponseDto(
                 emailBlockRulesVo, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
         .thenReturn(expectedResponse);
 
-    final EmailBlockRulesResponseDto actualResponse = emailControllerAdapterImpl.getBlockedRules();
+    final GetBlockedRules200ResponseDto actualResponse =
+        emailControllerAdapterImpl.getBlockedRules();
 
     AssertionsForClassTypes.assertThat(actualResponse)
         .usingRecursiveComparison()
         .isEqualTo(expectedResponse);
 
     Mockito.verify(getBlockedRulesUseCaseImpl).query();
-    Mockito.verify(emailBlockRulesResponseDtoMapper)
-        .toEmailBlockRulesResponseDto(emailBlockRulesVo, OffsetDateTime.now(TestTime.FIXED_CLOCK));
+    Mockito.verify(getBlockedRulesResponseDtoMapper)
+        .toGetBlockedRules200ResponseDto(
+            emailBlockRulesVo, OffsetDateTime.now(TestTime.FIXED_CLOCK));
     Mockito.verify(clock).instant();
   }
 

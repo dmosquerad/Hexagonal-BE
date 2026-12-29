@@ -10,7 +10,9 @@ public class CreateUserInputTestDataBuilder {
 
   @Builder.Default private String name = "Test User";
 
+  @Builder.Default private String description = "Test user description";
+
   public CreateUserCommand createUserInput() {
-    return CreateUserCommand.builder().email(email).name(name).build();
+    return CreateUserCommand.builder().email(email).name(name).description(description).build();
   }
 }

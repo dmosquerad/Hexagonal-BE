@@ -1,11 +1,10 @@
 package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller.user.impl;
 
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.controller.UsersApi;
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserCreateDto;
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserPatchDto;
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserResponseDto;
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UserUpdateDto;
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.UsersResponseDto;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.CreateUser200ResponseDto;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.CreateUserRequestDto;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.GetAllUsers200ResponseDto;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.PatchUserByUuidRequestDto;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.user.impl.UserControllerAdapterImpl;
 import io.github.resilience4j.bulkhead.annotation.Bulkhead;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
@@ -23,34 +22,38 @@ public class UserControllerImpl implements UsersApi {
   @Override
   @Bulkhead(name = "get-all-users", configuration = "rest", type = Bulkhead.Type.SEMAPHORE)
   @RateLimiter(name = "get-all-users", configuration = "rest", permits = 1)
-  public ResponseEntity<UsersResponseDto> getAllUsers(
-      final String traceId,
+  public ResponseEntity<GetAllUsers200ResponseDto> getAllUsers(
       final String host,
       final Boolean blockEmail,
       final Integer page,
-      final Integer size) {
+      final Integer size,
+      final String traceId) {
     return ResponseEntity.ok(userControllerAdapterImpl.getAllUsers(host, blockEmail, page, size));
   }
 
   @Override
   @Bulkhead(name = "create-user", configuration = "rest", type = Bulkhead.Type.SEMAPHORE)
   @RateLimiter(name = "create-user", configuration = "rest", permits = 1)
-  public ResponseEntity<UserResponseDto> createUser(
-      final UserCreateDto userCreateDto, final String traceId, final UUID idempotencyKey) {
-    return ResponseEntity.ok(userControllerAdapterImpl.createUser(userCreateDto, idempotencyKey));
+  public ResponseEntity<CreateUser200ResponseDto> createUser(
+      final CreateUserRequestDto userCreateRequestDto,
+      final UUID idempotencyKey,
+      final String traceId) {
+    return ResponseEntity.ok(
+        userControllerAdapterImpl.createUser(userCreateRequestDto, idempotencyKey));
   }
 
   @Override
   @Bulkhead(name = "get-user-by-uuid", configuration = "rest", type = Bulkhead.Type.SEMAPHORE)
   @RateLimiter(name = "get-user-by-uuid", configuration = "rest", permits = 1)
-  public ResponseEntity<UserResponseDto> getUserByUuid(final UUID userUuid, final String traceId) {
+  public ResponseEntity<CreateUser200ResponseDto> getUserByUuid(
+      final UUID userUuid, final String traceId) {
     return ResponseEntity.ok(userControllerAdapterImpl.getUserByUuid(userUuid));
   }
 
   @Override
   @Bulkhead(name = "delete-user-by-uuid", configuration = "rest", type = Bulkhead.Type.SEMAPHORE)
   @RateLimiter(name = "delete-user-by-uuid", configuration = "rest", permits = 1)
-  public ResponseEntity<UserResponseDto> deleteUserByUuid(
+  public ResponseEntity<CreateUser200ResponseDto> deleteUserByUuid(
       final UUID userUuid, final String traceId) {
     return ResponseEntity.ok(userControllerAdapterImpl.deleteUserByUuid(userUuid));
   }
@@ -58,21 +61,22 @@ public class UserControllerImpl implements UsersApi {
   @Override
   @Bulkhead(name = "update-user-by-uuid", configuration = "rest", type = Bulkhead.Type.SEMAPHORE)
   @RateLimiter(name = "update-user-by-uuid", configuration = "rest", permits = 1)
-  public ResponseEntity<UserResponseDto> updateUserByUuid(
-      final UUID userUuid, final UserUpdateDto userUpdateDto, final String traceId) {
-    return ResponseEntity.ok(userControllerAdapterImpl.updateUserByUuid(userUuid, userUpdateDto));
+  public ResponseEntity<CreateUser200ResponseDto> updateUserByUuid(
+      final UUID userUuid, final CreateUserRequestDto userUpdateRequestDto, final String traceId) {
+    return ResponseEntity.ok(
+        userControllerAdapterImpl.updateUserByUuid(userUuid, userUpdateRequestDto));
   }
 
   @Override
   @Bulkhead(name = "patch-user-by-uuid", configuration = "rest", type = Bulkhead.Type.SEMAPHORE)
   @RateLimiter(name = "patch-user-by-uuid", configuration = "rest", permits = 1)
-  public ResponseEntity<UserResponseDto> patchUserByUuid(
+  public ResponseEntity<CreateUser200ResponseDto> patchUserByUuid(
       final UUID userUuid,
-      final UserPatchDto userPatchDto,
-      final String traceId,
-      final UUID idempotencyKey) {
+      final PatchUserByUuidRequestDto userPatchRequestDto,
+      final UUID idempotencyKey,
+      final String traceId) {
     return ResponseEntity.ok(
-        userControllerAdapterImpl.patchUserByUuid(userUuid, userPatchDto, idempotencyKey));
+        userControllerAdapterImpl.patchUserByUuid(userUuid, userPatchRequestDto, idempotencyKey));
   }
 
   @Override

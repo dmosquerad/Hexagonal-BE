@@ -4,15 +4,16 @@ import com.architecture.hexagonal.domain.databuilder.model.vo.time.TestTime;
 import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl.GetBlockedRulesUseCaseImpl;
-import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.EmailBlockRulesResponseDto;
+import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.GetBlockedRules200ResponseDto;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.TestApplication;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.constant.RestHeaderNames;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.constant.RestProblemDetailTypes;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.RestClockConfig.RestBeanNaming;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.controller.email.impl.EmailControllerImpl;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.mail.impl.EmailControllerAdapterImpl;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.exception.RestApiException;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.integration.resources.email.EmailResponseResource;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.email.EmailBlockRulesDtoMapper;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.email.GetBlockedRulesResponseDtoMapper;
 import java.time.Clock;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ import org.springframework.boot.test.json.JacksonTester;
 import org.springframework.boot.test.autoconfigure.json.AutoConfigureJsonTesters;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -43,7 +45,7 @@ class EmailControllerImplTestIT {
   MockMvc mockMvc;
 
   @Autowired
-  JacksonTester<EmailBlockRulesResponseDto> emailBlockRulesResponseDtoJson;
+  JacksonTester<GetBlockedRules200ResponseDto> getBlockedRules200ResponseDtoJson;
 
   @Autowired
   EmailResponseResource emailResponseResource;
@@ -58,7 +60,7 @@ class EmailControllerImplTestIT {
   GetBlockedRulesUseCaseImpl getBlockedRulesUseCaseImpl;
 
   @MockitoSpyBean
-  EmailBlockRulesDtoMapper emailBlockRulesDtoMapper;
+  GetBlockedRulesResponseDtoMapper getBlockedRulesResponseDtoMapper;
 
   @MockitoSpyBean
   @Qualifier(RestBeanNaming.REST_CLOCK)
@@ -77,7 +79,7 @@ class EmailControllerImplTestIT {
             .build()
             .emailBlockRulesVo();
 
-    final EmailBlockRulesResponseDto expectedResponse = emailBlockRulesResponseDtoJson
+    final GetBlockedRules200ResponseDto expectedResponse = getBlockedRules200ResponseDtoJson
         .readObject(emailResponseResource.getBlockedRules);
 
     Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
@@ -89,12 +91,27 @@ class EmailControllerImplTestIT {
                 .accept(MediaType.APPLICATION_JSON))
         .andExpect(MockMvcResultMatchers.status().isOk())
         .andExpect(MockMvcResultMatchers.content()
-                .json(emailBlockRulesResponseDtoJson.write(expectedResponse).getJson()));
+                .json(getBlockedRules200ResponseDtoJson.write(expectedResponse).getJson()));
 
     Mockito.verify(emailControllerImpl).getBlockedRules(null);
     Mockito.verify(getBlockedRulesUseCaseImpl).query();
-    Mockito.verify(emailBlockRulesDtoMapper).toEmailBlockRulesDto(emailBlockRulesVo);
+    Mockito.verify(getBlockedRulesResponseDtoMapper).toGetBlockedRulesDataDto(emailBlockRulesVo);
     Mockito.verify(clock).instant();
+  }
+
+  @Test
+  void getBlockedRulesShouldUseRestApiExceptionStatusAndDetail() throws Exception {
+    Mockito.when(getBlockedRulesUseCaseImpl.query())
+        .thenThrow(new RestApiException(HttpStatus.BAD_GATEWAY, "Upstream unavailable"));
+
+    mockMvc.perform(
+            MockMvcRequestBuilders.get("/emails/blocks")
+                .accept(MediaType.APPLICATION_JSON))
+        .andExpect(MockMvcResultMatchers.status().isBadGateway())
+        .andExpect(MockMvcResultMatchers.content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.status").value(502))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.detail").value("Upstream unavailable"))
+        .andExpect(MockMvcResultMatchers.jsonPath("$.instance").value("/emails/blocks"));
   }
 
   @Test

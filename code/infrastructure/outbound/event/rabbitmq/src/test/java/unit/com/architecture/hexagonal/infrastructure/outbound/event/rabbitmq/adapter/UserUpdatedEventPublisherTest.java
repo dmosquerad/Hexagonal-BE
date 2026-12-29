@@ -67,6 +67,7 @@ class UserUpdatedEventPublisherTest {
             .userData(
                 UserDataTestDataBuilder.builder()
                     .userId(event.userId().toString())
+                    .description(event.description())
                     .build()
                     .userData())
             .build()

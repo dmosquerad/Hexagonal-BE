@@ -16,11 +16,14 @@ public class UserDaoTestDataBuilder {
   @Builder.Default
   private String name = "Test User";
 
+  @Builder.Default private String description = "Test user description";
+
   public UserDao userDao() {
     final UserDao userDao = new UserDao();
     userDao.setUserId(userId);
     userDao.setEmail(email);
     userDao.setName(name);
+    userDao.setDescription(description);
 
     return userDao;
   }

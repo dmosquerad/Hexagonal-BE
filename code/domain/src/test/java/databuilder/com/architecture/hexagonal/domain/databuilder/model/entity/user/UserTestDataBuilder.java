@@ -13,9 +13,11 @@ public class UserTestDataBuilder {
 
   @Builder.Default private String name = "Test User";
 
+  @Builder.Default private String description = "Test user description";
+
   @Builder.Default private EmailVo email = EmailVoTestDataBuilder.builder().build().emailVo();
 
   public User user() {
-    return User.builder().userId(userId).name(name).email(email).build();
+    return User.builder().userId(userId).name(name).description(description).email(email).build();
   }
 }

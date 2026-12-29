@@ -1,5 +1,8 @@
 package com.architecture.hexagonal.infrastructure.inbox.service;
 
+import com.architecture.hexagonal.application.databuilder.model.command.user.CreateUserInputTestDataBuilder;
+import com.architecture.hexagonal.application.databuilder.model.command.user.DeleteUserInputTestDataBuilder;
+import com.architecture.hexagonal.application.databuilder.model.command.user.UpdateUserInputTestDataBuilder;
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.application.model.command.user.UpdateUserCommand;
@@ -13,6 +16,9 @@ import com.architecture.hexagonal.domain.databuilder.model.entity.inbox.InboxTes
 import com.architecture.hexagonal.domain.databuilder.model.vo.payload.PayloadVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.model.vo.payload.ActionType;
+import com.architecture.hexagonal.infrastructure.inbox.databuilder.message.UserCreatedDataTestDataBuilder;
+import com.architecture.hexagonal.infrastructure.inbox.databuilder.message.UserDeletedDataTestDataBuilder;
+import com.architecture.hexagonal.infrastructure.inbox.databuilder.message.UserUpdatedDataTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbox.mapper.UserCommandFromInboxMapper;
 import com.architecture.hexagonal.infrastructure.inbox.message.InboxMessage;
 import java.util.Map;
@@ -54,9 +60,13 @@ class InboxProcessServiceTest {
 
   @Test
   void processShouldDispatchCreateCommandForPreviouslyStoredUserData() {
-    final UserCreatedData createdData = new UserCreatedData();
-    createdData.setName("Inbox User");
-    createdData.setEmail("inbox@example.com");
+    final UserCreatedData createdData =
+        UserCreatedDataTestDataBuilder.builder()
+            .name("Inbox User")
+            .email("inbox@example.com")
+            .description("Inbox user description")
+            .build()
+            .userCreatedData();
 
     final Inbox inbox =
         InboxTestDataBuilder.<Object>builder()
@@ -72,20 +82,20 @@ class InboxProcessServiceTest {
         ArgumentCaptor.forClass(CreateUserCommand.class);
     Mockito.verify(createUserUseCaseImpl).execute(commandCaptor.capture());
     final CreateUserCommand expected =
-        CreateUserCommand.builder()
+        CreateUserInputTestDataBuilder.builder()
             .name(createdData.getName())
             .email(createdData.getEmail())
-            .build();
+            .description(createdData.getDescription())
+            .build()
+            .createUserInput();
     Assertions.assertThat(commandCaptor.getValue()).usingRecursiveComparison().isEqualTo(expected);
   }
 
   @Test
   void processShouldDispatchUpdateCommandForPreviouslyStoredUserData() {
     final UUID userId = UUID.fromString("00000000-0000-0000-0000-000000000011");
-    final UserUpdatedData updatedData = new UserUpdatedData();
-    updatedData.setUserId(userId);
-    updatedData.setName("Updated Inbox User");
-    updatedData.setEmail("updated-inbox@example.com");
+    final UserUpdatedData updatedData =
+        UserUpdatedDataTestDataBuilder.builder().userId(userId).build().userUpdatedData();
 
     final Inbox inbox =
         InboxTestDataBuilder.<Object>builder()
@@ -101,19 +111,21 @@ class InboxProcessServiceTest {
         ArgumentCaptor.forClass(UpdateUserCommand.class);
     Mockito.verify(updateUserUseCaseImpl).execute(commandCaptor.capture());
     final UpdateUserCommand expected =
-        UpdateUserCommand.builder()
+        UpdateUserInputTestDataBuilder.builder()
             .userId(userId)
             .name(updatedData.getName())
             .email(updatedData.getEmail())
-            .build();
+            .description(updatedData.getDescription())
+            .build()
+            .updateUserInput();
     Assertions.assertThat(commandCaptor.getValue()).usingRecursiveComparison().isEqualTo(expected);
   }
 
   @Test
   void processShouldDispatchDeleteCommandForPreviouslyStoredUserData() {
     final UUID userId = UUID.fromString("00000000-0000-0000-0000-000000000012");
-    final UserDeletedData deletedData = new UserDeletedData();
-    deletedData.setUserId(userId);
+    final UserDeletedData deletedData =
+        UserDeletedDataTestDataBuilder.builder().userId(userId).build().userDeletedData();
 
     final Inbox inbox =
         InboxTestDataBuilder.<Object>builder()
@@ -128,7 +140,8 @@ class InboxProcessServiceTest {
     final ArgumentCaptor<DeleteUserCommand> commandCaptor =
         ArgumentCaptor.forClass(DeleteUserCommand.class);
     Mockito.verify(deleteUserUseCaseImpl).execute(commandCaptor.capture());
-    final DeleteUserCommand expected = DeleteUserCommand.builder().userId(userId).build();
+    final DeleteUserCommand expected =
+        DeleteUserInputTestDataBuilder.builder().userId(userId).build().deleteUserInput();
     Assertions.assertThat(commandCaptor.getValue()).usingRecursiveComparison().isEqualTo(expected);
   }
 

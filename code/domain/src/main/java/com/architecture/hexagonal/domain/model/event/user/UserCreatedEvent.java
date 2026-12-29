@@ -4,4 +4,4 @@ import java.util.UUID;
 import lombok.Builder;
 
 @Builder
-public record UserCreatedEvent(UUID userId, String name, String email) {}
+public record UserCreatedEvent(UUID userId, String name, String description, String email) {}

@@ -13,7 +13,14 @@ public class UpdateUserInputTestDataBuilder {
 
   @Builder.Default private String email = "updated@example.com";
 
+  @Builder.Default private String description = "Test user description";
+
   public UpdateUserCommand updateUserInput() {
-    return UpdateUserCommand.builder().userId(userId).name(name).email(email).build();
+    return UpdateUserCommand.builder()
+        .userId(userId)
+        .name(name)
+        .email(email)
+        .description(description)
+        .build();
   }
 }

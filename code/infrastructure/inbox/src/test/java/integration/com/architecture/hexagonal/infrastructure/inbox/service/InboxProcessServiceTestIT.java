@@ -13,6 +13,9 @@ import com.architecture.hexagonal.domain.databuilder.model.entity.inbox.InboxTes
 import com.architecture.hexagonal.domain.databuilder.model.vo.payload.PayloadVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.model.vo.payload.ActionType;
+import com.architecture.hexagonal.infrastructure.inbox.databuilder.message.UserCreatedDataTestDataBuilder;
+import com.architecture.hexagonal.infrastructure.inbox.databuilder.message.UserDeletedDataTestDataBuilder;
+import com.architecture.hexagonal.infrastructure.inbox.databuilder.message.UserUpdatedDataTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbox.mapper.UserCommandFromInboxMapper;
 import com.architecture.hexagonal.infrastructure.inbox.message.InboxMessage;
 import java.util.UUID;
@@ -52,9 +55,12 @@ class InboxProcessServiceTestIT {
 
   @Test
   void processShouldDispatchCreateCommandFromStoredPayload() {
-    final UserCreatedData userCreatedData = new UserCreatedData();
-    userCreatedData.setName("Inbox User");
-    userCreatedData.setEmail("inbox@example.com");
+    final UserCreatedData userCreatedData =
+        UserCreatedDataTestDataBuilder.builder()
+            .name("Inbox User")
+            .email("inbox@example.com")
+            .build()
+            .userCreatedData();
 
     final Inbox inbox =
         InboxTestDataBuilder.<Object>builder()
@@ -79,10 +85,10 @@ class InboxProcessServiceTestIT {
   @Test
   void processShouldDispatchUpdateCommandFromStoredPayload() {
     final UUID userId = UUID.fromString("00000000-0000-0000-0000-000000000013");
-    final UserUpdatedData userUpdatedData = new UserUpdatedData();
-    userUpdatedData.setUserId(userId);
-    userUpdatedData.setName("Updated User");
-    userUpdatedData.setEmail("updated@example.com");
+    final UserUpdatedData userUpdatedData = UserUpdatedDataTestDataBuilder.builder()
+        .userId(userId)
+        .build()
+        .userUpdatedData();
 
     final Inbox inbox =
         InboxTestDataBuilder.<Object>builder()
@@ -103,13 +109,15 @@ class InboxProcessServiceTestIT {
     Assertions.assertThat(commandCaptor.getValue().userId()).isEqualTo(userId);
     Assertions.assertThat(commandCaptor.getValue().name()).isEqualTo("Updated User");
     Assertions.assertThat(commandCaptor.getValue().email()).isEqualTo("updated@example.com");
+    Assertions.assertThat(commandCaptor.getValue().description())
+        .isEqualTo(userUpdatedData.getDescription());
   }
 
   @Test
   void processShouldDispatchDeleteCommandFromStoredPayload() {
     final UUID userId = UUID.fromString("00000000-0000-0000-0000-000000000014");
-    final UserDeletedData userDeletedData = new UserDeletedData();
-    userDeletedData.setUserId(userId);
+    final UserDeletedData userDeletedData =
+        UserDeletedDataTestDataBuilder.builder().userId(userId).build().userDeletedData();
 
     final Inbox inbox =
         InboxTestDataBuilder.<Object>builder()
@@ -136,7 +144,7 @@ class InboxProcessServiceTestIT {
         InboxTestDataBuilder.<Object>builder()
             .payload(
                 PayloadVoTestDataBuilder.<Object>builder()
-                    .data(new UserCreatedData())
+                    .data(UserCreatedDataTestDataBuilder.builder().build().userCreatedData())
                     .build()
                     .payloadVo())
             .action("UNKNOWN_ACTION")

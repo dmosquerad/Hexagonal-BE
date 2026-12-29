@@ -30,6 +30,8 @@ schemas:
       email:
         type: string
         format: email
+      description:
+        type: string
   UserCreated:
     title: UserCreated
     type: object
