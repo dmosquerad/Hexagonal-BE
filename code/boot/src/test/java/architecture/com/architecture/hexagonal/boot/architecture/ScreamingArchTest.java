@@ -1,6 +1,5 @@
 package com.architecture.hexagonal.boot.architecture;
 
-import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -8,6 +7,7 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
+import org.springframework.stereotype.Component;
 
 @AnalyzeClasses(packages = "com.architecture.hexagonal", importOptions = ImportOption.DoNotIncludeTests.class)
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
@@ -38,7 +38,9 @@ class ScreamingArchTest {
     static final ArchRule feature_use_cases_should_follow_verb_concept_naming =
       ArchRuleDefinition.classes()
           .that()
-          .areAnnotatedWith(ApplicationUseCase.class)
+          .resideInAPackage("..application.usecase..")
+          .and()
+          .areAnnotatedWith(Component.class)
           .should()
           .haveNameMatching(".*\\.(Persist|Create|Update|Patch|Delete|Find|Get|Exist|Validate|Process|Retry|Send|Notify|Block)"
              + "[A-Z].*UseCaseImpl|.*\\.[A-Z][a-zA-Z]+(Exists|Available|Valid)UseCaseImpl")

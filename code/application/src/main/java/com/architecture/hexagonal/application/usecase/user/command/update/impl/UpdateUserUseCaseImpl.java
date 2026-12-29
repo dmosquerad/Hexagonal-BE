@@ -4,7 +4,6 @@ import com.architecture.hexagonal.application.model.command.user.UpdateUserComma
 import com.architecture.hexagonal.application.port.in.command.CommandBus;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
-import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.exception.InvalidValueException;
 import com.architecture.hexagonal.domain.model.entity.user.User;
@@ -13,9 +12,10 @@ import com.architecture.hexagonal.domain.model.vo.exception.FailureType;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 @RequiredArgsConstructor
-@ApplicationUseCase
+@Component
 public class UpdateUserUseCaseImpl implements CommandBus<UpdateUserCommand, User> {
 
   private final TransactionWriteBoundary transactionWriteBoundary;

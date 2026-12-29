@@ -1,5 +1,6 @@
 package com.architecture.hexagonal.application.service.user.impl;
 
+import com.architecture.hexagonal.application.mapper.user.UserEventMapper;
 import com.architecture.hexagonal.domain.databuilder.model.criteria.user.UserEmailCriteriaTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.event.user.UserCreatedEventTestDataBuilder;
@@ -30,9 +31,11 @@ import org.assertj.core.api.AssertionsForClassTypes;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -47,6 +50,7 @@ class UserServiceImplTest {
   @Mock EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
   @Mock EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
   @Mock EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
+  @Spy UserEventMapper userEventMapper = Mappers.getMapper(UserEventMapper.class);
 
   @BeforeEach
   void setUp() {
@@ -56,7 +60,8 @@ class UserServiceImplTest {
             userRepositoryWritePort,
             userCreatedEventPublisher,
             userDeletedEventPublisher,
-            userUpdatedEventPublisher);
+            userUpdatedEventPublisher,
+            userEventMapper);
   }
 
   @Test
@@ -75,6 +80,7 @@ class UserServiceImplTest {
     AssertionsForClassTypes.assertThat(result).usingRecursiveComparison().isEqualTo(savedUser);
 
     Mockito.verify(userRepositoryWritePort).saveUser(user);
+    Mockito.verify(userEventMapper).toUserCreatedEvent(savedUser);
     final UserCreatedEvent expectedEvent =
         UserCreatedEventTestDataBuilder.builder()
             .userId(savedUser.userId())
@@ -116,6 +122,7 @@ class UserServiceImplTest {
     AssertionsForClassTypes.assertThat(result).usingRecursiveComparison().isEqualTo(user);
 
     Mockito.verify(userRepositoryWritePort).deleteUser(user.userId());
+    Mockito.verify(userEventMapper).toUserDeletedEvent(user);
     final UserDeletedEvent expectedEvent =
         UserDeletedEventTestDataBuilder.builder()
             .userId(user.userId())
@@ -140,6 +147,7 @@ class UserServiceImplTest {
     Mockito.verify(userRepositoryWritePort).deleteUser(user.userId());
     Mockito.verifyNoInteractions(
         userCreatedEventPublisher, userDeletedEventPublisher, userUpdatedEventPublisher);
+    Mockito.verifyNoInteractions(userEventMapper);
   }
 
   @Test
@@ -290,6 +298,7 @@ class UserServiceImplTest {
     AssertionsForClassTypes.assertThat(result).isSameAs(persistedUser);
     Mockito.verifyNoInteractions(userRepositoryReadPort);
     Mockito.verify(userRepositoryWritePort).saveUser(user);
+    Mockito.verify(userEventMapper).toUserUpdatedEvent(persistedUser);
     final ArgumentCaptor<UserUpdatedEvent> eventCaptor =
         ArgumentCaptor.forClass(UserUpdatedEvent.class);
     Mockito.verify(userUpdatedEventPublisher).publish(eventCaptor.capture());
@@ -327,6 +336,7 @@ class UserServiceImplTest {
 
     Mockito.verify(userRepositoryReadPort).findUserById(user.userId());
     Mockito.verify(userRepositoryWritePort).saveUser(user);
+    Mockito.verify(userEventMapper).toUserUpdatedEvent(user);
     final UserUpdatedEvent expectedEvent =
         UserUpdatedEventTestDataBuilder.builder()
             .userId(user.userId())
@@ -353,6 +363,7 @@ class UserServiceImplTest {
 
     AssertionsForClassTypes.assertThat(result.description()).isEqualTo(currentUser.description());
     Mockito.verify(userRepositoryWritePort).saveUser(currentUser);
+    Mockito.verify(userEventMapper).toUserUpdatedEvent(currentUser);
     final ArgumentCaptor<UserUpdatedEvent> eventCaptor =
         ArgumentCaptor.forClass(UserUpdatedEvent.class);
     Mockito.verify(userUpdatedEventPublisher).publish(eventCaptor.capture());
@@ -374,5 +385,6 @@ class UserServiceImplTest {
     Mockito.verifyNoInteractions(userRepositoryWritePort);
     Mockito.verifyNoInteractions(
         userCreatedEventPublisher, userDeletedEventPublisher, userUpdatedEventPublisher);
+    Mockito.verifyNoInteractions(userEventMapper);
   }
 }

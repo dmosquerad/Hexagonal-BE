@@ -13,27 +13,19 @@ import com.architecture.hexagonal.domain.port.out.repository.idempotency.Idempot
 import java.util.Optional;
 import java.util.UUID;
 import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
-@ExtendWith(MockitoExtension.class)
+@SpringJUnitConfig(
+    {ProcessIdempotentAsynchronousUseCaseImpl.class, IdempotencyAsynchronousServiceImpl.class})
 class ProcessIdempotentAsynchronousUseCaseImplTestIT {
 
-  @Mock private IdempotencyAsynchronousRepositoryPort idempotencyAsynchronousRepositoryPort;
-  @Mock private Runnable action;
-
-  private ProcessIdempotentAsynchronousUseCaseImpl useCase;
-
-  @BeforeEach
-  void setUp() {
-    useCase =
-        new ProcessIdempotentAsynchronousUseCaseImpl(
-            new IdempotencyAsynchronousServiceImpl(idempotencyAsynchronousRepositoryPort));
-  }
+  @MockitoBean private IdempotencyAsynchronousRepositoryPort idempotencyAsynchronousRepositoryPort;
+  private final Runnable action = Mockito.mock(Runnable.class);
+  @Autowired private ProcessIdempotentAsynchronousUseCaseImpl useCase;
 
   @Test
   void executeShouldCompleteClaimAfterActionSucceeds() {

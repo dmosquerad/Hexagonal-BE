@@ -3,14 +3,14 @@ package com.architecture.hexagonal.application.usecase.user.query.findbyid.impl;
 import com.architecture.hexagonal.application.model.query.user.FindUserByUserIdQuery;
 import com.architecture.hexagonal.application.port.in.query.QueryBus;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
-import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
 import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBoundary;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 @RequiredArgsConstructor
-@ApplicationUseCase
+@Component
 public class FindUserByUserIdUseCaseImpl implements QueryBus<FindUserByUserIdQuery, User> {
 
   private final TransactionReadBoundary transactionReadBoundary;

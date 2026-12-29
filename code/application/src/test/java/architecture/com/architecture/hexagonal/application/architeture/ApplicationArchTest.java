@@ -2,8 +2,6 @@ package com.architecture.hexagonal.application.architeture;
 
 import com.architecture.hexagonal.application.port.in.command.CommandBus;
 import com.architecture.hexagonal.application.port.in.query.QueryBus;
-import com.architecture.hexagonal.domain.annotation.ApplicationService;
-import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
 import com.tngtech.archunit.core.domain.JavaClass.Predicates;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -13,6 +11,8 @@ import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition;
+import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 @AnalyzeClasses(packages = "com.architecture.hexagonal.application", importOptions = ImportOption.DoNotIncludeTests.class)
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
@@ -24,14 +24,16 @@ class ApplicationArchTest {
           .that()
           .resideInAPackage("..application.usecase..")
           .should()
-          .beAnnotatedWith(ApplicationUseCase.class)
-          .because("Use case implementations must carry @ApplicationUseCase for component scanning");
+          .beAnnotatedWith(Component.class)
+          .because("Use case implementations must carry @Component for component scanning");
 
     @ArchTest
     static final ArchRule application_use_cases_should_use_bus_contracts =
       ArchRuleDefinition.classes()
           .that()
-          .areAnnotatedWith(ApplicationUseCase.class)
+          .areAnnotatedWith(Component.class)
+          .and()
+          .resideInAPackage("..application.usecase..")
           .should()
           .implement(
               Predicates.assignableTo(CommandBus.class)
@@ -44,7 +46,9 @@ class ApplicationArchTest {
     static final ArchRule application_use_case_implementations_should_use_impl_package =
         ArchRuleDefinition.classes()
             .that()
-            .areAnnotatedWith(ApplicationUseCase.class)
+            .areAnnotatedWith(Component.class)
+            .and()
+            .resideInAPackage("..application.usecase..")
             .should()
             .haveSimpleNameEndingWith("Impl")
             .andShould()
@@ -57,14 +61,14 @@ class ApplicationArchTest {
           .that()
           .resideInAPackage("..application.service..")
           .should()
-          .beAnnotatedWith(ApplicationService.class)
-          .because("Application service implementations must carry @ApplicationService for component scanning");
+          .beAnnotatedWith(Service.class)
+          .because("Application service implementations must carry @Service for component scanning");
 
     @ArchTest
     static final ArchRule application_service_implementations_should_use_impl_package =
         ArchRuleDefinition.classes()
             .that()
-            .areAnnotatedWith(ApplicationService.class)
+            .areAnnotatedWith(Service.class)
             .should()
             .haveSimpleNameEndingWith("Impl")
             .andShould()
@@ -75,7 +79,7 @@ class ApplicationArchTest {
         static final ArchRule command_use_cases_should_use_command_bus =
       ArchRuleDefinition.classes()
           .that()
-            .areAnnotatedWith(ApplicationUseCase.class)
+            .areAnnotatedWith(Component.class)
           .and()
             .resideInAPackage("..application.usecase..command..")
           .should()
@@ -88,7 +92,7 @@ class ApplicationArchTest {
     static final ArchRule query_use_cases_should_use_query_bus =
       ArchRuleDefinition.classes()
           .that()
-          .areAnnotatedWith(ApplicationUseCase.class)
+          .areAnnotatedWith(Component.class)
           .and()
           .resideInAPackage("..application.usecase..query..")
           .should()
@@ -114,11 +118,11 @@ class ApplicationArchTest {
             .areNotStatic()
             .and()
             .areDeclaredInClassesThat()
-            .areAnnotatedWith(ApplicationUseCase.class)
+            .areAnnotatedWith(Component.class)
             .should()
             .haveRawType(Predicates.resideInAPackage("..application.service..")
-                .or(Predicates.resideInAnyPackage("..domain.port.out.transaction..")))
-            .because("Use case fields may reference application services or outbound transaction boundaries");
+                .or(Predicates.resideInAnyPackage("..domain.port.out.transaction..", "..application.mapper..")))
+            .because("Use case fields may reference application services, mappers or outbound transaction boundaries");
 
   @ArchTest
   static final ArchRule application_service_dependencies_should_be_ports =
@@ -127,9 +131,9 @@ class ApplicationArchTest {
             .areNotStatic()
             .and()
             .areDeclaredInClassesThat()
-            .areAnnotatedWith(ApplicationService.class)
+            .areAnnotatedWith(Service.class)
             .should()
-            .haveRawType(Predicates.resideInAnyPackage("..domain.port.out.."))
-            .because("Application service fields may reference outbound ports");
+            .haveRawType(Predicates.resideInAnyPackage("..domain.port.out..", "..application.mapper.."))
+            .because("Application service fields may reference outbound ports or application mappers");
 
 }

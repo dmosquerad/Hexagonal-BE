@@ -1,14 +1,14 @@
 package com.architecture.hexagonal.application.service.idempotency.impl;
 
-import com.architecture.hexagonal.domain.annotation.ApplicationService;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyResult;
 import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencyAsynchronousRepositoryPort;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
 
-@ApplicationService
+@Service
 @RequiredArgsConstructor
 public class IdempotencyAsynchronousServiceImpl {
 

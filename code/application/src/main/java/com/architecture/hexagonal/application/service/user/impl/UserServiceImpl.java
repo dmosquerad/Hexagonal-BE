@@ -2,7 +2,6 @@ package com.architecture.hexagonal.application.service.user.impl;
 
 import com.architecture.hexagonal.application.logging.ApplicationLogMessage;
 import com.architecture.hexagonal.application.mapper.user.UserEventMapper;
-import com.architecture.hexagonal.domain.annotation.ApplicationService;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.exception.ResourceNotFoundException;
 import com.architecture.hexagonal.domain.model.criteria.user.UserEmailCriteria;
@@ -21,8 +20,9 @@ import java.util.UUID;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
 
-@ApplicationService
+@Service
 @RequiredArgsConstructor
 @Slf4j
 public class UserServiceImpl {
@@ -31,10 +31,11 @@ public class UserServiceImpl {
   private final EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
   private final EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
   private final EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
+  private final UserEventMapper userEventMapper;
 
   public User createUser(final @NonNull User user) {
     final User createdUser = userRepositoryWritePort.saveUser(user);
-    final UserCreatedEvent event = UserEventMapper.INSTANCE.toUserCreatedEvent(createdUser);
+    final UserCreatedEvent event = userEventMapper.toUserCreatedEvent(createdUser);
 
     try {
       userCreatedEventPublisher.publish(event);
@@ -57,7 +58,7 @@ public class UserServiceImpl {
                     new ResourceNotFoundException(
                         ExceptionMessage.NOT_FOUND_DATA_MESSAGE + userUuid,
                         FailureType.NON_RETRYABLE));
-    final UserDeletedEvent event = UserEventMapper.INSTANCE.toUserDeletedEvent(deletedUser);
+    final UserDeletedEvent event = userEventMapper.toUserDeletedEvent(deletedUser);
 
     try {
       userDeletedEventPublisher.publish(event);
@@ -132,7 +133,7 @@ public class UserServiceImpl {
   }
 
   private void publishUserUpdated(final User updatedUser) {
-    final UserUpdatedEvent event = UserEventMapper.INSTANCE.toUserUpdatedEvent(updatedUser);
+    final UserUpdatedEvent event = userEventMapper.toUserUpdatedEvent(updatedUser);
     try {
       userUpdatedEventPublisher.publish(event);
     } catch (final RuntimeException exception) {

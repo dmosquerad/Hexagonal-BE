@@ -5,7 +5,6 @@ import com.architecture.hexagonal.application.logging.ApplicationLogMessage;
 import com.architecture.hexagonal.application.model.command.idempotency.ExecuteIdempotentAsynchronousCommand;
 import com.architecture.hexagonal.application.port.in.command.CommandBus;
 import com.architecture.hexagonal.application.service.idempotency.impl.IdempotencyAsynchronousServiceImpl;
-import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.exception.InvalidIdempotencyStatusException;
 import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyClaimStatus;
@@ -15,8 +14,9 @@ import java.util.UUID;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
-@ApplicationUseCase
+@Component
 @RequiredArgsConstructor
 @Slf4j
 public class ProcessIdempotentAsynchronousUseCaseImpl

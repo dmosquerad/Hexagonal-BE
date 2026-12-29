@@ -2,6 +2,10 @@ package com.architecture.hexagonal.application.integration.usecase.user.query.ge
 
 import com.architecture.hexagonal.application.databuilder.model.query.user.GetUsersInputTestDataBuilder;
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionReadBoundary;
+import com.architecture.hexagonal.application.mapper.pagination.PaginationVoMapperImpl;
+import com.architecture.hexagonal.application.mapper.pagination.PaginationVoMapper;
+import com.architecture.hexagonal.application.mapper.user.UserEventMapperImpl;
+import com.architecture.hexagonal.application.mapper.user.UserEventMapper;
 import com.architecture.hexagonal.application.model.query.user.GetUsersFilteredQuery;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
@@ -21,45 +25,29 @@ import com.architecture.hexagonal.domain.port.out.event.EventPublisher;
 import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryReadPort;
 import com.architecture.hexagonal.domain.port.out.repository.user.UserRepositoryWritePort;
 import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
-import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.mockito.Spy;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
-@ExtendWith(MockitoExtension.class)
+@SpringJUnitConfig(
+    {GetAllUsersUseCaseImpl.class, EmailServiceImpl.class, UserServiceImpl.class,
+      UserEventMapperImpl.class, PaginationVoMapperImpl.class, SpyTransactionReadBoundary.class})
 class GetAllUsersUseCaseImplTestIT {
 
-  @Mock private UserRepositoryReadPort userRepositoryReadPort;
-  @Mock private UserRepositoryWritePort userRepositoryWritePort;
-  @Mock private EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
-  @Mock private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
-  @Mock private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
-  @Mock private EmailConfigurationPort emailConfigurationPort;
-
-  @Spy private SpyTransactionReadBoundary transactionReadBoundary =
-      new SpyTransactionReadBoundary();
-
-  private GetAllUsersUseCaseImpl getAllUsersUseCaseImpl;
-
-  @BeforeEach
-  void setUp() {
-    final EmailServiceImpl emailServiceImpl = new EmailServiceImpl(emailConfigurationPort);
-    final UserServiceImpl userServiceImpl =
-        new UserServiceImpl(
-            userRepositoryReadPort,
-            userRepositoryWritePort,
-            userCreatedEventPublisher,
-            userDeletedEventPublisher,
-            userUpdatedEventPublisher);
-
-    getAllUsersUseCaseImpl =
-        new GetAllUsersUseCaseImpl(
-            transactionReadBoundary, emailServiceImpl, userServiceImpl);
-  }
+  @MockitoBean private UserRepositoryReadPort userRepositoryReadPort;
+  @MockitoBean private UserRepositoryWritePort userRepositoryWritePort;
+  @MockitoBean private EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
+  @MockitoBean private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
+  @MockitoBean private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
+  @MockitoBean private EmailConfigurationPort emailConfigurationPort;
+  @MockitoSpyBean private SpyTransactionReadBoundary transactionReadBoundary;
+  @MockitoSpyBean private PaginationVoMapper paginationVoMapper;
+  @MockitoSpyBean private UserEventMapper userEventMapper;
+  @Autowired private GetAllUsersUseCaseImpl getAllUsersUseCaseImpl;
 
   @Test
   void getUsersFilteredUseCaseShouldLoadRulesAndReturnUsersWhenBlockEmailIsProvided() {
@@ -101,6 +89,8 @@ class GetAllUsersUseCaseImplTestIT {
         .execute(ArgumentMatchers.any());
     Mockito.verify(emailConfigurationPort).getBlockedRules();
     Mockito.verify(userRepositoryReadPort).getAllUsers(criteria, pagination);
+    Mockito.verify(paginationVoMapper).toPaginationVo(query.pagination());
+    Mockito.verifyNoInteractions(userEventMapper);
   }
 
   @Test
@@ -130,5 +120,6 @@ class GetAllUsersUseCaseImplTestIT {
     Mockito.verify(transactionReadBoundary).execute(ArgumentMatchers.any());
     Mockito.verify(emailConfigurationPort, Mockito.never()).getBlockedRules();
     Mockito.verify(userRepositoryReadPort).getAllUsers(criteria);
+    Mockito.verifyNoInteractions(paginationVoMapper, userEventMapper);
   }
 }

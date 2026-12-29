@@ -19,6 +19,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.Mockito;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
@@ -47,14 +48,16 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTest {
   @Mock private ValueOperations<String, String> valueOperations;
   @Mock private IdempotencyConfigurationPort idempotencyConfigurationPort;
 
+  @Spy
+  private IdempotencyAsynchronousRedisMapper mapper =
+      Mappers.getMapper(IdempotencyAsynchronousRedisMapper.class);
+
   @Test
   void reserveShouldUseProcessingTtl() {
     Mockito.when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
     final IdempotencyAsynchronousRepositoryRedisAdapterImpl redisAdapter =
         new IdempotencyAsynchronousRepositoryRedisAdapterImpl(
-            Mappers.getMapper(IdempotencyAsynchronousRedisMapper.class),
-            stringRedisTemplate,
-            idempotencyConfigurationPort);
+            mapper, stringRedisTemplate, idempotencyConfigurationPort);
     final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000071");
     final String idempotencyKey = idempotencyId.toString();
     Mockito.when(idempotencyConfigurationPort.getTtlConfiguration())
@@ -68,6 +71,7 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTest {
         .thenReturn(true);
 
     Assertions.assertThat(redisAdapter.reserve(idempotencyId)).isTrue();
+    Mockito.verify(mapper).toIdempotencyAsynchronousProcessingRedisData(idempotencyId);
   }
 
   @Test
@@ -75,9 +79,7 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTest {
     Mockito.when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
     final IdempotencyAsynchronousRepositoryRedisAdapterImpl redisAdapter =
         new IdempotencyAsynchronousRepositoryRedisAdapterImpl(
-            Mappers.getMapper(IdempotencyAsynchronousRedisMapper.class),
-            stringRedisTemplate,
-            idempotencyConfigurationPort);
+            mapper, stringRedisTemplate, idempotencyConfigurationPort);
     final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000072");
     final String idempotencyKey = idempotencyId.toString();
     Mockito.when(valueOperations.get(idempotencyKey)).thenReturn(PROCESSING.serializeValue());
@@ -93,6 +95,8 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTest {
                             .result(Optional.empty())
                             .build())
                     .build()));
+    Mockito.verify(mapper).toIdempotencyAsynchronousRedisData(idempotencyId);
+    Mockito.verify(mapper).toIdempotencyResult(idempotencyId, IdempotencyClaimStatus.PROCESSING);
   }
 
   @Test
@@ -100,14 +104,14 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTest {
     Mockito.when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
     final IdempotencyAsynchronousRepositoryRedisAdapterImpl redisAdapter =
         new IdempotencyAsynchronousRepositoryRedisAdapterImpl(
-            Mappers.getMapper(IdempotencyAsynchronousRedisMapper.class),
-            stringRedisTemplate,
-            idempotencyConfigurationPort);
+            mapper, stringRedisTemplate, idempotencyConfigurationPort);
     final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000074");
     final String idempotencyKey = idempotencyId.toString();
     Mockito.when(valueOperations.get(idempotencyKey)).thenReturn("{\"status\":\"UNKNOWN\"}");
 
     Assertions.assertThat(redisAdapter.find(idempotencyId)).isEmpty();
+    Mockito.verify(mapper).toIdempotencyAsynchronousRedisData(idempotencyId);
+    Mockito.verify(mapper, Mockito.never()).toIdempotencyResult(Mockito.any(), Mockito.any());
   }
 
   @Test
@@ -115,9 +119,7 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTest {
     Mockito.when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
     final IdempotencyAsynchronousRepositoryRedisAdapterImpl redisAdapter =
         new IdempotencyAsynchronousRepositoryRedisAdapterImpl(
-            Mappers.getMapper(IdempotencyAsynchronousRedisMapper.class),
-            stringRedisTemplate,
-            idempotencyConfigurationPort);
+            mapper, stringRedisTemplate, idempotencyConfigurationPort);
     final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000077");
     Mockito.when(valueOperations.get(idempotencyId.toString()))
         .thenReturn("{\"status\":\"CLAIMED\"}");
@@ -132,6 +134,7 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTest {
                         .result(Optional.empty())
                         .build())
                 .build());
+    Mockito.verify(mapper).toIdempotencyResult(idempotencyId, IdempotencyClaimStatus.CLAIMED);
   }
 
   @Test
@@ -139,9 +142,7 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTest {
     Mockito.when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
     final IdempotencyAsynchronousRepositoryRedisAdapterImpl redisAdapter =
         new IdempotencyAsynchronousRepositoryRedisAdapterImpl(
-            Mappers.getMapper(IdempotencyAsynchronousRedisMapper.class),
-            stringRedisTemplate,
-            idempotencyConfigurationPort);
+            mapper, stringRedisTemplate, idempotencyConfigurationPort);
     final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000078");
     Mockito.when(valueOperations.get(idempotencyId.toString()))
         .thenReturn("{\"status\":\"REQUEST_MISMATCH\"}");
@@ -156,6 +157,8 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTest {
                         .result(Optional.empty())
                         .build())
                 .build());
+    Mockito.verify(mapper)
+        .toIdempotencyResult(idempotencyId, IdempotencyClaimStatus.REQUEST_MISMATCH);
   }
 
   @Test
@@ -163,9 +166,7 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTest {
     Mockito.when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
     final IdempotencyAsynchronousRepositoryRedisAdapterImpl redisAdapter =
         new IdempotencyAsynchronousRepositoryRedisAdapterImpl(
-            Mappers.getMapper(IdempotencyAsynchronousRedisMapper.class),
-            stringRedisTemplate,
-            idempotencyConfigurationPort);
+            mapper, stringRedisTemplate, idempotencyConfigurationPort);
     final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000075");
     final String idempotencyKey = idempotencyId.toString();
     Mockito.when(idempotencyConfigurationPort.getTtlConfiguration())
@@ -175,6 +176,7 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTest {
                 .idempotencyTtlConfigurationVo());
 
     redisAdapter.save(idempotencyId);
+    Mockito.verify(mapper).toIdempotencyAsynchronousCompletedRedisData(idempotencyId);
 
     final ArgumentCaptor<String> storedValue = ArgumentCaptor.forClass(String.class);
     Mockito.verify(valueOperations)
@@ -191,14 +193,13 @@ class IdempotencyAsynchronousRepositoryRedisAdapterImplTest {
   void deleteShouldDeleteStatusKeyOnly() {
     final IdempotencyAsynchronousRepositoryRedisAdapterImpl redisAdapter =
         new IdempotencyAsynchronousRepositoryRedisAdapterImpl(
-            Mappers.getMapper(IdempotencyAsynchronousRedisMapper.class),
-            stringRedisTemplate,
-            idempotencyConfigurationPort);
+            mapper, stringRedisTemplate, idempotencyConfigurationPort);
     final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000076");
     final String idempotencyKey = idempotencyId.toString();
 
     redisAdapter.delete(idempotencyId);
 
+    Mockito.verify(mapper).toIdempotencyAsynchronousRedisData(idempotencyId);
     Mockito.verify(stringRedisTemplate).delete(idempotencyKey);
   }
 }

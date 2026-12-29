@@ -1,5 +1,7 @@
 package com.architecture.hexagonal.application.integration.usecase.user.command.delete.impl;
 
+import com.architecture.hexagonal.application.mapper.user.UserEventMapperImpl;
+import com.architecture.hexagonal.application.mapper.user.UserEventMapper;
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionWriteBoundary;
 import com.architecture.hexagonal.application.databuilder.model.command.user.DeleteUserInputTestDataBuilder;
 import com.architecture.hexagonal.application.usecase.user.command.delete.impl.DeleteUserUseCaseImpl;
@@ -14,41 +16,28 @@ import com.architecture.hexagonal.domain.model.event.user.UserUpdatedEvent;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.user.User;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.assertj.core.api.AssertionsForClassTypes;
 import org.mockito.ArgumentMatchers;
-import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.mockito.Spy;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
-@ExtendWith(MockitoExtension.class)
+@SpringJUnitConfig(
+    {DeleteUserUseCaseImpl.class, UserServiceImpl.class, UserEventMapperImpl.class,
+      SpyTransactionWriteBoundary.class})
 class DeleteUserUseCaseImplTestIT {
 
-  @Mock private UserRepositoryReadPort userRepositoryReadPort;
-  @Mock private UserRepositoryWritePort userRepositoryWritePort;
-  @Mock private EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
-  @Mock private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
-  @Mock private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
-
-  @Spy private SpyTransactionWriteBoundary transactionWriteBoundary =
-      new SpyTransactionWriteBoundary();
-
-  private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
-
-  @BeforeEach
-  void setUp() {
-    final UserServiceImpl userServiceImpl =
-        new UserServiceImpl(
-            userRepositoryReadPort,
-            userRepositoryWritePort,
-            userCreatedEventPublisher,
-            userDeletedEventPublisher,
-            userUpdatedEventPublisher);
-    deleteUserUseCaseImpl = new DeleteUserUseCaseImpl(transactionWriteBoundary, userServiceImpl);
-  }
+  @MockitoBean private UserRepositoryReadPort userRepositoryReadPort;
+  @MockitoBean private UserRepositoryWritePort userRepositoryWritePort;
+  @MockitoBean private EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
+  @MockitoBean private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
+  @MockitoBean private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
+  @MockitoSpyBean private SpyTransactionWriteBoundary transactionWriteBoundary;
+  @MockitoSpyBean private UserEventMapper userEventMapper;
+  @Autowired private DeleteUserUseCaseImpl deleteUserUseCaseImpl;
 
   @Test
   void deleteUserUseCaseShouldReturnDeletedUserWhenCommandIsExecuted() {
@@ -65,6 +54,7 @@ class DeleteUserUseCaseImplTestIT {
     AssertionsForClassTypes.assertThat(result).isSameAs(user);
     Mockito.verify(transactionWriteBoundary).execute(ArgumentMatchers.any());
     Mockito.verify(userRepositoryWritePort).deleteUser(command.userId());
+    Mockito.verify(userEventMapper).toUserDeletedEvent(user);
     Mockito.verify(userDeletedEventPublisher)
         .publish(ArgumentMatchers.any(UserDeletedEvent.class));
   }

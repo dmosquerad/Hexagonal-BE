@@ -2,6 +2,7 @@ package com.architecture.hexagonal.application.usecase.user.query.getall.impl;
 
 import com.architecture.hexagonal.application.databuilder.model.query.user.GetUsersInputTestDataBuilder;
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionReadBoundary;
+import com.architecture.hexagonal.application.mapper.pagination.PaginationVoMapper;
 import com.architecture.hexagonal.application.model.query.user.GetUsersFilteredQuery;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
@@ -19,6 +20,7 @@ import org.assertj.core.api.AssertionsForClassTypes;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.Spy;
@@ -32,13 +34,15 @@ class GetAllUsersUseCaseImplTest {
   @Mock private EmailServiceImpl emailServiceImpl;
 
   @Spy private TransactionReadBoundary transactionBoundary = new SpyTransactionReadBoundary();
+  @Spy private PaginationVoMapper paginationVoMapper = Mappers.getMapper(PaginationVoMapper.class);
 
   private GetAllUsersUseCaseImpl getAllUsersUseCaseImpl;
 
   @BeforeEach
   void setUp() {
     getAllUsersUseCaseImpl =
-        new GetAllUsersUseCaseImpl(transactionBoundary, emailServiceImpl, userServiceImpl);
+        new GetAllUsersUseCaseImpl(
+            transactionBoundary, emailServiceImpl, userServiceImpl, paginationVoMapper);
   }
 
   @Test
@@ -64,6 +68,7 @@ class GetAllUsersUseCaseImplTest {
     final PaginationResultVo<User> result = getAllUsersUseCaseImpl.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(expectedResult);
+    Mockito.verify(paginationVoMapper).toPaginationVo(query.pagination());
     Mockito.verify(emailServiceImpl, Mockito.never()).getBlockedRules();
     Mockito.verify(userServiceImpl).getAllUsers(criteria, paginationVo);
     Mockito.verify(transactionBoundary).execute(Mockito.any());
@@ -86,6 +91,7 @@ class GetAllUsersUseCaseImplTest {
     final PaginationResultVo<User> result = getAllUsersUseCaseImpl.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(expectedResult);
+    Mockito.verifyNoInteractions(paginationVoMapper);
     Mockito.verify(userServiceImpl).getAllUsers(criteria);
     Mockito.verify(transactionBoundary).execute(Mockito.any());
   }
@@ -115,6 +121,7 @@ class GetAllUsersUseCaseImplTest {
     final PaginationResultVo<User> result = getAllUsersUseCaseImpl.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(expectedResult);
+    Mockito.verify(paginationVoMapper).toPaginationVo(query.pagination());
     Mockito.verify(emailServiceImpl).getBlockedRules();
     Mockito.verify(userServiceImpl).getAllUsers(criteria, paginationVo);
     Mockito.verify(transactionBoundary, Mockito.times(2)).execute(Mockito.any());
@@ -145,6 +152,7 @@ class GetAllUsersUseCaseImplTest {
     final PaginationResultVo<User> result = getAllUsersUseCaseImpl.query(query);
 
     AssertionsForClassTypes.assertThat(result).isSameAs(expectedResult);
+    Mockito.verify(paginationVoMapper).toPaginationVo(query.pagination());
     Mockito.verify(emailServiceImpl).getBlockedRules();
     Mockito.verify(userServiceImpl).getAllUsers(criteria, paginationVo);
     Mockito.verify(transactionBoundary, Mockito.times(2)).execute(Mockito.any());

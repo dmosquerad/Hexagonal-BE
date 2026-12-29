@@ -4,7 +4,6 @@ import com.architecture.hexagonal.application.model.command.user.PatchUserComman
 import com.architecture.hexagonal.application.port.in.command.CommandBus;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
-import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.exception.InvalidValueException;
 import com.architecture.hexagonal.domain.model.entity.user.User;
@@ -16,9 +15,10 @@ import java.util.Objects;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.stereotype.Component;
 
 @RequiredArgsConstructor
-@ApplicationUseCase
+@Component
 public class PatchUserUseCaseImpl implements CommandBus<PatchUserCommand, User> {
 
   private final TransactionWriteBoundary transactionWriteBoundary;
