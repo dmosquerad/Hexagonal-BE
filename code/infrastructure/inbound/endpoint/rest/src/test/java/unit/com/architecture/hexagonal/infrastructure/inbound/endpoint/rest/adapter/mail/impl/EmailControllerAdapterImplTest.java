@@ -1,11 +1,11 @@
 package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.adapter.mail.impl;
 
+import com.architecture.hexagonal.application.databuilder.model.vo.email.EmailBlockRulesTestDataBuilder;
+import com.architecture.hexagonal.application.model.vo.email.EmailBlockRules;
 import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl.GetBlockedRulesUseCaseImpl;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.GetBlockedRules200ResponseDto;
-import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.time.TestTime;
 import com.architecture.hexagonal.domain.exception.DomainException;
-import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import com.architecture.hexagonal.domain.model.vo.exception.FailureType;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.databuilder.dto.GetBlockedRules200ResponseDtoTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.email.GetBlockedRulesResponseDtoMapper;
@@ -40,25 +40,25 @@ class EmailControllerAdapterImplTest {
 
   @Test
   void getBlockedRulesShouldReturnOkBlockRulesResponseWhenBlockedRulesExist() {
-    final EmailBlockRulesVo emailBlockRulesVo =
-        EmailBlockRulesVoTestDataBuilder.builder()
+    final EmailBlockRules emailBlockRules =
+        EmailBlockRulesTestDataBuilder.builder()
             .email(Set.of("test@example.com"))
             .host(Set.of("example"))
             .tld(Set.of("com"))
             .domain(Set.of("example.com"))
             .username(Set.of("test"))
             .build()
-            .emailBlockRulesVo();
+            .emailBlockRules();
 
     final GetBlockedRules200ResponseDto expectedResponse =
         GetBlockedRules200ResponseDtoTestDataBuilder.builder()
             .build()
             .getBlockedRules200ResponseDto();
 
-    Mockito.when(getBlockedRulesUseCaseImpl.query()).thenReturn(emailBlockRulesVo);
+    Mockito.when(getBlockedRulesUseCaseImpl.query()).thenReturn(emailBlockRules);
     Mockito.when(
             getBlockedRulesResponseDtoMapper.toGetBlockedRules200ResponseDto(
-                emailBlockRulesVo, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
+                emailBlockRules, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
         .thenReturn(expectedResponse);
 
     final GetBlockedRules200ResponseDto actualResponse =
@@ -70,8 +70,7 @@ class EmailControllerAdapterImplTest {
 
     Mockito.verify(getBlockedRulesUseCaseImpl).query();
     Mockito.verify(getBlockedRulesResponseDtoMapper)
-        .toGetBlockedRules200ResponseDto(
-            emailBlockRulesVo, OffsetDateTime.now(TestTime.FIXED_CLOCK));
+        .toGetBlockedRules200ResponseDto(emailBlockRules, OffsetDateTime.now(TestTime.FIXED_CLOCK));
     Mockito.verify(clock).instant();
   }
 

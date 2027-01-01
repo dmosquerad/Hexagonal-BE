@@ -1,12 +1,13 @@
 package com.architecture.hexagonal.infrastructure.bus.handler.aspect;
 
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
+import com.architecture.hexagonal.application.mapper.email.EmailBlockRulesMapperImpl;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl.GetBlockedRulesUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
+import com.architecture.hexagonal.application.model.vo.email.EmailBlockRules;
 import com.architecture.hexagonal.domain.model.entity.user.User;
-import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBoundary;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
 import com.architecture.hexagonal.infrastructure.bus.handler.decorator.HandlerExecutionDecorator;
@@ -31,6 +32,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
   HandlerExecutionAspect.class,
   HandlerExecutionDecorator.class,
   CreateUserUseCaseImpl.class,
+  EmailBlockRulesMapperImpl.class,
   GetBlockedRulesUseCaseImpl.class
 })
 class HandlerExecutionAspectTestIT {
@@ -48,7 +50,7 @@ class HandlerExecutionAspectTestIT {
     final CreateUserCommand command =
         CreateUserCommand.builder().email("test@example.com").name("Test").build();
     final User user = Mockito.mock(User.class);
-    final EmailBlockRulesVo emailBlockRules = Mockito.mock(EmailBlockRulesVo.class);
+    final EmailBlockRules emailBlockRules = EmailBlockRules.builder().build();
     Mockito.when(validator.validate(command)).thenReturn(Set.of());
     Mockito.when(transactionWriteBoundary.execute(Mockito.any())).thenReturn(user);
     Mockito.when(transactionReadBoundary.execute(Mockito.any())).thenReturn(emailBlockRules);

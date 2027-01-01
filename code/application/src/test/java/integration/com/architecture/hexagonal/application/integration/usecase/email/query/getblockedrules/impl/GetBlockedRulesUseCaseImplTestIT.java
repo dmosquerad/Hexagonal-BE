@@ -1,6 +1,9 @@
 package com.architecture.hexagonal.application.integration.usecase.email.query.getblockedrules.impl;
 
+import com.architecture.hexagonal.application.databuilder.model.vo.email.EmailBlockRulesTestDataBuilder;
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionReadBoundary;
+import com.architecture.hexagonal.application.mapper.email.EmailBlockRulesMapperImpl;
+import com.architecture.hexagonal.application.model.vo.email.EmailBlockRules;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
 import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl.GetBlockedRulesUseCaseImpl;
 import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
@@ -16,7 +19,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 @SpringJUnitConfig(
-    {GetBlockedRulesUseCaseImpl.class, EmailServiceImpl.class, SpyTransactionReadBoundary.class})
+    {
+      GetBlockedRulesUseCaseImpl.class,
+      EmailServiceImpl.class,
+      EmailBlockRulesMapperImpl.class,
+      SpyTransactionReadBoundary.class
+    })
 class GetBlockedRulesUseCaseImplTestIT {
 
   @MockitoBean private EmailConfigurationPort emailConfigurationPort;
@@ -25,14 +33,16 @@ class GetBlockedRulesUseCaseImplTestIT {
 
   @Test
   void getBlockedRulesUseCaseShouldReturnRules() {
-    final EmailBlockRulesVo blockedRules =
+    final EmailBlockRulesVo blockedRulesVo =
         EmailBlockRulesVoTestDataBuilder.builder().build().emailBlockRulesVo();
+    final EmailBlockRules expected =
+        EmailBlockRulesTestDataBuilder.builder().build().emailBlockRules();
 
-    Mockito.when(emailConfigurationPort.getBlockedRules()).thenReturn(blockedRules);
+    Mockito.when(emailConfigurationPort.getBlockedRules()).thenReturn(blockedRulesVo);
 
-    final EmailBlockRulesVo result = getBlockedRulesUseCaseImpl.query();
+    final EmailBlockRules result = getBlockedRulesUseCaseImpl.query();
 
-    Assertions.assertThat(result).isSameAs(blockedRules);
+    Assertions.assertThat(result).isEqualTo(expected);
     Mockito.verify(transactionReadBoundary).execute(ArgumentMatchers.any());
     Mockito.verify(emailConfigurationPort).getBlockedRules();
   }

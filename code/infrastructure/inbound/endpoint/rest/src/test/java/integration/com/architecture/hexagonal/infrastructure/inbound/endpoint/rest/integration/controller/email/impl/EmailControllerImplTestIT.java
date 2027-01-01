@@ -1,8 +1,8 @@
 package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.integration.controller.email.impl;
 
+import com.architecture.hexagonal.application.model.vo.email.EmailBlockRules;
 import com.architecture.hexagonal.domain.databuilder.model.vo.time.TestTime;
-import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
-import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
+import com.architecture.hexagonal.application.databuilder.model.vo.email.EmailBlockRulesTestDataBuilder;
 import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl.GetBlockedRulesUseCaseImpl;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.GetBlockedRules200ResponseDto;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.TestApplication;
@@ -69,21 +69,21 @@ class EmailControllerImplTestIT {
   @Test
   void getBlockedRulesShouldReturnBlockedRulesResponseWhenBlockedRulesExist() throws Exception {
 
-    final EmailBlockRulesVo emailBlockRulesVo =
-        EmailBlockRulesVoTestDataBuilder.builder()
+    final EmailBlockRules emailBlockRules =
+        EmailBlockRulesTestDataBuilder.builder()
             .email(Set.of("test@example.com"))
             .host(Set.of("example"))
             .tld(Set.of("com"))
             .domain(Set.of("example.com"))
             .username(Set.of("test"))
             .build()
-            .emailBlockRulesVo();
+            .emailBlockRules();
 
     final GetBlockedRules200ResponseDto expectedResponse = getBlockedRules200ResponseDtoJson
         .readObject(emailResponseResource.getBlockedRules);
 
     Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
-    Mockito.when(getBlockedRulesUseCaseImpl.query()).thenReturn(emailBlockRulesVo);
+    Mockito.when(getBlockedRulesUseCaseImpl.query()).thenReturn(emailBlockRules);
 
     mockMvc.perform(
             MockMvcRequestBuilders.get("/emails/blocks")
@@ -95,7 +95,7 @@ class EmailControllerImplTestIT {
 
     Mockito.verify(emailControllerImpl).getBlockedRules(null);
     Mockito.verify(getBlockedRulesUseCaseImpl).query();
-    Mockito.verify(getBlockedRulesResponseDtoMapper).toGetBlockedRulesDataDto(emailBlockRulesVo);
+    Mockito.verify(getBlockedRulesResponseDtoMapper).toGetBlockedRulesDataDto(emailBlockRules);
     Mockito.verify(clock).instant();
   }
 
