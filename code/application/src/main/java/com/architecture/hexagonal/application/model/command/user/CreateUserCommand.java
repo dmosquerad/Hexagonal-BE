@@ -1,9 +1,18 @@
 package com.architecture.hexagonal.application.model.command.user;
 
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotNull;
+import com.architecture.hexagonal.domain.model.vo.email.EmailVo;
+import java.util.Objects;
 import lombok.Builder;
 
 @Builder
-public record CreateUserCommand(
-    @Email @NotNull String email, @NotNull String name, String description) {}
+public record CreateUserCommand(EmailVo email, String name, String description) {
+
+  public CreateUserCommand {
+    if (!Objects.nonNull(email)) {
+      throw new IllegalArgumentException("email must not be null");
+    }
+    if (!Objects.nonNull(name)) {
+      throw new IllegalArgumentException("name must not be null");
+    }
+  }
+}

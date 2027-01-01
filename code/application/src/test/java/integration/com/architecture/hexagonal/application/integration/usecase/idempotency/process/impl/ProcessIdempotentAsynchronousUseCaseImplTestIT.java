@@ -28,6 +28,28 @@ class ProcessIdempotentAsynchronousUseCaseImplTestIT {
   @Autowired private ProcessIdempotentAsynchronousUseCaseImpl useCase;
 
   @Test
+  void executeShouldRejectCommandWithoutIdempotencyId() {
+    Assertions.assertThatThrownBy(
+            () ->
+                ExecuteIdempotentAsynchronousCommandTestDataBuilder.builder()
+                    .idempotencyId(null)
+                    .build()
+                    .executeIdempotentAsynchronousCommand())
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  void executeShouldRejectCommandWithoutAction() {
+    Assertions.assertThatThrownBy(
+            () ->
+                ExecuteIdempotentAsynchronousCommandTestDataBuilder.builder()
+                    .action(null)
+                    .build()
+                    .executeIdempotentAsynchronousCommand())
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
   void executeShouldCompleteClaimAfterActionSucceeds() {
     final UUID idempotencyId = UUID.fromString("00000000-0000-0000-0000-000000000001");
     final ExecuteIdempotentAsynchronousCommand command =

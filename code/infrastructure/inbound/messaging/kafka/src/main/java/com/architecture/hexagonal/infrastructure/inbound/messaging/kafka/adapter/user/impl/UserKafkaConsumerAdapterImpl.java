@@ -4,6 +4,7 @@ import com.architecture.hexagonal.application.model.command.idempotency.ExecuteI
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
 import com.architecture.hexagonal.application.model.command.user.DeleteUserCommand;
 import com.architecture.hexagonal.application.model.command.user.UpdateUserCommand;
+import com.architecture.hexagonal.application.model.vo.time.Date;
 import com.architecture.hexagonal.application.usecase.idempotency.process.impl.ProcessIdempotentAsynchronousUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.inbox.command.persist.impl.PersistInboxUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
@@ -43,16 +44,14 @@ public class UserKafkaConsumerAdapterImpl {
             .idempotencyId(message.getMessageHeader().getIdempotencyId())
             .action(
                 () -> {
-                  final OffsetDateTime currentDateTime = OffsetDateTime.now(clock);
+                  final Date createdAt = DateConverter.toDate(OffsetDateTime.now(clock));
                   try {
                     final CreateUserCommand command =
                         userCommandMapper.toCreateUserCommand(message);
                     createUserUseCaseImpl.execute(command);
                   } catch (final Exception _) {
                     persistInboxUseCaseImpl.execute(
-                        registerInboxCommandMapper.toRegisterInboxCommand(message).toBuilder()
-                            .createdAt(DateConverter.toDate(currentDateTime))
-                            .build());
+                        registerInboxCommandMapper.toRegisterInboxCommand(message, createdAt));
                   }
                 })
             .build());
@@ -64,16 +63,14 @@ public class UserKafkaConsumerAdapterImpl {
             .idempotencyId(message.getMessageHeader().getIdempotencyId())
             .action(
                 () -> {
-                  final OffsetDateTime currentDateTime = OffsetDateTime.now(clock);
+                  final Date createdAt = DateConverter.toDate(OffsetDateTime.now(clock));
                   try {
                     final UpdateUserCommand command =
                         userCommandMapper.toUpdateUserCommand(message);
                     updateUserUseCaseImpl.execute(command);
                   } catch (final Exception _) {
                     persistInboxUseCaseImpl.execute(
-                        registerInboxCommandMapper.toRegisterInboxCommand(message).toBuilder()
-                            .createdAt(DateConverter.toDate(currentDateTime))
-                            .build());
+                        registerInboxCommandMapper.toRegisterInboxCommand(message, createdAt));
                   }
                 })
             .build());
@@ -85,16 +82,14 @@ public class UserKafkaConsumerAdapterImpl {
             .idempotencyId(message.getMessageHeader().getIdempotencyId())
             .action(
                 () -> {
-                  final OffsetDateTime currentDateTime = OffsetDateTime.now(clock);
+                  final Date createdAt = DateConverter.toDate(OffsetDateTime.now(clock));
                   try {
                     final DeleteUserCommand command =
                         userCommandMapper.toDeleteUserCommand(message);
                     deleteUserUseCaseImpl.execute(command);
                   } catch (final Exception _) {
                     persistInboxUseCaseImpl.execute(
-                        registerInboxCommandMapper.toRegisterInboxCommand(message).toBuilder()
-                            .createdAt(DateConverter.toDate(currentDateTime))
-                            .build());
+                        registerInboxCommandMapper.toRegisterInboxCommand(message, createdAt));
                   }
                 })
             .build());

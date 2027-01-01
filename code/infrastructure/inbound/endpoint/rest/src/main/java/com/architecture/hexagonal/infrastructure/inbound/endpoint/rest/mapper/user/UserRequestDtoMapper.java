@@ -11,28 +11,44 @@ import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.user.server.dto.PatchUserByUuidRequestDto;
 import com.architecture.hexagonal.domain.model.vo.pagination.PaginationVo;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.config.MapstructConfig;
-import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.converter.JsonNullablePatchFieldConverter;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.converter.EmailConverter;
+import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.mapper.converter.PatchFieldConverter;
 import java.util.UUID;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
-@Mapper(config = MapstructConfig.class, uses = JsonNullablePatchFieldConverter.class)
+@Mapper(
+    config = MapstructConfig.class,
+    uses = {PatchFieldConverter.class, EmailConverter.class})
 public interface UserRequestDtoMapper {
 
+  @Mapping(
+      source = "userCreateRequestDto.email",
+      target = "email",
+      qualifiedByName = EmailConverter.TO_EMAIL_VO)
   CreateUserCommand toCreateUserCommand(CreateUserRequestDto userCreateRequestDto);
 
   @Mapping(source = "userUuid", target = "userId")
-  @Mapping(source = "userPatchRequestDto.name", target = "name")
-  @Mapping(source = "userPatchRequestDto.email", target = "email")
+  @Mapping(
+      source = "userPatchRequestDto.name",
+      target = "name",
+      qualifiedByName = PatchFieldConverter.TO_PATCH_FIELD)
+  @Mapping(
+      source = "userPatchRequestDto.email",
+      target = "email",
+      qualifiedByName = EmailConverter.TO_PATCH_EMAIL_VO)
   @Mapping(
       source = "userPatchRequestDto.description",
       target = "description",
-      qualifiedByName = JsonNullablePatchFieldConverter.TO_PATCH_FIELD)
+      qualifiedByName = PatchFieldConverter.TO_PATCH_FIELD)
   PatchUserCommand toPatchUserCommand(UUID userUuid, PatchUserByUuidRequestDto userPatchRequestDto);
 
   @Mapping(source = "userUuid", target = "userId")
   @Mapping(source = "userCreateRequestDto.name", target = "name")
-  @Mapping(source = "userCreateRequestDto.email", target = "email")
+  @Mapping(
+      source = "userCreateRequestDto.email",
+      target = "email",
+      qualifiedByName = EmailConverter.TO_EMAIL_VO)
   @Mapping(source = "userCreateRequestDto.description", target = "description")
   UpdateUserCommand toUpdateUserCommand(UUID userUuid, CreateUserRequestDto userCreateRequestDto);
 

@@ -1,8 +1,15 @@
 package com.architecture.hexagonal.application.model.query.user;
 
-import jakarta.validation.constraints.NotNull;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.Builder;
 
 @Builder
-public record UserExistsQuery(@NotNull UUID userId) {}
+public record UserExistsQuery(UUID userId) {
+
+  public UserExistsQuery {
+    if (!Objects.nonNull(userId)) {
+      throw new IllegalArgumentException("userId must not be null");
+    }
+  }
+}

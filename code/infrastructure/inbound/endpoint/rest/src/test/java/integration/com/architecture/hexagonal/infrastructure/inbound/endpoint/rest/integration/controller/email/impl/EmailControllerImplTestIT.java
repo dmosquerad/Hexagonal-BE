@@ -1,8 +1,8 @@
 package com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.integration.controller.email.impl;
 
-import com.architecture.hexagonal.application.model.vo.email.EmailBlockRules;
 import com.architecture.hexagonal.domain.databuilder.model.vo.time.TestTime;
-import com.architecture.hexagonal.application.databuilder.model.vo.email.EmailBlockRulesTestDataBuilder;
+import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
+import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl.GetBlockedRulesUseCaseImpl;
 import com.architecture.hexagonal.contract.inbound.endpoint.rest.email.server.dto.GetBlockedRules200ResponseDto;
 import com.architecture.hexagonal.infrastructure.inbound.endpoint.rest.config.TestApplication;
@@ -69,15 +69,15 @@ class EmailControllerImplTestIT {
   @Test
   void getBlockedRulesShouldReturnBlockedRulesResponseWhenBlockedRulesExist() throws Exception {
 
-    final EmailBlockRules emailBlockRules =
-        EmailBlockRulesTestDataBuilder.builder()
+    final EmailBlockRulesVo emailBlockRules =
+        EmailBlockRulesVoTestDataBuilder.builder()
             .email(Set.of("test@example.com"))
             .host(Set.of("example"))
             .tld(Set.of("com"))
             .domain(Set.of("example.com"))
             .username(Set.of("test"))
             .build()
-            .emailBlockRules();
+            .emailBlockRulesVo();
 
     final GetBlockedRules200ResponseDto expectedResponse = getBlockedRules200ResponseDtoJson
         .readObject(emailResponseResource.getBlockedRules);
