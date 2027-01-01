@@ -6,7 +6,9 @@ import org.aspectj.lang.annotation.Pointcut;
 @Aspect
 public class HandlerExecutionPointcuts {
 
-  @Pointcut("@within(com.architecture.hexagonal.domain.annotation.ApplicationUseCase)")
+  @Pointcut(
+      "@within(org.springframework.stereotype.Component) && "
+          + "within(com.architecture.hexagonal.application.usecase..*)")
   public void applicationUseCase() {}
 
   @Pointcut(

@@ -6,7 +6,6 @@ import com.architecture.hexagonal.application.model.vo.pagination.Pagination;
 import com.architecture.hexagonal.application.port.in.query.QueryBus;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
-import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
 import com.architecture.hexagonal.domain.model.criteria.user.UserEmailCriteria;
 import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
@@ -16,15 +15,17 @@ import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBou
 import java.util.Objects;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 @RequiredArgsConstructor
-@ApplicationUseCase
+@Component
 public class GetAllUsersUseCaseImpl
     implements QueryBus<GetUsersFilteredQuery, PaginationResultVo<User>> {
 
   private final TransactionReadBoundary transactionReadBoundary;
   private final EmailServiceImpl emailServiceImpl;
   private final UserServiceImpl userServiceImpl;
+  private final PaginationVoMapper paginationVoMapper;
 
   @Override
   public PaginationResultVo<User> query(
@@ -34,7 +35,7 @@ public class GetAllUsersUseCaseImpl
     final PaginationVo paginationVo =
         Objects.isNull(contractPagination)
             ? null
-            : PaginationVoMapper.INSTANCE.toPaginationVo(contractPagination);
+            : paginationVoMapper.toPaginationVo(contractPagination);
     final EmailBlockRulesVo blockedRules =
         Objects.nonNull(blockEmail)
             ? transactionReadBoundary.execute(emailServiceImpl::getBlockedRules)

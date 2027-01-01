@@ -1,5 +1,7 @@
 package com.architecture.hexagonal.application.integration.usecase.user.query.exists.impl;
 
+import com.architecture.hexagonal.application.mapper.user.UserEventMapperImpl;
+import com.architecture.hexagonal.application.mapper.user.UserEventMapper;
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionReadBoundary;
 import com.architecture.hexagonal.application.databuilder.model.query.user.UserExistsInputTestDataBuilder;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
@@ -14,40 +16,27 @@ import com.architecture.hexagonal.domain.port.out.repository.user.UserRepository
 import com.architecture.hexagonal.application.model.query.user.UserExistsQuery;
 import java.util.Optional;
 import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
-import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.mockito.Spy;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
-@ExtendWith(MockitoExtension.class)
+@SpringJUnitConfig(
+    {UserExistsUseCaseImpl.class, UserServiceImpl.class, UserEventMapperImpl.class,
+      SpyTransactionReadBoundary.class})
 class UserExistsUseCaseImplTestIT {
 
-  @Mock private UserRepositoryReadPort userRepositoryReadPort;
-  @Mock private UserRepositoryWritePort userRepositoryWritePort;
-  @Mock private EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
-  @Mock private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
-  @Mock private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
-
-  @Spy private SpyTransactionReadBoundary transactionReadBoundary =
-      new SpyTransactionReadBoundary();
-
-  private UserExistsUseCaseImpl userExistsUseCaseImpl;
-
-  @BeforeEach
-  void setUp() {
-    final UserServiceImpl userServiceImpl =
-        new UserServiceImpl(
-            userRepositoryReadPort,
-            userRepositoryWritePort,
-            userCreatedEventPublisher,
-            userDeletedEventPublisher,
-            userUpdatedEventPublisher);
-    userExistsUseCaseImpl = new UserExistsUseCaseImpl(transactionReadBoundary, userServiceImpl);
-  }
+  @MockitoBean private UserRepositoryReadPort userRepositoryReadPort;
+  @MockitoBean private UserRepositoryWritePort userRepositoryWritePort;
+  @MockitoBean private EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
+  @MockitoBean private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
+  @MockitoBean private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
+  @MockitoSpyBean private SpyTransactionReadBoundary transactionReadBoundary;
+  @MockitoSpyBean private UserEventMapper userEventMapper;
+  @Autowired private UserExistsUseCaseImpl userExistsUseCaseImpl;
 
   @Test
   void userExistsUseCaseShouldExecuteQueryWhenQueryIsExecuted() {
@@ -63,5 +52,6 @@ class UserExistsUseCaseImplTestIT {
     Assertions.assertThat(result).isNull();
     Mockito.verify(transactionReadBoundary).execute(ArgumentMatchers.any());
     Mockito.verify(userRepositoryReadPort).findUserById(query.userId());
+    Mockito.verifyNoInteractions(userEventMapper);
   }
 }

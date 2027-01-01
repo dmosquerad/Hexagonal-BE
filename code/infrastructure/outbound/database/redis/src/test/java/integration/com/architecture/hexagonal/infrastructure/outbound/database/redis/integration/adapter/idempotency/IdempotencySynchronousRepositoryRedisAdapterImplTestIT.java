@@ -32,12 +32,12 @@ import org.assertj.core.api.Assertions;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mapstruct.factory.Mappers;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest(
@@ -48,7 +48,8 @@ import tools.jackson.databind.ObjectMapper;
 class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
 
   @Autowired private IdempotencySynchronousRepositoryRedisAdapterImpl adapter;
-  @Autowired private IdempotencySynchronousRedisMapper mapper;
+  @MockitoSpyBean private IdempotencySynchronousRedisMapper mapper;
+  @MockitoSpyBean private IdempotencyAsynchronousRedisMapper asynchronousMapper;
   @Autowired private StringRedisTemplate redisTemplate;
   @Autowired private ObjectMapper objectMapper;
   @MockitoBean private IdempotencyConfigurationPort configuration;
@@ -91,6 +92,7 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
     Assertions.assertThat(
             List.of(firstClaim, secondClaim, actual, stored.contains("test@example.com"), ttl >= 1 && ttl <= 60))
         .containsExactly(IdempotencyClaimStatus.CLAIMED, IdempotencyClaimStatus.PROCESSING, expected, true, true);
+    Mockito.verify(mapper, Mockito.times(2)).toIdempotencySynchronousProcessingRedisData(request);
   }
 
   @Test
@@ -180,7 +182,7 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
             .idempotencyRequest();
     final IdempotencyAsynchronousRepositoryRedisAdapterImpl asynchronous =
         new IdempotencyAsynchronousRepositoryRedisAdapterImpl(
-            Mappers.getMapper(IdempotencyAsynchronousRedisMapper.class), redisTemplate, configuration);
+            asynchronousMapper, redisTemplate, configuration);
 
     Assertions.assertThat(statusAfterReserve(request, String.class)).isEqualTo(IdempotencyClaimStatus.CLAIMED);
     Assertions.assertThat(asynchronous.reserve(id)).isTrue();
@@ -188,6 +190,10 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTestIT extends RedisIT {
     adapter.save(request, "result");
     asynchronous.delete(id);
 
+    Mockito.verify(asynchronousMapper).toIdempotencyAsynchronousProcessingRedisData(id);
+    Mockito.verify(asynchronousMapper).toIdempotencyAsynchronousCompletedRedisData(id);
+    Mockito.verify(asynchronousMapper).toIdempotencyAsynchronousRedisData(id);
+    Mockito.verify(mapper).toIdempotencySynchronousCompletedRedisData(request, "result");
     Assertions.assertThat(statusAfterReserve(request, String.class)).isEqualTo(IdempotencyClaimStatus.COMPLETED);
     Assertions.assertThat(completedResult(request, String.class)).contains("result");
   }

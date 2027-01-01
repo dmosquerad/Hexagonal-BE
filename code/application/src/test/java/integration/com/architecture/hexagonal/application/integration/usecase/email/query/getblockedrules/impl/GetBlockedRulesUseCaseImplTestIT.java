@@ -7,31 +7,21 @@ import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRu
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
 import com.architecture.hexagonal.domain.port.out.configuration.EmailConfigurationPort;
 import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
-import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.mockito.Spy;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
-@ExtendWith(MockitoExtension.class)
+@SpringJUnitConfig(
+    {GetBlockedRulesUseCaseImpl.class, EmailServiceImpl.class, SpyTransactionReadBoundary.class})
 class GetBlockedRulesUseCaseImplTestIT {
 
-  @Mock private EmailConfigurationPort emailConfigurationPort;
-  @Spy
-  private SpyTransactionReadBoundary transactionReadBoundary =
-      new SpyTransactionReadBoundary();
-
-  private GetBlockedRulesUseCaseImpl getBlockedRulesUseCaseImpl;
-
-  @BeforeEach
-  void setUp() {
-    final EmailServiceImpl emailServiceImpl = new EmailServiceImpl(emailConfigurationPort);
-    getBlockedRulesUseCaseImpl =
-        new GetBlockedRulesUseCaseImpl(transactionReadBoundary, emailServiceImpl);
-  }
+  @MockitoBean private EmailConfigurationPort emailConfigurationPort;
+  @MockitoSpyBean private SpyTransactionReadBoundary transactionReadBoundary;
+  @Autowired private GetBlockedRulesUseCaseImpl getBlockedRulesUseCaseImpl;
 
   @Test
   void getBlockedRulesUseCaseShouldReturnRules() {

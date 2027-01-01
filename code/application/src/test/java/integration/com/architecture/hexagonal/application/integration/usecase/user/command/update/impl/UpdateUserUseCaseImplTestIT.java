@@ -1,5 +1,7 @@
 package com.architecture.hexagonal.application.integration.usecase.user.command.update.impl;
 
+import com.architecture.hexagonal.application.mapper.user.UserEventMapperImpl;
+import com.architecture.hexagonal.application.mapper.user.UserEventMapper;
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionWriteBoundary;
 import com.architecture.hexagonal.application.databuilder.model.command.user.UpdateUserInputTestDataBuilder;
 import com.architecture.hexagonal.application.usecase.user.command.update.impl.UpdateUserUseCaseImpl;
@@ -17,45 +19,30 @@ import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestD
 import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.user.User;
 import java.util.Optional;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.assertj.core.api.AssertionsForClassTypes;
 import org.mockito.AdditionalAnswers;
 import org.mockito.ArgumentMatchers;
-import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.mockito.Spy;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
-@ExtendWith(MockitoExtension.class)
+@SpringJUnitConfig(
+    {UpdateUserUseCaseImpl.class, EmailServiceImpl.class, UserServiceImpl.class,
+      UserEventMapperImpl.class, SpyTransactionWriteBoundary.class})
 class UpdateUserUseCaseImplTestIT {
 
-  @Mock private UserRepositoryReadPort userRepositoryReadPort;
-  @Mock private UserRepositoryWritePort userRepositoryWritePort;
-  @Mock private EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
-  @Mock private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
-  @Mock private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
-  @Mock private EmailConfigurationPort emailConfigurationPort;
-
-  @Spy private SpyTransactionWriteBoundary transactionWriteBoundary =
-      new SpyTransactionWriteBoundary();
-
-  private UpdateUserUseCaseImpl updateUserUseCaseImpl;
-
-  @BeforeEach
-  void setUp() {
-    final EmailServiceImpl emailServiceImpl = new EmailServiceImpl(emailConfigurationPort);
-    final UserServiceImpl userServiceImpl =
-        new UserServiceImpl(
-            userRepositoryReadPort,
-            userRepositoryWritePort,
-            userCreatedEventPublisher,
-            userDeletedEventPublisher,
-            userUpdatedEventPublisher);
-    updateUserUseCaseImpl =
-        new UpdateUserUseCaseImpl(transactionWriteBoundary, emailServiceImpl, userServiceImpl);
-  }
+  @MockitoBean private UserRepositoryReadPort userRepositoryReadPort;
+  @MockitoBean private UserRepositoryWritePort userRepositoryWritePort;
+  @MockitoBean private EventPublisher<UserCreatedEvent> userCreatedEventPublisher;
+  @MockitoBean private EventPublisher<UserDeletedEvent> userDeletedEventPublisher;
+  @MockitoBean private EventPublisher<UserUpdatedEvent> userUpdatedEventPublisher;
+  @MockitoBean private EmailConfigurationPort emailConfigurationPort;
+  @MockitoSpyBean private SpyTransactionWriteBoundary transactionWriteBoundary;
+  @MockitoSpyBean private UserEventMapper userEventMapper;
+  @Autowired private UpdateUserUseCaseImpl updateUserUseCaseImpl;
 
   @Test
   void updateUserUseCaseShouldReturnUpdatedUserWhenCommandIsExecuted() {
@@ -79,6 +66,7 @@ class UpdateUserUseCaseImplTestIT {
     Mockito.verify(emailConfigurationPort).getBlockedRules();
     Mockito.verify(userRepositoryReadPort).findUserById(command.userId());
     Mockito.verify(userRepositoryWritePort).saveUser(ArgumentMatchers.any(User.class));
+    Mockito.verify(userEventMapper).toUserUpdatedEvent(result);
     Mockito.verify(userUpdatedEventPublisher)
         .publish(ArgumentMatchers.any(UserUpdatedEvent.class));
   }

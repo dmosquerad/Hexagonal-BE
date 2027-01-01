@@ -23,24 +23,14 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 class SpringArchTest {
 
   @ArchTest
-  static final ArchRule spring_should_only_be_used_in_boot_and_infrastructure =
+  static final ArchRule spring_should_only_be_used_in_application_boot_infrastructure_and_contract =
       ArchRuleDefinition.noClasses()
           .that()
-          .resideOutsideOfPackages("..boot..", "..infrastructure..", "..contract..")
+          .resideOutsideOfPackages("..boot..", "..infrastructure..", "..contract..", "..application..")
           .should()
           .dependOnClassesThat()
           .resideInAPackage("org.springframework..")
-          .because("Spring may only be used in boot, infrastructure, and generated contract packages");
-
-  @ArchTest
-  static final ArchRule application_and_domain_should_not_depend_on_spring_boot =
-      ArchRuleDefinition.noClasses()
-          .that()
-          .resideInAnyPackage("..application..", "..domain..")
-          .should()
-          .dependOnClassesThat()
-          .resideInAPackage("org.springframework.boot..")
-          .because("Application and Domain must remain independent of Spring Boot");
+          .because("Spring may only be used in application, boot, infrastructure, and generated contract packages");
 
   @ArchTest
   static final ArchRule configuration_classes_should_reside_in_config_or_boot =

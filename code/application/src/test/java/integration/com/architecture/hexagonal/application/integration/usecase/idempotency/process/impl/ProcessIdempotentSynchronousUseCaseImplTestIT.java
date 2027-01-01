@@ -14,26 +14,18 @@ import com.architecture.hexagonal.domain.model.vo.idempotency.IdempotencyRequest
 import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencySynchronousRepositoryPort;
 import java.util.Optional;
 import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
-@ExtendWith(MockitoExtension.class)
+@SpringJUnitConfig(
+    {ProcessIdempotentSynchronousUseCaseImpl.class, IdempotencySynchronousServiceImpl.class})
 class ProcessIdempotentSynchronousUseCaseImplTestIT {
 
-  @Mock private IdempotencySynchronousRepositoryPort idempotencySynchronousRepositoryPort;
-
-  private ProcessIdempotentSynchronousUseCaseImpl<String,String> useCase;
-
-  @BeforeEach
-  void setUp() {
-    useCase =
-        new ProcessIdempotentSynchronousUseCaseImpl<>(
-            new IdempotencySynchronousServiceImpl(idempotencySynchronousRepositoryPort));
-  }
+  @MockitoBean private IdempotencySynchronousRepositoryPort idempotencySynchronousRepositoryPort;
+  @Autowired private ProcessIdempotentSynchronousUseCaseImpl<String,String> useCase;
 
   @Test
   void executeShouldStoreAndReturnActionResult() {

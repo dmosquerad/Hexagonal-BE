@@ -21,38 +21,32 @@ import org.assertj.core.api.AssertionsForClassTypes;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.AdditionalAnswers;
 import org.mockito.ArgumentMatchers;
-import org.mockito.Mock;
 import org.mockito.MockedStatic;
 import org.mockito.Mockito;
-import org.mockito.Spy;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
-@ExtendWith(MockitoExtension.class)
+@SpringJUnitConfig(
+    {RetryInboxUseCaseImpl.class, InboxServiceImpl.class, SpyTransactionReadBoundary.class})
 class RetryInboxUseCaseImplTestIT {
-  @Mock private InboxRepositoryReadPort inboxRepositoryReadPort;
-  @Mock private InboxRepositoryWritePort inboxRepositoryWritePort;
-  @Mock private InboxProcess inboxProcess;
-  @Mock private SchedulerConfigurationPort schedulerConfigurationPort;
+  @MockitoBean private InboxRepositoryReadPort inboxRepositoryReadPort;
+  @MockitoBean private InboxRepositoryWritePort inboxRepositoryWritePort;
+  @MockitoBean private InboxProcess inboxProcess;
+  @MockitoBean private SchedulerConfigurationPort schedulerConfigurationPort;
 
-  @Spy private SpyTransactionReadBoundary transactionReadBoundary = new SpyTransactionReadBoundary();
+  @MockitoSpyBean private SpyTransactionReadBoundary transactionReadBoundary;
 
-  private RetryInboxUseCaseImpl retryInboxUseCaseImpl;
+  @Autowired private RetryInboxUseCaseImpl retryInboxUseCaseImpl;
 
   private MockedStatic<Instant> instantMock;
 
   @BeforeEach
   void setUp() {
     instantMock = Mockito.mockStatic(Instant.class, Mockito.CALLS_REAL_METHODS);
-    final InboxServiceImpl inboxServiceImpl =
-        new InboxServiceImpl(
-            inboxRepositoryReadPort,
-            inboxRepositoryWritePort,
-            inboxProcess,
-            schedulerConfigurationPort);
-    retryInboxUseCaseImpl = new RetryInboxUseCaseImpl(transactionReadBoundary, inboxServiceImpl);
   }
 
   @AfterEach

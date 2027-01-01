@@ -20,18 +20,15 @@
             <artifactId>domain</artifactId>
         </dependency>
         <!-- ============================================ -->
-        <!-- JAKARTA -->
+        <!-- SPRING BOOT -->
         <!-- ============================================ -->
         <dependency>
-            <groupId>jakarta.validation</groupId>
-            <artifactId>jakarta.validation-api</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter</artifactId>
         </dependency>
-        <!-- ============================================ -->
-        <!-- SLF4J -->
-        <!-- ============================================ -->
         <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-api</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
         <!-- ============================================ -->
         <!-- MAPSTRUCT -->
@@ -52,6 +49,11 @@
         <!-- ============================================ -->
         <!-- TEST -->
         <!-- ============================================ -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>

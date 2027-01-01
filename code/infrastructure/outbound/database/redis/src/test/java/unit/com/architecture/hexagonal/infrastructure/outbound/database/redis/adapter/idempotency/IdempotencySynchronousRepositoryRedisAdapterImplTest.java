@@ -25,6 +25,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.Mockito;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
@@ -36,6 +37,10 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
   @Mock private ValueOperations<String, String> valueOperations;
   @Mock private IdempotencyConfigurationPort configuration;
 
+  @Spy
+  private IdempotencySynchronousRedisMapper mapper =
+      Mappers.getMapper(IdempotencySynchronousRedisMapper.class);
+
   private IdempotencySynchronousRepositoryRedisAdapterImpl adapter;
   private IdempotencyRequest<String> request;
 
@@ -43,9 +48,7 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
   void setUp() {
     adapter =
         new IdempotencySynchronousRepositoryRedisAdapterImpl(
-            Mappers.getMapper(IdempotencySynchronousRedisMapper.class),
-            stringRedisTemplate,
-            configuration);
+            mapper, stringRedisTemplate, configuration);
     request =
         IdempotencyRequestTestDataBuilder.<String>builder()
             .body("test@example.com|Test User")
@@ -59,11 +62,7 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
         IdempotencyTtlConfigurationVoTestDataBuilder.builder()
             .build()
             .idempotencyTtlConfigurationVo();
-    final String key =
-        Mappers.getMapper(IdempotencySynchronousRedisMapper.class)
-            .toIdempotencySynchronousRedisData(request)
-            .key()
-            .getRedisKey();
+    final String key = mapper.toIdempotencySynchronousRedisData(request).key().getRedisKey();
     Mockito.when(configuration.getTtlConfiguration()).thenReturn(ttlConfiguration);
     Mockito.when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
     Mockito.when(
@@ -74,6 +73,7 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
         .thenReturn(true);
 
     Assertions.assertThat(adapter.reserve(request)).isTrue();
+    Mockito.verify(mapper).toIdempotencySynchronousProcessingRedisData(request);
   }
 
   @Test
@@ -86,6 +86,8 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
 
     Assertions.assertThat(adapter.reserve(requestWithUnserializableBody)).isTrue();
 
+    Mockito.verify(mapper)
+        .toIdempotencySynchronousProcessingRedisData(requestWithUnserializableBody);
     Mockito.verifyNoInteractions(stringRedisTemplate, valueOperations, configuration);
   }
 
@@ -95,6 +97,7 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
     Mockito.when(valueOperations.get(ArgumentMatchers.anyString())).thenReturn(null);
 
     Assertions.assertThat(adapter.find(request, String.class)).isEmpty();
+    Mockito.verify(mapper).toIdempotencySynchronousRedisData(request);
   }
 
   @Test
@@ -190,15 +193,13 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
 
   @Test
   void deleteRemovesReservationWithoutReadingItsValue() {
-    final String key =
-        Mappers.getMapper(IdempotencySynchronousRedisMapper.class)
-            .toIdempotencySynchronousRedisData(request)
-            .key()
-            .getRedisKey();
+    final String key = mapper.toIdempotencySynchronousRedisData(request).key().getRedisKey();
     Mockito.when(stringRedisTemplate.delete(key)).thenReturn(false);
 
+    Mockito.clearInvocations(mapper);
     adapter.delete(request);
 
+    Mockito.verify(mapper).toIdempotencySynchronousRedisData(request);
     Mockito.verify(stringRedisTemplate).delete(key);
     Mockito.verifyNoMoreInteractions(stringRedisTemplate);
   }
@@ -218,16 +219,13 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
         IdempotencyTtlConfigurationVoTestDataBuilder.builder()
             .build()
             .idempotencyTtlConfigurationVo();
-    final String key =
-        Mappers.getMapper(IdempotencySynchronousRedisMapper.class)
-            .toIdempotencySynchronousRedisData(request)
-            .key()
-            .getRedisKey();
+    final String key = mapper.toIdempotencySynchronousRedisData(request).key().getRedisKey();
     Mockito.when(configuration.getTtlConfiguration()).thenReturn(ttlConfiguration);
     Mockito.when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
 
     adapter.save(request, "completed-result");
 
+    Mockito.verify(mapper).toIdempotencySynchronousCompletedRedisData(request, "completed-result");
     final ArgumentCaptor<String> stored = ArgumentCaptor.forClass(String.class);
     Mockito.verify(valueOperations)
         .set(
@@ -249,6 +247,8 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
 
     adapter.save(requestWithUnserializableBody, "result");
 
+    Mockito.verify(mapper)
+        .toIdempotencySynchronousCompletedRedisData(requestWithUnserializableBody, "result");
     Mockito.verifyNoInteractions(stringRedisTemplate, valueOperations, configuration);
   }
 
@@ -314,9 +314,6 @@ class IdempotencySynchronousRepositoryRedisAdapterImplTest {
   void mapsProcessingAndCompletedValuesWithNullBody() {
     final IdempotencyRequest<String> requestWithoutBody =
         IdempotencyRequestTestDataBuilder.<String>builder().body(null).build().idempotencyRequest();
-    final IdempotencySynchronousRedisMapper mapper =
-        Mappers.getMapper(IdempotencySynchronousRedisMapper.class);
-
     Assertions.assertThat(
             mapper.toIdempotencySynchronousProcessingRedisData(requestWithoutBody).value())
         .isEqualTo(

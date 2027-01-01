@@ -4,7 +4,6 @@ import com.architecture.hexagonal.application.mapper.date.DateVoMapper;
 import com.architecture.hexagonal.application.model.command.inbox.RegisterInboxCommand;
 import com.architecture.hexagonal.application.port.in.command.CommandBus;
 import com.architecture.hexagonal.application.service.inbox.impl.InboxServiceImpl;
-import com.architecture.hexagonal.domain.annotation.ApplicationUseCase;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
 import com.architecture.hexagonal.domain.model.vo.payload.MessageHeaderVo;
@@ -13,12 +12,14 @@ import com.architecture.hexagonal.domain.model.vo.payload.StatusVo;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
-@ApplicationUseCase
+@Component
 @RequiredArgsConstructor
 public class PersistInboxUseCaseImpl implements CommandBus<RegisterInboxCommand, Inbox> {
   private final TransactionWriteBoundary transactionWriteBoundary;
   private final InboxServiceImpl inboxServiceImpl;
+  private final DateVoMapper dateVoMapper;
 
   @Override
   public Inbox execute(final @NonNull RegisterInboxCommand command) {
@@ -30,8 +31,7 @@ public class PersistInboxUseCaseImpl implements CommandBus<RegisterInboxCommand,
                         MessageHeaderVo.builder()
                             .messageId(command.messageHeader().messageId())
                             .messageDate(
-                                DateVoMapper.INSTANCE.toDateVo(
-                                    command.messageHeader().messageDate()))
+                                dateVoMapper.toDateVo(command.messageHeader().messageDate()))
                             .build())
                     .data(command.data())
                     .build())
@@ -39,7 +39,7 @@ public class PersistInboxUseCaseImpl implements CommandBus<RegisterInboxCommand,
             .aggregateId(command.aggregateId())
             .action(command.action())
             .status(StatusVo.PENDING)
-            .createdAt(DateVoMapper.INSTANCE.toDateVo(command.createdAt()))
+            .createdAt(dateVoMapper.toDateVo(command.createdAt()))
             .build();
 
     return transactionWriteBoundary.execute(() -> inboxServiceImpl.save(inbox));

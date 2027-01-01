@@ -2,6 +2,8 @@ package com.architecture.hexagonal.application.integration.usecase.inbox.command
 
 import com.architecture.hexagonal.application.databuilder.transaction.SpyTransactionWriteBoundary;
 import com.architecture.hexagonal.application.databuilder.model.command.inbox.RegisterInboxInputTestDataBuilder;
+import com.architecture.hexagonal.application.mapper.date.DateVoMapperImpl;
+import com.architecture.hexagonal.application.mapper.date.DateVoMapper;
 import com.architecture.hexagonal.application.usecase.inbox.command.persist.impl.PersistInboxUseCaseImpl;
 import com.architecture.hexagonal.domain.port.out.inbox.InboxProcess;
 import com.architecture.hexagonal.domain.port.out.repository.inbox.InboxRepositoryReadPort;
@@ -9,6 +11,7 @@ import com.architecture.hexagonal.domain.port.out.repository.inbox.InboxReposito
 import com.architecture.hexagonal.domain.port.out.configuration.SchedulerConfigurationPort;
 import com.architecture.hexagonal.application.service.inbox.impl.InboxServiceImpl;
 import com.architecture.hexagonal.application.model.command.inbox.RegisterInboxCommand;
+import com.architecture.hexagonal.application.model.vo.time.Date;
 import com.architecture.hexagonal.domain.databuilder.model.vo.time.DateVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
 import com.architecture.hexagonal.domain.model.vo.payload.AggregateTypeVo;
@@ -17,40 +20,27 @@ import com.architecture.hexagonal.domain.model.vo.payload.PayloadVo;
 import com.architecture.hexagonal.domain.model.vo.payload.StatusVo;
 import java.util.function.Supplier;
 import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.AdditionalAnswers;
 import org.mockito.ArgumentCaptor;
-import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.mockito.Spy;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
-@ExtendWith(MockitoExtension.class)
+@SpringJUnitConfig(
+    {PersistInboxUseCaseImpl.class, InboxServiceImpl.class, DateVoMapperImpl.class,
+      SpyTransactionWriteBoundary.class})
 class PersistInboxUseCaseImplTestIT {
 
-  @Mock private InboxRepositoryReadPort inboxRepositoryReadPort;
-  @Mock private InboxRepositoryWritePort inboxRepositoryWritePort;
-  @Mock private InboxProcess inboxProcess;
-  @Mock private SchedulerConfigurationPort schedulerConfigurationPort;
-
-  @Spy private SpyTransactionWriteBoundary transactionWriteBoundary =
-      new SpyTransactionWriteBoundary();
-
-  private PersistInboxUseCaseImpl persistInboxUseCaseImpl;
-
-  @BeforeEach
-  void setUp() {
-    final InboxServiceImpl inboxServiceImpl =
-        new InboxServiceImpl(
-            inboxRepositoryReadPort,
-            inboxRepositoryWritePort,
-            inboxProcess,
-            schedulerConfigurationPort);
-    persistInboxUseCaseImpl =
-        new PersistInboxUseCaseImpl(transactionWriteBoundary, inboxServiceImpl);
-  }
+  @MockitoBean private InboxRepositoryReadPort inboxRepositoryReadPort;
+  @MockitoBean private InboxRepositoryWritePort inboxRepositoryWritePort;
+  @MockitoBean private InboxProcess inboxProcess;
+  @MockitoBean private SchedulerConfigurationPort schedulerConfigurationPort;
+  @MockitoSpyBean private SpyTransactionWriteBoundary transactionWriteBoundary;
+  @MockitoSpyBean private DateVoMapper dateVoMapper;
+  @Autowired private PersistInboxUseCaseImpl persistInboxUseCaseImpl;
 
   @Test
   void applyShouldSaveInboxWithinWriteTransaction() {
@@ -85,6 +75,10 @@ class PersistInboxUseCaseImplTestIT {
     Assertions.assertThat(savedInbox)
         .usingRecursiveComparison()
         .isEqualTo(expectedInbox);
+    final ArgumentCaptor<Date> dates = ArgumentCaptor.forClass(Date.class);
+    Mockito.verify(dateVoMapper, Mockito.times(2)).toDateVo(dates.capture());
+    Assertions.assertThat(dates.getAllValues())
+        .containsExactly(command.messageHeader().messageDate(), command.createdAt());
     Mockito.verify(transactionWriteBoundary).execute(Mockito.<Supplier<Inbox>>any());
   }
 }
