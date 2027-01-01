@@ -7,9 +7,14 @@ import org.mapstruct.Named;
 import org.openapitools.jackson.nullable.JsonNullable;
 
 @UtilityClass
-public final class JsonNullablePatchFieldConverter {
+public final class PatchFieldConverter {
 
   public static final String TO_PATCH_FIELD = "toPatchField";
+
+  @Named(TO_PATCH_FIELD)
+  public static <T> PatchField<T> toPatchField(final T value) {
+    return Objects.isNull(value) ? PatchField.omitted() : PatchField.present(value);
+  }
 
   @Named(TO_PATCH_FIELD)
   public static <T> PatchField<T> toPatchField(final JsonNullable<T> value) {

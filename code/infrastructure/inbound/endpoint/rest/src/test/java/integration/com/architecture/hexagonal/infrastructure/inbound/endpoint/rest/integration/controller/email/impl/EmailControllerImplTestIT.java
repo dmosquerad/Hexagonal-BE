@@ -69,7 +69,7 @@ class EmailControllerImplTestIT {
   @Test
   void getBlockedRulesShouldReturnBlockedRulesResponseWhenBlockedRulesExist() throws Exception {
 
-    final EmailBlockRulesVo emailBlockRulesVo =
+    final EmailBlockRulesVo emailBlockRules =
         EmailBlockRulesVoTestDataBuilder.builder()
             .email(Set.of("test@example.com"))
             .host(Set.of("example"))
@@ -83,7 +83,7 @@ class EmailControllerImplTestIT {
         .readObject(emailResponseResource.getBlockedRules);
 
     Mockito.when(clock.instant()).thenReturn(TestTime.FIXED_INSTANT);
-    Mockito.when(getBlockedRulesUseCaseImpl.query()).thenReturn(emailBlockRulesVo);
+    Mockito.when(getBlockedRulesUseCaseImpl.query()).thenReturn(emailBlockRules);
 
     mockMvc.perform(
             MockMvcRequestBuilders.get("/emails/blocks")
@@ -95,7 +95,7 @@ class EmailControllerImplTestIT {
 
     Mockito.verify(emailControllerImpl).getBlockedRules(null);
     Mockito.verify(getBlockedRulesUseCaseImpl).query();
-    Mockito.verify(getBlockedRulesResponseDtoMapper).toGetBlockedRulesDataDto(emailBlockRulesVo);
+    Mockito.verify(getBlockedRulesResponseDtoMapper).toGetBlockedRulesDataDto(emailBlockRules);
     Mockito.verify(clock).instant();
   }
 

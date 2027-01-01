@@ -15,6 +15,7 @@ import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpd
 import com.architecture.hexagonal.domain.databuilder.model.entity.inbox.InboxTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.payload.PayloadVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
+import com.architecture.hexagonal.domain.model.vo.email.factory.EmailVoFactory;
 import com.architecture.hexagonal.domain.model.vo.payload.ActionType;
 import com.architecture.hexagonal.infrastructure.inbox.databuilder.message.UserCreatedDataTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbox.databuilder.message.UserDeletedDataTestDataBuilder;
@@ -84,7 +85,7 @@ class InboxProcessServiceTest {
     final CreateUserCommand expected =
         CreateUserInputTestDataBuilder.builder()
             .name(createdData.getName())
-            .email(createdData.getEmail())
+            .email(EmailVoFactory.from(createdData.getEmail()))
             .description(createdData.getDescription())
             .build()
             .createUserInput();
@@ -114,7 +115,7 @@ class InboxProcessServiceTest {
         UpdateUserInputTestDataBuilder.builder()
             .userId(userId)
             .name(updatedData.getName())
-            .email(updatedData.getEmail())
+            .email(EmailVoFactory.from(updatedData.getEmail()))
             .description(updatedData.getDescription())
             .build()
             .updateUserInput();

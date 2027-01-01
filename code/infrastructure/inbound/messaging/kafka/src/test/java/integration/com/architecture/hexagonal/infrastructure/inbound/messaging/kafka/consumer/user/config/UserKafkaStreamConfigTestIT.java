@@ -69,7 +69,7 @@ class UserKafkaStreamConfigTestIT {
     final ArgumentCaptor<CreateUserCommand> commandCaptor =
         ArgumentCaptor.forClass(CreateUserCommand.class);
     Mockito.verify(createUserUseCaseImpl).execute(commandCaptor.capture());
-    Assertions.assertThat(commandCaptor.getValue().email())
+    Assertions.assertThat(commandCaptor.getValue().email().getEmail())
         .isEqualTo(message.getData_().getEmail());
   }
 

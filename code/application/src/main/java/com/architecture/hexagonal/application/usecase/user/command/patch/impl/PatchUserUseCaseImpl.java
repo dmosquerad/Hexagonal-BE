@@ -1,6 +1,7 @@
 package com.architecture.hexagonal.application.usecase.user.command.patch.impl;
 
 import com.architecture.hexagonal.application.model.command.user.PatchUserCommand;
+import com.architecture.hexagonal.application.model.vo.patch.PatchField;
 import com.architecture.hexagonal.application.port.in.command.CommandBus;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
@@ -8,10 +9,8 @@ import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.exception.InvalidValueException;
 import com.architecture.hexagonal.domain.model.entity.user.User;
 import com.architecture.hexagonal.domain.model.vo.email.EmailVo;
-import com.architecture.hexagonal.domain.model.vo.email.factory.EmailVoFactory;
 import com.architecture.hexagonal.domain.model.vo.exception.FailureType;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
-import java.util.Objects;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
@@ -27,15 +26,13 @@ public class PatchUserUseCaseImpl implements CommandBus<PatchUserCommand, User> 
 
   @Override
   public User execute(final @NonNull PatchUserCommand patchUserCommand) {
-    final EmailVo patchEmail =
-        StringUtils.isBlank(patchUserCommand.email())
-            ? null
-            : EmailVoFactory.from(patchUserCommand.email());
+    final PatchField<String> patchName = patchUserCommand.name();
+    final PatchField<EmailVo> patchEmail = patchUserCommand.email();
     return transactionWriteBoundary.execute(
         () -> {
-          if (Objects.nonNull(patchEmail) && emailServiceImpl.isEmailBlocked(patchEmail)) {
+          if (patchEmail.present() && emailServiceImpl.isEmailBlocked(patchEmail.value())) {
             throw new InvalidValueException(
-                ExceptionMessage.EMAIL_NO_ALLOWED_MESSAGE + patchUserCommand.email(),
+                ExceptionMessage.EMAIL_NO_ALLOWED_MESSAGE + patchEmail.value().getEmail(),
                 FailureType.NON_RETRYABLE);
           }
           final User currentUser = userServiceImpl.findUserById(patchUserCommand.userId());
@@ -43,11 +40,11 @@ public class PatchUserUseCaseImpl implements CommandBus<PatchUserCommand, User> 
               User.builder()
                   .userId(currentUser.userId())
                   .name(
-                      StringUtils.isBlank(patchUserCommand.name())
+                      !patchName.present() || StringUtils.isBlank(patchName.value())
                           ? currentUser.name()
-                          : patchUserCommand.name())
+                          : patchName.value())
                   .description(patchUserCommand.description().orElse(currentUser.description()))
-                  .email(Objects.isNull(patchEmail) ? currentUser.email() : patchEmail)
+                  .email(patchEmail.present() ? patchEmail.value() : currentUser.email())
                   .build();
           return userServiceImpl.patchUser(resolvedUser);
         });

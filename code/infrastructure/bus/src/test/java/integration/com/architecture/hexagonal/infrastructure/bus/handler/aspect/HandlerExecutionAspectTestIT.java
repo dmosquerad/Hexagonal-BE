@@ -6,7 +6,9 @@ import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.application.usecase.email.query.getblockedrules.impl.GetBlockedRulesUseCaseImpl;
 import com.architecture.hexagonal.application.usecase.user.command.create.impl.CreateUserUseCaseImpl;
 import com.architecture.hexagonal.domain.model.entity.user.User;
+import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailBlockRulesVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.vo.email.EmailBlockRulesVo;
+import com.architecture.hexagonal.domain.model.vo.email.factory.EmailVoFactory;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionReadBoundary;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
 import com.architecture.hexagonal.infrastructure.bus.handler.decorator.HandlerExecutionDecorator;
@@ -46,9 +48,13 @@ class HandlerExecutionAspectTestIT {
   @Test
   void autoConfigurationInterceptsApplicationUseCases() {
     final CreateUserCommand command =
-        CreateUserCommand.builder().email("test@example.com").name("Test").build();
+        CreateUserCommand.builder()
+            .email(EmailVoFactory.from("test@example.com"))
+            .name("Test")
+            .build();
     final User user = Mockito.mock(User.class);
-    final EmailBlockRulesVo emailBlockRules = Mockito.mock(EmailBlockRulesVo.class);
+    final EmailBlockRulesVo emailBlockRules =
+        EmailBlockRulesVoTestDataBuilder.builder().build().emailBlockRulesVo();
     Mockito.when(validator.validate(command)).thenReturn(Set.of());
     Mockito.when(transactionWriteBoundary.execute(Mockito.any())).thenReturn(user);
     Mockito.when(transactionReadBoundary.execute(Mockito.any())).thenReturn(emailBlockRules);
@@ -60,9 +66,12 @@ class HandlerExecutionAspectTestIT {
   }
 
   @Test
-  void invalidInputIsRejectedByTheSpringProxy() {
+  void validationViolationsAreRejectedByTheSpringProxy() {
     final CreateUserCommand command =
-        CreateUserCommand.builder().email("invalid").name("Test").build();
+        CreateUserCommand.builder()
+            .email(EmailVoFactory.from("test@example.com"))
+            .name("Test")
+            .build();
     @SuppressWarnings("unchecked")
     final ConstraintViolation<CreateUserCommand> violation = Mockito.mock(ConstraintViolation.class);
     Mockito.when(validator.validate(command)).thenReturn(Set.of(violation));

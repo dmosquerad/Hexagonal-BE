@@ -40,7 +40,7 @@ class EmailControllerAdapterImplTest {
 
   @Test
   void getBlockedRulesShouldReturnOkBlockRulesResponseWhenBlockedRulesExist() {
-    final EmailBlockRulesVo emailBlockRulesVo =
+    final EmailBlockRulesVo emailBlockRules =
         EmailBlockRulesVoTestDataBuilder.builder()
             .email(Set.of("test@example.com"))
             .host(Set.of("example"))
@@ -55,10 +55,10 @@ class EmailControllerAdapterImplTest {
             .build()
             .getBlockedRules200ResponseDto();
 
-    Mockito.when(getBlockedRulesUseCaseImpl.query()).thenReturn(emailBlockRulesVo);
+    Mockito.when(getBlockedRulesUseCaseImpl.query()).thenReturn(emailBlockRules);
     Mockito.when(
             getBlockedRulesResponseDtoMapper.toGetBlockedRules200ResponseDto(
-                emailBlockRulesVo, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
+                emailBlockRules, OffsetDateTime.now(TestTime.FIXED_CLOCK)))
         .thenReturn(expectedResponse);
 
     final GetBlockedRules200ResponseDto actualResponse =
@@ -70,8 +70,7 @@ class EmailControllerAdapterImplTest {
 
     Mockito.verify(getBlockedRulesUseCaseImpl).query();
     Mockito.verify(getBlockedRulesResponseDtoMapper)
-        .toGetBlockedRules200ResponseDto(
-            emailBlockRulesVo, OffsetDateTime.now(TestTime.FIXED_CLOCK));
+        .toGetBlockedRules200ResponseDto(emailBlockRules, OffsetDateTime.now(TestTime.FIXED_CLOCK));
     Mockito.verify(clock).instant();
   }
 

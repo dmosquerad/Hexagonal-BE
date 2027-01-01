@@ -1,6 +1,8 @@
 package com.architecture.hexagonal.application.databuilder.model.command.user;
 
 import com.architecture.hexagonal.application.model.command.user.UpdateUserCommand;
+import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailVoTestDataBuilder;
+import com.architecture.hexagonal.domain.model.vo.email.EmailVo;
 import java.util.UUID;
 import lombok.Builder;
 
@@ -11,7 +13,7 @@ public class UpdateUserInputTestDataBuilder {
 
   @Builder.Default private String name = "Updated Name";
 
-  @Builder.Default private String email = "updated@example.com";
+  @Builder.Default private EmailVo email = EmailVoTestDataBuilder.builder().build().emailVo();
 
   @Builder.Default private String description = "Test user description";
 

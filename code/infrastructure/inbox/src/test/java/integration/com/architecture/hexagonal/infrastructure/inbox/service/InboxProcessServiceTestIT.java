@@ -12,6 +12,7 @@ import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpd
 import com.architecture.hexagonal.domain.databuilder.model.entity.inbox.InboxTestDataBuilder;
 import com.architecture.hexagonal.domain.databuilder.model.vo.payload.PayloadVoTestDataBuilder;
 import com.architecture.hexagonal.domain.model.entity.inbox.Inbox;
+import com.architecture.hexagonal.domain.model.vo.email.factory.EmailVoFactory;
 import com.architecture.hexagonal.domain.model.vo.payload.ActionType;
 import com.architecture.hexagonal.infrastructure.inbox.databuilder.message.UserCreatedDataTestDataBuilder;
 import com.architecture.hexagonal.infrastructure.inbox.databuilder.message.UserDeletedDataTestDataBuilder;
@@ -79,7 +80,8 @@ class InboxProcessServiceTestIT {
         ArgumentCaptor.forClass(CreateUserCommand.class);
     Mockito.verify(createUserUseCaseImpl).execute(commandCaptor.capture());
     Assertions.assertThat(commandCaptor.getValue().name()).isEqualTo("Inbox User");
-    Assertions.assertThat(commandCaptor.getValue().email()).isEqualTo("inbox@example.com");
+    Assertions.assertThat(commandCaptor.getValue().email())
+        .isEqualTo(EmailVoFactory.from(userCreatedData.getEmail()));
   }
 
   @Test
@@ -108,7 +110,8 @@ class InboxProcessServiceTestIT {
     Mockito.verify(updateUserUseCaseImpl).execute(commandCaptor.capture());
     Assertions.assertThat(commandCaptor.getValue().userId()).isEqualTo(userId);
     Assertions.assertThat(commandCaptor.getValue().name()).isEqualTo("Updated User");
-    Assertions.assertThat(commandCaptor.getValue().email()).isEqualTo("updated@example.com");
+    Assertions.assertThat(commandCaptor.getValue().email())
+        .isEqualTo(EmailVoFactory.from(userUpdatedData.getEmail()));
     Assertions.assertThat(commandCaptor.getValue().description())
         .isEqualTo(userUpdatedData.getDescription());
   }

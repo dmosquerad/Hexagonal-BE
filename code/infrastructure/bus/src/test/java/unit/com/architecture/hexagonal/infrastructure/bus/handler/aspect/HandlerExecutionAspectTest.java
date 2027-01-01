@@ -1,6 +1,7 @@
 package com.architecture.hexagonal.infrastructure.bus.handler.aspect;
 
 import com.architecture.hexagonal.application.model.command.user.CreateUserCommand;
+import com.architecture.hexagonal.domain.model.vo.email.factory.EmailVoFactory;
 import com.architecture.hexagonal.infrastructure.bus.handler.decorator.HandlerExecutionDecorator;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -20,7 +21,10 @@ class HandlerExecutionAspectTest {
   @Test
   void validatesCommandInputBeforeCallingUseCase() throws Throwable {
     final CreateUserCommand command =
-        CreateUserCommand.builder().email("test@example.com").name("Test").build();
+        CreateUserCommand.builder()
+            .email(EmailVoFactory.from("test@example.com"))
+            .name("Test")
+            .build();
     final ProceedingJoinPoint joinPoint = Mockito.mock(ProceedingJoinPoint.class);
     Mockito.when(joinPoint.getArgs()).thenReturn(new Object[] {command});
     Mockito.when(joinPoint.getTarget()).thenReturn(new Object());
@@ -33,9 +37,12 @@ class HandlerExecutionAspectTest {
   }
 
   @Test
-  void rejectsInvalidInputWithoutCallingUseCase() throws Throwable {
+  void rejectsValidationViolationsWithoutCallingUseCase() throws Throwable {
     final CreateUserCommand command =
-        CreateUserCommand.builder().email("invalid").name("Test").build();
+        CreateUserCommand.builder()
+            .email(EmailVoFactory.from("test@example.com"))
+            .name("Test")
+            .build();
     final ProceedingJoinPoint joinPoint = Mockito.mock(ProceedingJoinPoint.class);
     Mockito.when(joinPoint.getArgs()).thenReturn(new Object[] {command});
     Mockito.when(joinPoint.getTarget()).thenReturn(new Object());

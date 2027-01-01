@@ -6,11 +6,9 @@ import com.architecture.hexagonal.application.model.command.user.CreateUserComma
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
-import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailVoTestDataBuilder;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.exception.InvalidValueException;
 import com.architecture.hexagonal.domain.model.entity.user.User;
-import com.architecture.hexagonal.domain.model.vo.email.EmailVo;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
 import java.util.function.Supplier;
 import org.assertj.core.api.AssertionsForClassTypes;
@@ -57,15 +55,13 @@ class CreateUserUseCaseImplTest {
 
   @Test
   void applyShouldRejectBlockedEmailBeforeCreatingUser() {
-    final String email = "blocked@example.com";
     final CreateUserCommand command =
-        CreateUserInputTestDataBuilder.builder().email(email).build().createUserInput();
-    final EmailVo emailVo = EmailVoTestDataBuilder.builder().username("blocked").build().emailVo();
-    Mockito.when(emailServiceImpl.isEmailBlocked(emailVo)).thenReturn(true);
+        CreateUserInputTestDataBuilder.builder().build().createUserInput();
+    Mockito.when(emailServiceImpl.isEmailBlocked(command.email())).thenReturn(true);
 
     AssertionsForClassTypes.assertThatThrownBy(() -> createUserUseCaseImpl.execute(command))
         .isInstanceOf(InvalidValueException.class)
-        .hasMessage(ExceptionMessage.EMAIL_NO_ALLOWED_MESSAGE + email);
+        .hasMessage(ExceptionMessage.EMAIL_NO_ALLOWED_MESSAGE + command.email().getEmail());
 
     Mockito.verifyNoInteractions(userServiceImpl);
   }

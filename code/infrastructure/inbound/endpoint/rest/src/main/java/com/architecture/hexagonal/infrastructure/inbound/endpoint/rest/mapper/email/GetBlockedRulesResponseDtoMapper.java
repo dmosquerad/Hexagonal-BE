@@ -19,7 +19,7 @@ public interface GetBlockedRulesResponseDtoMapper {
       target = "status",
       constant = "OK",
       qualifiedByName = HttpStatusConverter.TO_HTTP_STATUS_CODE)
-  @Mapping(target = "data", source = "emailBlockRulesVo")
+  @Mapping(target = "data", source = "emailBlockRules")
   GetBlockedRules200ResponseDto toGetBlockedRules200ResponseDto(
-      EmailBlockRulesVo emailBlockRulesVo, OffsetDateTime date);
+      EmailBlockRulesVo emailBlockRules, OffsetDateTime date);
 }

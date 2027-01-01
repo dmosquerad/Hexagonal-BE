@@ -28,6 +28,31 @@ class ProcessIdempotentSynchronousUseCaseImplTestIT {
   @Autowired private ProcessIdempotentSynchronousUseCaseImpl<String,String> useCase;
 
   @Test
+  void executeShouldRejectCommandWithNullRequiredArguments() {
+    Assertions.assertThatThrownBy(
+            () ->
+                ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
+                    .requestSnapshot(null)
+                    .build()
+                    .executeIdempotentSynchronousCommand())
+        .isInstanceOf(IllegalArgumentException.class);
+    Assertions.assertThatThrownBy(
+            () ->
+                ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
+                    .action(null)
+                    .build()
+                    .executeIdempotentSynchronousCommand())
+        .isInstanceOf(IllegalArgumentException.class);
+    Assertions.assertThatThrownBy(
+            () ->
+                ExecuteIdempotentSynchronousCommandTestDataBuilder.builder()
+                    .resultType(null)
+                    .build()
+                    .executeIdempotentSynchronousCommand())
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
   void executeShouldStoreAndReturnActionResult() {
     final IdempotencyRequest requestSnapshot =
         IdempotencyRequestTestDataBuilder.<String>builder()

@@ -7,11 +7,9 @@ import com.architecture.hexagonal.application.model.vo.patch.PatchField;
 import com.architecture.hexagonal.application.service.email.impl.EmailServiceImpl;
 import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.domain.databuilder.model.entity.user.UserTestDataBuilder;
-import com.architecture.hexagonal.domain.databuilder.model.vo.email.EmailVoTestDataBuilder;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.exception.InvalidValueException;
 import com.architecture.hexagonal.domain.model.entity.user.User;
-import com.architecture.hexagonal.domain.model.vo.email.EmailVo;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
 import java.util.function.Supplier;
 import org.assertj.core.api.AssertionsForClassTypes;
@@ -46,8 +44,8 @@ class PatchUserUseCaseImplTest {
         PatchUserInputTestDataBuilder.builder().build().patchUserInput();
     final User input =
         UserTestDataBuilder.builder()
-            .name(command.name())
-            .email(EmailVoTestDataBuilder.builder().username("patched").build().emailVo())
+            .name(command.name().value())
+            .email(command.email().value())
             .build()
             .user();
     final User currentUser =
@@ -60,7 +58,7 @@ class PatchUserUseCaseImplTest {
     final User resolvedUser =
         UserTestDataBuilder.builder()
             .userId(currentUser.userId())
-            .name(command.name())
+            .name(command.name().value())
             .description(command.description().value())
             .email(input.email())
             .build()
@@ -80,25 +78,23 @@ class PatchUserUseCaseImplTest {
 
   @Test
   void applyShouldRejectBlockedEmailBeforePatchingUser() {
-    final String email = "blocked@example.com";
     final PatchUserCommand command =
-        PatchUserInputTestDataBuilder.builder().email(email).build().patchUserInput();
-    final EmailVo emailVo = EmailVoTestDataBuilder.builder().username("blocked").build().emailVo();
-    Mockito.when(emailServiceImpl.isEmailBlocked(emailVo)).thenReturn(true);
+        PatchUserInputTestDataBuilder.builder().build().patchUserInput();
+    Mockito.when(emailServiceImpl.isEmailBlocked(command.email().value())).thenReturn(true);
 
     AssertionsForClassTypes.assertThatThrownBy(() -> patchUserUseCaseImpl.execute(command))
         .isInstanceOf(InvalidValueException.class)
-        .hasMessage(ExceptionMessage.EMAIL_NO_ALLOWED_MESSAGE + email);
+        .hasMessage(ExceptionMessage.EMAIL_NO_ALLOWED_MESSAGE + command.email().value().getEmail());
 
     Mockito.verifyNoInteractions(userServiceImpl);
   }
 
   @Test
-  void applyShouldPreserveCurrentValuesWhenCommandOmitsThem() {
+  void applyShouldPreserveCurrentValuesWhenNameIsBlankAndOtherFieldsAreOmitted() {
     final PatchUserCommand command =
         PatchUserInputTestDataBuilder.builder()
-            .name("  ")
-            .email("  ")
+            .name(PatchField.present("  "))
+            .email(PatchField.omitted())
             .description(PatchField.omitted())
             .build()
             .patchUserInput();
@@ -123,8 +119,8 @@ class PatchUserUseCaseImplTest {
   void applyShouldClearDescriptionWhenCommandExplicitlySetsItToNull() {
     final PatchUserCommand command =
         PatchUserInputTestDataBuilder.builder()
-            .name(null)
-            .email(null)
+            .name(PatchField.omitted())
+            .email(PatchField.omitted())
             .description(PatchField.present(null))
             .build()
             .patchUserInput();

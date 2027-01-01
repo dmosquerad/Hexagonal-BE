@@ -1,7 +1,17 @@
 package com.architecture.hexagonal.application.model.vo.pagination;
 
-import jakarta.validation.constraints.DecimalMin;
+import java.util.Objects;
 import lombok.Builder;
 
 @Builder
-public record Pagination(@DecimalMin("0") Integer page, @DecimalMin("1") Integer size) {}
+public record Pagination(Integer page, Integer size) {
+
+  public Pagination {
+    if (Objects.nonNull(page) && page < 0) {
+      throw new IllegalArgumentException("page must be greater than or equal to 0");
+    }
+    if (Objects.nonNull(size) && size < 1) {
+      throw new IllegalArgumentException("size must be greater than or equal to 1");
+    }
+  }
+}

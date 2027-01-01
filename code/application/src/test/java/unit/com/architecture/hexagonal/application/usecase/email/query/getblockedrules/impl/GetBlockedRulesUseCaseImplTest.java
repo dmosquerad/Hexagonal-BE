@@ -31,13 +31,13 @@ class GetBlockedRulesUseCaseImplTest {
 
   @Test
   void getShouldReturnBlockedRules() {
-    final EmailBlockRulesVo blockedRules =
+    final EmailBlockRulesVo blockedRulesVo =
         EmailBlockRulesVoTestDataBuilder.builder().build().emailBlockRulesVo();
-    Mockito.when(emailServiceImpl.getBlockedRules()).thenReturn(blockedRules);
+    Mockito.when(emailServiceImpl.getBlockedRules()).thenReturn(blockedRulesVo);
 
     final EmailBlockRulesVo result = getBlockedRulesUseCaseImpl.query();
 
-    AssertionsForClassTypes.assertThat(result).isSameAs(blockedRules);
+    AssertionsForClassTypes.assertThat(result).isSameAs(blockedRulesVo);
     Mockito.verify(emailServiceImpl).getBlockedRules();
     Mockito.verify(transactionBoundary).execute(Mockito.any());
   }

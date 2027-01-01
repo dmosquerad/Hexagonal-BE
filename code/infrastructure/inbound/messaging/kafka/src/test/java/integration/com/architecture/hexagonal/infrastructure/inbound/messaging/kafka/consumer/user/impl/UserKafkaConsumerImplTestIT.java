@@ -16,6 +16,7 @@ import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserDel
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.model.UserUpdatedPayload;
 import com.architecture.hexagonal.contract.inbound.messaging.kafka.naming.router.UserMessageConsumerBinding;
 import com.architecture.hexagonal.domain.model.vo.payload.ActionType;
+import com.architecture.hexagonal.domain.model.vo.email.factory.EmailVoFactory;
 import com.architecture.hexagonal.domain.port.out.repository.idempotency.IdempotencyAsynchronousRepositoryPort;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.config.TestApplication;
 import com.architecture.hexagonal.infrastructure.inbound.messaging.kafka.adapter.user.impl.UserKafkaConsumerAdapterImpl;
@@ -73,7 +74,7 @@ class UserKafkaConsumerImplTestIT {
     final CreateUserCommand expected =
         CreateUserCommand.builder()
             .name(message.getData_().getName())
-            .email(message.getData_().getEmail())
+            .email(EmailVoFactory.from(message.getData_().getEmail()))
             .description(message.getData_().getDescription())
             .build();
     Assertions.assertThat(commandCaptor.getValue())
@@ -139,7 +140,7 @@ class UserKafkaConsumerImplTestIT {
         UpdateUserCommand.builder()
             .userId(message.getData_().getUserId())
             .name(message.getData_().getName())
-            .email(message.getData_().getEmail())
+            .email(EmailVoFactory.from(message.getData_().getEmail()))
             .description(message.getData_().getDescription())
             .build();
     Assertions.assertThat(commandCaptor.getValue())

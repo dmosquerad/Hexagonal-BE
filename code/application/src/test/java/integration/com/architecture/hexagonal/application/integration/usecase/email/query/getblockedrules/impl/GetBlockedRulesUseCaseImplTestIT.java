@@ -16,7 +16,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 @SpringJUnitConfig(
-    {GetBlockedRulesUseCaseImpl.class, EmailServiceImpl.class, SpyTransactionReadBoundary.class})
+    {
+      GetBlockedRulesUseCaseImpl.class,
+      EmailServiceImpl.class,
+      SpyTransactionReadBoundary.class
+    })
 class GetBlockedRulesUseCaseImplTestIT {
 
   @MockitoBean private EmailConfigurationPort emailConfigurationPort;
@@ -25,14 +29,13 @@ class GetBlockedRulesUseCaseImplTestIT {
 
   @Test
   void getBlockedRulesUseCaseShouldReturnRules() {
-    final EmailBlockRulesVo blockedRules =
+    final EmailBlockRulesVo blockedRulesVo =
         EmailBlockRulesVoTestDataBuilder.builder().build().emailBlockRulesVo();
-
-    Mockito.when(emailConfigurationPort.getBlockedRules()).thenReturn(blockedRules);
+    Mockito.when(emailConfigurationPort.getBlockedRules()).thenReturn(blockedRulesVo);
 
     final EmailBlockRulesVo result = getBlockedRulesUseCaseImpl.query();
 
-    Assertions.assertThat(result).isSameAs(blockedRules);
+    Assertions.assertThat(result).isSameAs(blockedRulesVo);
     Mockito.verify(transactionReadBoundary).execute(ArgumentMatchers.any());
     Mockito.verify(emailConfigurationPort).getBlockedRules();
   }

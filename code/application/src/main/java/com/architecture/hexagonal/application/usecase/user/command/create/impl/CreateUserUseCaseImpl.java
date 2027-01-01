@@ -7,7 +7,6 @@ import com.architecture.hexagonal.application.service.user.impl.UserServiceImpl;
 import com.architecture.hexagonal.domain.exception.ExceptionMessage;
 import com.architecture.hexagonal.domain.exception.InvalidValueException;
 import com.architecture.hexagonal.domain.model.entity.user.User;
-import com.architecture.hexagonal.domain.model.vo.email.factory.EmailVoFactory;
 import com.architecture.hexagonal.domain.model.vo.exception.FailureType;
 import com.architecture.hexagonal.domain.port.out.transaction.TransactionWriteBoundary;
 import lombok.NonNull;
@@ -28,7 +27,7 @@ public class CreateUserUseCaseImpl implements CommandBus<CreateUserCommand, User
         User.builder()
             .name(createUserCommand.name())
             .description(createUserCommand.description())
-            .email(EmailVoFactory.from(createUserCommand.email()))
+            .email(createUserCommand.email())
             .build();
     return transactionWriteBoundary.execute(
         () -> {

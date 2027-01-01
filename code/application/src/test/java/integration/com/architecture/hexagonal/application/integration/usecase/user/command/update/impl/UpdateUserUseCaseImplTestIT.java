@@ -62,7 +62,8 @@ class UpdateUserUseCaseImplTestIT {
     AssertionsForClassTypes.assertThat(result.userId()).isEqualTo(command.userId());
     Mockito.verify(transactionWriteBoundary).execute(ArgumentMatchers.any());
     AssertionsForClassTypes.assertThat(result.name()).isEqualTo(command.name());
-    AssertionsForClassTypes.assertThat(result.email().getEmail()).isEqualTo(command.email());
+    AssertionsForClassTypes.assertThat(result.email().getEmail())
+        .isEqualTo(command.email().getEmail());
     Mockito.verify(emailConfigurationPort).getBlockedRules();
     Mockito.verify(userRepositoryReadPort).findUserById(command.userId());
     Mockito.verify(userRepositoryWritePort).saveUser(ArgumentMatchers.any(User.class));
